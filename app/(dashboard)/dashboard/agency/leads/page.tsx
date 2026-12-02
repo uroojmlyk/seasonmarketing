@@ -1,224 +1,154 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { 
-  faArrowLeft, faEllipsisVertical, faPhone, 
-  faPaperPlane, faClock, faLocationDot, 
-  faUserTie, faFilter, faCheckCircle
+import {
+  faArrowLeft, faSpinner, faUserTie, faEnvelope,
+  faLocationDot, faCircleCheck, faClock
 } from "@fortawesome/free-solid-svg-icons";
 
-const AGENCY_LEADS = [
-  {
-    id: "AL-101",
-    clientName: "Ahmed Raza",
-    phone: "+92 300 1234567",
-    property: "Modern 1 Kanal House in DHA",
-    location: "Lahore",
-    image: "/images/house-1.jpg",
-    date: "10 mins ago",
-    status: "New",
-    assignedTo: "Ali Khan", // Agency ka agent
-    message: "I'm interested. Is the price negotiable?",
-  },
-  {
-    id: "AL-102",
-    clientName: "Sara Malik",
-    phone: "+92 321 9876543",
-    property: "Luxury Sea View Apartment",
-    location: "Karachi",
-    image: "/images/flat-3.jpg",
-    date: "1 hour ago",
-    status: "Contacted",
-    assignedTo: "Maryam Siddiqui",
-    message: "Please share the floor plan.",
-  },
-  {
-    id: "AL-103",
-    clientName: "Bilal Khan",
-    phone: "+92 333 5555555",
-    property: "Commercial Shop in Gulberg",
-    location: "Lahore",
-    image: "/images/shop-1.jpg",
-    date: "5 hours ago",
-    status: "Visit Scheduled",
-    assignedTo: "Ali Khan",
-    message: "Confirmed for tomorrow at 3 PM.",
-  },
-];
-
-const AGENTS = ["Ali Khan", "Maryam Siddiqui", "Hamza Butt"];
-
 export default function AgencyLeadsPage() {
-  const [selectedLead, setSelectedLead] = useState(AGENCY_LEADS[0]);
-  const [replyText, setReplyText] = useState("");
-  const [filterAgent, setFilterAgent] = useState("All");
+  const [leads, setLeads] = useState<any[]>([]);
+  const [agents, setAgents] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
 
-  const filteredLeads = AGENCY_LEADS.filter(lead => 
-    filterAgent === "All" || lead.assignedTo === filterAgent
-  );
+  const fetchData = async () => {
+    try {
+      const [leadsRes, agentsRes] = await Promise.all([
+        fetch("/api/agency/leads"),
+        fetch("/api/agency/team")
+      ]);
+      
+      const leadsData = await leadsRes.json();
+      if (leadsData.success) setLeads(leadsData.data.leads);
+
+      const agentsData = await agentsRes.json();
+      if (agentsData.success) setAgents(agentsData.data.team);
+      
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  const handleAssign = async (leadId: string, agentId: string) => {
+    setActionLoading(leadId);
+    try {
+      const res = await fetch("/api/agency/leads", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ leadId, agentId }),
+      });
+      
+      const data = await res.json();
+      if (data.success) {
+        // Update UI
+        setLeads((prev) => prev.map(l => 
+          l._id === leadId ? { ...l, ownerId: data.data.lead.ownerId } : l
+        ));
+      }
+    } catch (err) {
+      alert("Failed to assign lead");
+    } finally {
+      setActionLoading(null);
+    }
+  };
 
   return (
-    <div className="flex h-[calc(100vh-4rem)] flex-col bg-neutral-50 lg:flex-row">
-      
-      {/* LEFT: Leads Inbox */}
-      <div className="flex w-full flex-col border-r border-neutral-200 bg-white lg:w-[400px]">
-        <div className="border-b border-neutral-100 p-5">
-          <Link href="/dashboard/agent" className="mb-2 inline-flex items-center gap-1.5 text-xs font-bold text-neutral-500 hover:text-ink">
-            <FontAwesomeIcon icon={faArrowLeft} className="h-3 w-3" /> Back to Dashboard
+    <div className="min-h-screen bg-neutral-50 p-4 sm:p-6 lg:p-8">
+      <div className="mx-auto max-w-5xl">
+        
+        <div className="mb-8">
+          <Link href="/dashboard/agency" className="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-500 hover:text-ink mb-2">
+            <FontAwesomeIcon icon={faArrowLeft} className="h-3 w-3" /> Back to Agency Dashboard
           </Link>
-          <h1 className="text-xl font-extrabold text-ink">Agency Leads</h1>
-          <p className="mt-1 text-xs text-neutral-500">All enquiries across your agency.</p>
+          <h1 className="text-2xl font-extrabold text-ink">Lead Inbox</h1>
+          <p className="mt-1 text-sm text-neutral-500">Review enquiries and assign them to your agents.</p>
         </div>
 
-        {/* Filter by Agent */}
-        <div className="border-b border-neutral-100 p-3">
-          <div className="flex items-center gap-2">
-            <FontAwesomeIcon icon={faFilter} className="h-3.5 w-3.5 text-neutral-400" />
-            <select 
-              value={filterAgent} 
-              onChange={(e) => setFilterAgent(e.target.value)}
-              className="w-full rounded-lg border border-neutral-200 bg-neutral-50 py-1.5 px-2 text-xs font-semibold outline-none focus:border-brand-500"
-            >
-              <option value="All">All Agents</option>
-              {AGENTS.map(a => <option key={a} value={a}>{a}</option>)}
-            </select>
+        {isLoading ? (
+          <div className="flex h-64 items-center justify-center">
+            <FontAwesomeIcon icon={faSpinner} className="h-8 w-8 animate-spin text-brand-500" />
           </div>
-        </div>
-
-        <div className="flex-1 overflow-y-auto">
-          {filteredLeads.map((lead) => (
-            <div
-              key={lead.id}
-              onClick={() => setSelectedLead(lead)}
-              className={`cursor-pointer border-b border-neutral-100 p-4 transition hover:bg-neutral-50 ${
-                selectedLead.id === lead.id ? "bg-brand-50/50 border-l-4 border-l-brand-500" : ""
-              }`}
-            >
-              <div className="flex gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-100 font-bold text-brand-700">
-                  {lead.clientName.charAt(0)}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-ink">{lead.clientName}</h3>
-                    <span className="text-[10px] text-neutral-400">{lead.date}</span>
+        ) : leads.length === 0 ? (
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-neutral-300 bg-white py-24 text-center">
+            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-neutral-100 text-neutral-400">
+              <FontAwesomeIcon icon={faEnvelope} className="h-6 w-6" />
+            </span>
+            <h3 className="mt-4 text-lg font-bold text-ink">No leads yet</h3>
+            <p className="mt-1 text-sm text-neutral-500">When buyers enquire about your listings, they will appear here.</p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {leads.map((lead) => (
+              <div key={lead._id} className="rounded-xl border border-neutral-200 bg-white p-4 sm:p-6 shadow-sm flex flex-col md:flex-row gap-6">
+                
+                {/* Property Info */}
+                <div className="flex gap-4 md:w-1/3">
+                  <div className="h-20 w-24 shrink-0 overflow-hidden rounded-lg bg-neutral-200">
+                    <img src={lead.propertyId?.images?.[0]} alt="Property" className="h-full w-full object-cover" />
                   </div>
-                  <p className="mt-0.5 line-clamp-1 text-xs font-medium text-neutral-600">Re: {lead.property}</p>
-                  <div className="mt-2 flex items-center gap-2">
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
-                      lead.status === "New" ? "bg-blue-50 text-blue-700" :
-                      lead.status === "Contacted" ? "bg-amber-50 text-amber-700" :
-                      "bg-green-50 text-green-700"
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-ink truncate">{lead.propertyId?.title}</h3>
+                    <p className="text-xs text-neutral-500 flex items-center gap-1 mt-1">
+                      <FontAwesomeIcon icon={faLocationDot} className="h-3 w-3" /> {lead.propertyId?.city}
+                    </p>
+                    <p className="text-sm font-black text-brand-600 mt-1">PKR {lead.propertyId?.price?.toLocaleString()}</p>
+                  </div>
+                </div>
+
+                {/* Buyer Info */}
+                <div className="flex-1 border-t md:border-t-0 md:border-l border-neutral-100 pt-4 md:pt-0 md:pl-6">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                      lead.status === "replied" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
                     }`}>
+                      {lead.status === "replied" ? <FontAwesomeIcon icon={faCircleCheck} className="h-2.5 w-2.5" /> : <FontAwesomeIcon icon={faClock} className="h-2.5 w-2.5" />}
                       {lead.status}
                     </span>
-                    <span className="flex items-center gap-1 text-[10px] font-semibold text-neutral-500">
-                      <FontAwesomeIcon icon={faUserTie} className="h-2.5 w-2.5" />
-                      {lead.assignedTo}
-                    </span>
+                    <span className="text-[10px] font-bold text-neutral-400">{new Date(lead.createdAt).toLocaleDateString()}</span>
+                  </div>
+                  <p className="text-sm font-bold text-ink">From: {lead.buyerId?.name}</p>
+                  <p className="text-xs text-neutral-500">{lead.buyerId?.email} • {lead.buyerId?.phone || 'No phone'}</p>
+                  <div className="mt-2 rounded-lg bg-neutral-50 p-3 text-sm italic text-neutral-700">
+                    "{lead.message}"
                   </div>
                 </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
 
-      {/* RIGHT: Conversation View */}
-      <div className="flex flex-1 flex-col bg-neutral-50">
-        
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-neutral-200 bg-white p-4">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-100 font-bold text-brand-700">
-              {selectedLead.clientName.charAt(0)}
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-ink">{selectedLead.clientName}</h2>
-              <p className="text-xs text-neutral-500">{selectedLead.phone}</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="hidden items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-2 py-1.5 text-xs font-semibold text-neutral-600 sm:flex">
-              Assigned to: <span className="font-bold text-ink">{selectedLead.assignedTo}</span>
-            </div>
-            <a href={`tel:${selectedLead.phone}`} className="flex h-9 w-9 items-center justify-center rounded-lg bg-green-50 text-green-600 transition hover:bg-green-100" title="Call">
-              <FontAwesomeIcon icon={faPhone} className="h-4 w-4" />
-            </a>
-            <button className="rounded-lg p-2 text-neutral-400 hover:bg-neutral-100 hover:text-ink">
-              <FontAwesomeIcon icon={faEllipsisVertical} className="h-5 w-5" />
-            </button>
-          </div>
-        </div>
-
-        {/* Chat Area */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
-          
-          {/* Property Card */}
-          <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm">
-            <div className="flex items-center gap-4">
-              <img src={selectedLead.image} alt={selectedLead.property} className="h-16 w-20 rounded-lg object-cover" />
-              <div className="flex-1">
-                <h3 className="text-sm font-bold text-ink">{selectedLead.property}</h3>
-                <p className="mt-1 flex items-center gap-1 text-xs text-neutral-500">
-                  <FontAwesomeIcon icon={faLocationDot} className="h-3 w-3" /> {selectedLead.location}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Messages */}
-          <div className="flex flex-col gap-4">
-            <div className="flex justify-start">
-              <div className="max-w-[70%] rounded-2xl rounded-tl-sm border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-700 shadow-sm">
-                <p>{selectedLead.message}</p>
-                <span className="mt-1 block text-[10px] text-neutral-400">{selectedLead.clientName} • {selectedLead.date}</span>
-              </div>
-            </div>
-            
-            {selectedLead.status !== "New" && (
-              <div className="flex justify-end">
-                <div className="max-w-[70%] rounded-2xl rounded-tr-sm bg-ink px-4 py-3 text-sm text-white shadow-sm">
-                  Hi {selectedLead.clientName}, {selectedLead.assignedTo} here from our agency. Let me assist you with this property.
-                  <span className="mt-1 block text-[10px] text-neutral-400">{selectedLead.assignedTo} • Just now</span>
+                {/* Assign Action */}
+                <div className="md:w-48 shrink-0 flex flex-col justify-center border-t md:border-t-0 md:border-l border-neutral-100 pt-4 md:pt-0 md:pl-6">
+                  <label className="text-[10px] font-black uppercase tracking-wider text-neutral-500 mb-1">Assigned To</label>
+                  <div className="flex items-center gap-2 mb-2">
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-50 text-brand-600">
+                      <FontAwesomeIcon icon={faUserTie} className="h-3 w-3" />
+                    </span>
+                    <span className="text-xs font-bold text-ink truncate">{lead.ownerId?.name || "Unassigned"}</span>
+                  </div>
+                  
+                  <select
+                    onChange={(e) => handleAssign(lead._id, e.target.value)}
+                    disabled={actionLoading === lead._id}
+                    defaultValue=""
+                    className="w-full rounded-lg border border-neutral-200 bg-white px-2 py-1.5 text-xs outline-none focus:border-brand-500"
+                  >
+                    <option value="" disabled>Assign to...</option>
+                    {agents.map(agent => (
+                      <option key={agent._id} value={agent._id}>{agent.name}</option>
+                    ))}
+                  </select>
                 </div>
+
               </div>
-            )}
+            ))}
           </div>
-
-        </div>
-
-        {/* Reply Input */}
-        <div className="border-t border-neutral-200 bg-white p-4">
-          <form 
-            onSubmit={(e) => { e.preventDefault(); setReplyText(""); }}
-            className="flex flex-col gap-2"
-          >
-            <div className="flex items-center gap-3">
-              <input
-                type="text"
-                value={replyText}
-                onChange={(e) => setReplyText(e.target.value)}
-                placeholder="Reply as agency admin..."
-                className="flex-1 rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm outline-none transition focus:border-brand-500 focus:bg-white"
-              />
-              <button 
-                type="submit" 
-                disabled={!replyText.trim()}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-white transition hover:bg-brand-600 disabled:opacity-50"
-              >
-                <FontAwesomeIcon icon={faPaperPlane} className="h-4 w-4" />
-              </button>
-            </div>
-            <p className="flex items-center gap-1.5 text-xs text-neutral-400">
-              <FontAwesomeIcon icon={faClock} className="h-3 w-3" />
-              You are replying as Agency Admin.
-            </p>
-          </form>
-        </div>
-
+        )}
       </div>
     </div>
   );

@@ -1,58 +1,84 @@
-// import { Suspense } from "react";
-// import { notFound } from "next/navigation";
-// import PropertyDetailClient from "@/features/properties/components/PropertyDetailClient";
-// import { allProperties } from "@/lib/constants/data";
+// FILE PATH: app/(public)/properties/[slug]/page.tsx
+//
+// Ek hi detail route: dummy (constants) listing slug se, aur real (DB) listing
+// slug ya _id se. PropertyCard `/properties/${_id}` link karta hai, isliye ObjectId bhi chalti hai.
+// Pehle [id] aur [slug] dono folder the, Next.js isko build error deta hai.
 
-// async function PropertyContent({ params }: { params: Promise<{ slug: string }> }) {
-//   const { slug } = await params;
-//   const property = allProperties.find((p) => p.slug === slug);
-
-//   if (!property) notFound();
-
-//   const similarProperties = allProperties
-//     .filter(p => p.slug !== property.slug && p.city === property.city)
-//     .slice(0, 3);
-
-//   return <PropertyDetailClient property={property} similarProperties={similarProperties} />;
-// }
-
-// export default function PropertyDetailPage({ params }: { params: Promise<{ slug: string }> }) {
-//   return (
-//     <Suspense fallback={
-//       <div className="flex min-h-screen items-center justify-center bg-neutral-50">
-//         <p className="text-sm font-medium text-neutral-500">Loading property details...</p>
-//       </div>
-//     }>
-//       <PropertyContent params={params} />
-//     </Suspense>
-//   );
-// }
-
-
-
-
-
-import { Suspense } from "react";
+import { Suspense, cache } from "react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import mongoose from "mongoose";
 import PropertyDetail from "@/features/properties/components/detail/PropertyDetail";
 import { allProperties } from "@/lib/constants/data";
 import { getSimilar } from "@/features/properties/lib/propertyDetail";
+import { dbToProperty, type DetailProperty } from "@/features/properties/lib/dbToProperty";
+import { connectDB } from "@/lib/db/mongodb";
+import PropertyModel from "@/lib/db/models/Property";
+import { getSession } from "@/lib/auth/session";
 
-export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+type Params = Promise<{ slug: string }>;
+
+/**
+ * 1) constants (dummy) me slug se dhundo
+ * 2) DB me _id ya slug se dhundo
+ *    - approved listing sab ko dikhti hai
+ *    - pending/rejected sirf owner ya admin/moderator ko
+ */
+const loadProperty = cache(async (key: string): Promise<DetailProperty | null> => {
+  const fromConstants = allProperties.find((p) => p.slug === key);
+  if (fromConstants) return fromConstants;
+
+  try {
+    await connectDB();
+
+    const filter = mongoose.isValidObjectId(key)
+      ? { _id: key }
+      : { slug: key.toLowerCase() };
+
+    const doc = await PropertyModel.findOne({
+      ...filter,
+      deletedAt: { $exists: false },
+    }).lean();
+
+    if (!doc) return null;
+
+    if (doc.status !== "approved") {
+      const user = await getSession();
+      const isAdmin = user?.role === "super_admin" || user?.role === "moderator";
+      const isOwner = user && String(doc.ownerId) === user.id;
+      if (!isAdmin && !isOwner) return null;
+    } else {
+      // View count (fire-and-forget, page ko slow nahi karta)
+      PropertyModel.updateOne({ _id: doc._id }, { $inc: { views: 1 } }).catch(() => {});
+    }
+
+    return dbToProperty(doc);
+  } catch {
+    return null;
+  }
+});
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug } = await params;
-  const p = allProperties.find((x) => x.slug === slug);
+  const p = await loadProperty(slug);
   if (!p) return { title: "Property not found | Season Marketing" };
+
   return {
     title: `${p.title} | ${p.price} | Season Marketing`,
-    description: `${p.title} ${p.purpose.toLowerCase()} in ${p.location}. ${p.area}${p.beds ? `, ${p.beds} bedrooms` : ""}. ${p.price}.`,
-    openGraph: { title: p.title, description: `${p.price} · ${p.location}`, images: [p.image] },
+    description: `${p.title} ${p.purpose.toLowerCase()} in ${p.location}. ${p.area}${
+      p.beds ? `, ${p.beds} bedrooms` : ""
+    }. ${p.price}.`,
+    openGraph: {
+      title: p.title,
+      description: `${p.price} · ${p.location}`,
+      images: [p.image],
+    },
   };
 }
 
-async function PropertyContent({ params }: { params: Promise<{ slug: string }> }) {
+async function PropertyContent({ params }: { params: Params }) {
   const { slug } = await params;
-  const property = allProperties.find((p) => p.slug === slug);
+  const property = await loadProperty(slug);
 
   if (!property) notFound();
 
@@ -72,7 +98,7 @@ function DetailSkeleton() {
   );
 }
 
-export default function PropertyDetailPage({ params }: { params: Promise<{ slug: string }> }) {
+export default function PropertyDetailPage({ params }: { params: Params }) {
   return (
     <Suspense fallback={<DetailSkeleton />}>
       <PropertyContent params={params} />

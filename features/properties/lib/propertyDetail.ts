@@ -71,6 +71,16 @@ function rotate<T>(arr: T[], by: number): T[] {
 }
 
 export function getGallery(p: Property): GalleryImage[] {
+  // Real listings: agar Cloudinary/real images hon to wahi dikhao (dummy pool sirf dummy ke liye)
+  const realImages = (p as Property & { images?: string[] }).images;
+  if (realImages && realImages.length > 0) {
+    return realImages.slice(0, 10).map((src, i) => ({
+      src,
+      alt: `${p.title}, photo ${i + 1}`,
+      label: i === 0 ? "Main photo" : `Photo ${i + 1}`,
+    }));
+  }
+
   const mainName = nameOf(p.image);
   const seed = hash(p.slug);
   let rest: string[] = [];

@@ -85,10 +85,10 @@ const CATEGORIES: CategoryOption[] = [
 
 // ✅ Contact info — single source of truth
 const CONTACT = {
-  email: "info@zef.org.pk",
-  phone: "+92 307 3015416",
+  email: "ceo@seasonmarketing.com.pk",
+  phone: "+92 340 5728128",
   phoneTel: "+923073015416",
-  office: "Blue Area, Islamabad",
+  office: "Office No. 181, Main Double Road, G-15/3, Islamabad, Pakistan",
   hours: "Mon–Fri, 9 AM – 6 PM PKT",
 };
 

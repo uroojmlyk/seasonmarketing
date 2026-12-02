@@ -442,6 +442,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import LogoMark from "@/components/ui/LogoMark";
+import { getActiveCities, getSocietiesByCity } from "@/lib/constants/societies/registry";
 import {
   faBars, faXmark, faPlus, faChevronDown, faArrowRight,
   faMapLocationDot, faKey, faUserTie, faHouse
@@ -455,6 +456,15 @@ interface Menu {
   columns: MenuColumn[];
   cta: { text: string; label: string; href: string };
 }
+
+// Societies menu registry se banta hai: nayi society ya Islamabad add karte hi yahan khud aa jata hai
+const SOCIETY_COLUMNS: MenuColumn[] = getActiveCities().map((city) => ({
+  title: `${city.label} Societies`,
+  links: [
+    ...getSocietiesByCity(city.slug).map((s) => ({ label: s.name, href: `/societies/${s.slug}` })),
+    { label: `All ${city.label} societies`, href: `/societies?city=${city.slug}` },
+  ],
+}));
 
 const MENU_DATA: Record<string, Menu> = {
   buy: {
@@ -489,6 +499,12 @@ const MENU_DATA: Record<string, Menu> = {
       { title: "By Budget", links: [ { label: "Under 1 Crore", href: "/properties?intent=project&maxPrice=10000000" }, { label: "Under 5 Crore", href: "/properties?intent=project&maxPrice=50000000" }, { label: "Under 10 Crore", href: "/properties?intent=project&maxPrice=100000000" }, { label: "Under 20 Crore", href: "/properties?intent=project&maxPrice=200000000" } ] },
     ],
     cta: { text: "Not sure where to start?", label: "Browse all listings", href: "/properties" },
+  },
+  societies: {
+    label: "Societies",
+    match: ["/societies"],
+    columns: SOCIETY_COLUMNS,
+    cta: { text: "Not sure which society fits your budget?", label: "Compare all societies", href: "/societies" },
   },
   agents: {
     label: "Agents",

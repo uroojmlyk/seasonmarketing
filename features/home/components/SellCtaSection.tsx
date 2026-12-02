@@ -36,7 +36,7 @@
 //                 </p>
 //                 <div className="mt-8 flex flex-wrap gap-3">
 //                   <Link
-//                     href="/sell"
+//                     href="/advertise"
 //                     className="inline-flex h-12 items-center rounded-full bg-brand-500 px-7 text-sm font-bold text-white transition hover:bg-brand-600"
 //                   >
 //                     How listing works
@@ -137,7 +137,7 @@ export default function SellCtaSection() {
 
                 <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                   <Link
-                    href="/sell"
+                    href="/advertise"
                     className="inline-flex h-12 items-center justify-center rounded-full bg-brand-500 px-7 text-sm font-bold text-white transition-colors hover:bg-brand-600"
                   >
                     How listing works

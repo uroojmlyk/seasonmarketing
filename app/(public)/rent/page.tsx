@@ -75,7 +75,7 @@ export default function RentPage() {
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {rentProperties.length > 0 ? (
               rentProperties.map((p) => (
-                <PropertyCard key={p.slug} item={p} />
+                <PropertyCard key={p.slug} property={p} />
               ))
             ) : (
               <div className="col-span-full rounded-xl border border-neutral-200 bg-neutral-50 py-12 text-center text-neutral-500">

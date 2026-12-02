@@ -1,267 +1,574 @@
 "use client";
 
-import { useState, useMemo } from "react";
-import { useSearchParams, useRouter } from "next/navigation";
-import PropertyCard from "@/features/properties/components/PropertyCard";
-import { allProperties } from "@/lib/constants/data";
+import { useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { 
-  faChevronDown, faFilter, faXmark, faHouse, faLocationDot 
+import {
+  faFilter,
+  faXmark,
+  faSpinner,
+  faSliders,
 } from "@fortawesome/free-solid-svg-icons";
+import PropertyCard from "@/features/properties/components/PropertyCard";
+import { mergeProperties } from "@/features/properties/lib/mergeProperties";
+import { allProperties } from "@/lib/constants/data";
+import {
+  PROPERTY_CATEGORIES,
+  getTypesByCategory,
+  AREA_UNITS,
+  BED_OPTIONS,
+  BATH_OPTIONS,
+} from "@/lib/constants/dropdowns";
 
-const BEDS = ["Any", "1", "2", "3", "4", "5+"];
-const BATHS = ["Any", "1", "2", "3", "4+"];
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyProperty = any;
 
-export default function PropertyGrid() {
-  const searchParams = useSearchParams();
+interface PropertyGridProps {
+  initialProperties?: AnyProperty[];
+  dummyProperties?: AnyProperty[];
+  city?: string;
+  showFilters?: boolean;
+}
+
+export default function PropertyGrid({
+  initialProperties = [],
+  // Demo listings hamesha neeche (real listings upar). Default: site ka demo data.
+  dummyProperties = allProperties,
+  city,
+  showFilters = true,
+}: PropertyGridProps) {
   const router = useRouter();
-  const [isFilterOpen, setIsFilterOpen] = useState(false);
-  
-  // Filter States
-  const [selectedCategory, setSelectedCategory] = useState<string>("");
-  const [selectedType, setSelectedType] = useState<string>("");
-  const [beds, setBeds] = useState<string>(searchParams.get("beds") || "Any");
-  const [baths, setBaths] = useState<string>(searchParams.get("baths") || "Any");
-  const [minPrice, setMinPrice] = useState<string>(searchParams.get("minPrice") || "");
-  const [maxPrice, setMaxPrice] = useState<string>(searchParams.get("maxPrice") || "");
-  const [areaMin, setAreaMin] = useState<string>("");
-  const [areaMax, setAreaMax] = useState<string>("");
-  const [unit, setUnit] = useState<string>("Marla");
-  const [sort, setSort] = useState<string>("newest");
+  const searchParams = useSearchParams();
 
-  // URL Parameters
-  const intent = searchParams.get("intent") || "buy";
-  const city = searchParams.get("city") || "";
-  const category = searchParams.get("category") || "";
-  const type = searchParams.get("type") || "";
-  const locality = (searchParams.get("locality") || "").trim().toLowerCase();
+  // --- Real API state ---
+  const [realProperties, setRealProperties] =
+    useState<AnyProperty[]>(initialProperties);
+  const [loading, setLoading] = useState(initialProperties.length === 0);
+  const [fetchError, setFetchError] = useState<string | null>(null);
 
-  // Filter Logic
-  const filteredProperties = useMemo(() => {
-    const effIntent = intent === "project" ? "buy" : intent;
-    const TYPE_ALIAS: Record<string, { type?: string; category?: string }> = {
-      plot: { category: "plots" },
-      apartment: { type: "flat" },
-      commercial: { category: "commercial" },
-    };
-    const alias = TYPE_ALIAS[type];
-    const urlType = alias ? alias.type || "" : type;
-    const urlCategory = alias?.category || category;
+  // --- Filters (URL synced) ---
+  const urlCategory = searchParams.get("category") ?? "all";
+  const urlType = searchParams.get("type") ?? "";
+  const urlPurpose = searchParams.get("purpose") ?? "";
+  const urlMinPrice = searchParams.get("minPrice") ?? "";
+  const urlMaxPrice = searchParams.get("maxPrice") ?? "";
+  const urlBeds = searchParams.get("beds") ?? "";
+  const urlBaths = searchParams.get("baths") ?? "";
+  const urlAreaMin = searchParams.get("areaMin") ?? "";
+  const urlAreaMax = searchParams.get("areaMax") ?? "";
+  const urlAreaUnit = searchParams.get("areaUnit") ?? "";
+  const urlCity = (city ?? searchParams.get("city") ?? "").trim().toLowerCase();
+  const urlIntent = searchParams.get("intent") ?? "";
+  const urlPromoted = searchParams.get("promoted") === "1";
 
-    const list = allProperties.filter((p) => {
-      if (effIntent && p.intent !== effIntent) return false;
-      if (city && p.city !== city) return false;
-      
-      const finalCategory = selectedCategory || urlCategory;
-      if (finalCategory && p.category !== finalCategory) return false;
-      
-      const finalType = selectedType || urlType;
-      if (finalType && p.type !== finalType) return false;
+  const [category, setCategory] = useState(urlCategory);
+  const [type, setType] = useState(urlType);
+  const [purpose, setPurpose] = useState(urlPurpose);
+  const [minPrice, setMinPrice] = useState(urlMinPrice);
+  const [maxPrice, setMaxPrice] = useState(urlMaxPrice);
+  const [beds, setBeds] = useState(urlBeds);
+  const [baths, setBaths] = useState(urlBaths);
+  const [areaMin, setAreaMin] = useState(urlAreaMin);
+  const [areaMax, setAreaMax] = useState(urlAreaMax);
+  const [areaUnit, setAreaUnit] = useState(urlAreaUnit);
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-      if (maxPrice && p.priceValue > Number(maxPrice)) return false;
-      if (minPrice && p.priceValue < Number(minPrice)) return false;
-      
-      if (locality && !p.location.toLowerCase().includes(locality)) return false;
-      
-      if (beds !== "Any" && p.beds && p.beds < parseInt(beds)) return false;
-      if (baths !== "Any" && p.baths && p.baths < parseInt(baths)) return false;
+  // Sync state when URL changes (back/forward)
+  useEffect(() => {
+    setCategory(urlCategory);
+    setType(urlType);
+    setPurpose(urlPurpose);
+    setMinPrice(urlMinPrice);
+    setMaxPrice(urlMaxPrice);
+    setBeds(urlBeds);
+    setBaths(urlBaths);
+    setAreaMin(urlAreaMin);
+    setAreaMax(urlAreaMax);
+    setAreaUnit(urlAreaUnit);
+  }, [
+    urlCategory,
+    urlType,
+    urlPurpose,
+    urlMinPrice,
+    urlMaxPrice,
+    urlBeds,
+    urlBaths,
+    urlAreaMin,
+    urlAreaMax,
+    urlAreaUnit,
+  ]);
+
+  // Fetch real properties from API
+  useEffect(() => {
+    if (initialProperties.length > 0) return; // already provided by server
+
+    const controller = new AbortController();
+    (async () => {
+      try {
+        setLoading(true);
+        const params = new URLSearchParams();
+        params.set("scope", "public"); // login role ke bawajood public listings
+        if (city) params.set("city", city);
+        if (urlCategory !== "all") params.set("category", urlCategory);
+        if (urlPurpose) params.set("purpose", urlPurpose);
+        if (urlType) params.set("type", urlType);
+        if (urlMinPrice) params.set("minPrice", urlMinPrice);
+        if (urlMaxPrice) params.set("maxPrice", urlMaxPrice);
+        if (urlBeds) params.set("beds", urlBeds);
+        if (urlBaths) params.set("baths", urlBaths);
+
+        const res = await fetch(`/api/properties?${params.toString()}`, {
+          signal: controller.signal,
+        });
+        const json = await res.json();
+        if (json?.success) {
+          setRealProperties(json.data?.properties ?? json.data ?? []);
+        } else {
+          setRealProperties([]);
+        }
+        setFetchError(null);
+      } catch (err) {
+        if ((err as Error).name !== "AbortError") {
+          setFetchError("Could not load listings. Showing demo properties.");
+          setRealProperties([]);
+        }
+      } finally {
+        setLoading(false);
+      }
+    })();
+
+    return () => controller.abort();
+  }, [
+    city,
+    urlCategory,
+    urlType,
+    urlPurpose,
+    urlMinPrice,
+    urlMaxPrice,
+    urlBeds,
+    urlBaths,
+    initialProperties.length,
+  ]);
+
+  // Types dropdown based on category
+  const typesForCategory = useMemo(() => {
+    if (category === "all") {
+      // all categories ke saare types
+      const all = new Set<string>();
+      PROPERTY_CATEGORIES.forEach((c) => {
+        getTypesByCategory(c.value).forEach((t) => all.add(t.value));
+      });
+      return Array.from(all).map((v) => ({ value: v, label: v }));
+    }
+    return getTypesByCategory(category);
+  }, [category]);
+
+  // Apply filters client-side (URL params + local state)
+  const filtered = useMemo(() => {
+    const merged = mergeProperties(realProperties, dummyProperties, {
+      sortBy: "newest",
+    });
+
+    return merged.filter((p) => {
+      // URL se aane wale city / intent / promoted filters (home page links, hero search)
+      if (urlCity && String(p.city ?? "").trim().toLowerCase() !== urlCity) return false;
+      if (!purpose && urlIntent === "buy" && p.purpose !== "For Sale") return false;
+      if (!purpose && urlIntent === "rent" && p.purpose !== "For Rent") return false;
+      if (urlPromoted && !(p.promoted || p.featured)) return false;
+
+      if (category !== "all" && p.category !== category) return false;
+      if (purpose && p.purpose !== purpose) return false;
+      if (type && p.type !== type) return false;
+
+      const price = Number(p.price) || 0;
+      if (minPrice && price < Number(minPrice)) return false;
+      if (maxPrice && price > Number(maxPrice)) return false;
+
+      if (beds && Number(p.beds) < Number(beds)) return false;
+      if (baths && Number(p.baths) < Number(baths)) return false;
+
+      // Area: use areaValue if present, else parse from `area` string
+      const av = Number(p.areaValue ?? parseFloat(String(p.area ?? "0")));
+      if (areaMin && av < Number(areaMin)) return false;
+      if (areaMax && av > Number(areaMax)) return false;
+      if (areaUnit && p.areaUnit && p.areaUnit !== areaUnit) return false;
 
       return true;
     });
+  }, [
+    realProperties,
+    dummyProperties,
+    category,
+    purpose,
+    type,
+    minPrice,
+    maxPrice,
+    beds,
+    baths,
+    areaMin,
+    areaMax,
+    areaUnit,
+    urlCity,
+    urlIntent,
+    urlPromoted,
+  ]);
 
-    if (sort === "price-asc") list.sort((a, b) => a.priceValue - b.priceValue);
-    if (sort === "price-desc") list.sort((a, b) => b.priceValue - a.priceValue);
-    return list;
-  }, [intent, city, category, type, locality, selectedCategory, selectedType, beds, baths, minPrice, maxPrice, sort]);
+  // Push filters to URL
+  const applyFilters = () => {
+    const params = new URLSearchParams();
+    if (category !== "all") params.set("category", category);
+    if (purpose) params.set("purpose", purpose);
+    if (type) params.set("type", type);
+    if (minPrice) params.set("minPrice", minPrice);
+    if (maxPrice) params.set("maxPrice", maxPrice);
+    if (beds) params.set("beds", beds);
+    if (baths) params.set("baths", baths);
+    if (areaMin) params.set("areaMin", areaMin);
+    if (areaMax) params.set("areaMax", areaMax);
+    if (areaUnit) params.set("areaUnit", areaUnit);
 
-  const FilterContent = () => (
-    <div className="space-y-6">
-      
-      {/* Price Range */}
+    const qs = params.toString();
+    router.push(qs ? `?${qs}` : window.location.pathname, { scroll: false });
+    setMobileFiltersOpen(false);
+  };
+
+  const resetFilters = () => {
+    setCategory("all");
+    setType("");
+    setPurpose("");
+    setMinPrice("");
+    setMaxPrice("");
+    setBeds("");
+    setBaths("");
+    setAreaMin("");
+    setAreaMax("");
+    setAreaUnit("");
+    router.push(window.location.pathname, { scroll: false });
+  };
+
+  const activeFilterCount = [
+    category !== "all",
+    purpose,
+    type,
+    minPrice,
+    maxPrice,
+    beds,
+    baths,
+    areaMin,
+    areaMax,
+    areaUnit,
+  ].filter(Boolean).length;
+
+  const FiltersPanel = (
+    <div className="space-y-5">
+      {/* Category tabs */}
       <div>
-        <h4 className="mb-3 text-sm font-bold text-ink">Price Range</h4>
-        <div className="flex items-center gap-2">
-          <input type="number" placeholder="Min PKR" value={minPrice} onChange={(e) => setMinPrice(e.target.value)} className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500" />
-          <span className="text-neutral-400">-</span>
-          <input type="number" placeholder="Max PKR" value={maxPrice} onChange={(e) => setMaxPrice(e.target.value)} className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500" />
+        <p className="mb-2 text-xs font-black uppercase tracking-wider text-neutral-500">
+          Category
+        </p>
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => {
+              setCategory("all");
+              setType("");
+            }}
+            className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+              category === "all"
+                ? "bg-brand-500 text-white"
+                : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
+            }`}
+          >
+            All
+          </button>
+          {PROPERTY_CATEGORIES.map((c) => (
+            <button
+              key={c.value}
+              type="button"
+              onClick={() => {
+                setCategory(c.value);
+                setType("");
+              }}
+              className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                category === c.value
+                  ? "bg-brand-500 text-white"
+                  : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
+              }`}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Purpose */}
+      <div>
+        <p className="mb-2 text-xs font-black uppercase tracking-wider text-neutral-500">
+          Purpose
+        </p>
+        <div className="flex gap-1.5">
+          {["For Sale", "For Rent"].map((p) => (
+            <button
+              key={p}
+              type="button"
+              onClick={() => setPurpose(purpose === p ? "" : p)}
+              className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                purpose === p
+                  ? "bg-brand-500 text-white"
+                  : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200"
+              }`}
+            >
+              {p}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Type */}
+      <div>
+        <label className="mb-2 block text-xs font-black uppercase tracking-wider text-neutral-500">
+          Type
+        </label>
+        <select
+          value={type}
+          onChange={(e) => setType(e.target.value)}
+          className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+        >
+          <option value="">All Types</option>
+          {typesForCategory.map((t) => (
+            <option key={t.value} value={t.value}>
+              {t.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {/* Price */}
+      <div>
+        <p className="mb-2 text-xs font-black uppercase tracking-wider text-neutral-500">
+          Price (PKR)
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          <input
+            type="number"
+            value={minPrice}
+            onChange={(e) => setMinPrice(e.target.value)}
+            placeholder="Min"
+            className="rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+          />
+          <input
+            type="number"
+            value={maxPrice}
+            onChange={(e) => setMaxPrice(e.target.value)}
+            placeholder="Max"
+            className="rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+          />
+        </div>
+      </div>
+
+      {/* Beds/Baths */}
+      <div>
+        <p className="mb-2 text-xs font-black uppercase tracking-wider text-neutral-500">
+          Beds / Baths
+        </p>
+        <div className="grid grid-cols-2 gap-2">
+          <select
+            value={beds}
+            onChange={(e) => setBeds(e.target.value)}
+            className="rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+          >
+            <option value="">Beds</option>
+            {BED_OPTIONS.map((b) => (
+              <option key={b} value={b}>
+                {b}+
+              </option>
+            ))}
+          </select>
+          <select
+            value={baths}
+            onChange={(e) => setBaths(e.target.value)}
+            className="rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none"
+          >
+            <option value="">Baths</option>
+            {BATH_OPTIONS.map((b) => (
+              <option key={b} value={b}>
+                {b}+
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
       {/* Area */}
       <div>
-        <h4 className="mb-3 text-sm font-bold text-ink">Area Size</h4>
-        <div className="flex items-center gap-2 mb-2">
-          <input type="number" placeholder="Min" value={areaMin} onChange={(e) => setAreaMin(e.target.value)} className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500" />
-          <span className="text-neutral-400">-</span>
-          <input type="number" placeholder="Max" value={areaMax} onChange={(e) => setAreaMax(e.target.value)} className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500" />
-        </div>
-        <select value={unit} onChange={(e) => setUnit(e.target.value)} className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-500">
-          <option>Marla</option>
-          <option>Kanal</option>
-          <option>Sq Ft</option>
-          <option>Sq Yd</option>
-        </select>
-      </div>
-
-      {/* Category */}
-      <div>
-        <h4 className="mb-3 text-sm font-bold text-ink">Category</h4>
-        <select value={selectedCategory} onChange={(e) => setSelectedCategory(e.target.value)} className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-sm font-medium outline-none focus:border-brand-500">
-          <option value="">All Categories</option>
-          <option value="homes">Homes</option>
-          <option value="plots">Plots</option>
-          <option value="commercial">Commercial</option>
-        </select>
-      </div>
-
-      {/* Property Type */}
-      <div>
-        <h4 className="mb-3 text-sm font-bold text-ink">Property Type</h4>
-        <select value={selectedType} onChange={(e) => setSelectedType(e.target.value)} className="w-full rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-sm font-medium outline-none focus:border-brand-500">
-          <option value="">All Types</option>
-          <option value="house">House</option>
-          <option value="flat">Flat</option>
-          <option value="upper-portion">Upper Portion</option>
-          <option value="lower-portion">Lower Portion</option>
-          <option value="farm-house">Farm House</option>
-          <option value="penthouse">Penthouse</option>
-          <option value="room">Room</option>
-        </select>
-      </div>
-
-      {/* Bedrooms */}
-      <div>
-        <h4 className="mb-3 text-sm font-bold text-ink">Bedrooms</h4>
-        <div className="flex flex-wrap gap-2">
-          {BEDS.map((b) => (
-            <button key={b} onClick={() => setBeds(b)} className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition ${beds === b ? "border-brand-500 bg-brand-50 text-brand-600" : "border-neutral-200 bg-white text-neutral-600 hover:border-brand-500"}`}>
-              {b}
-            </button>
-          ))}
+        <p className="mb-2 text-xs font-black uppercase tracking-wider text-neutral-500">
+          Area
+        </p>
+        <div className="grid grid-cols-3 gap-2">
+          <input
+            type="number"
+            value={areaMin}
+            onChange={(e) => setAreaMin(e.target.value)}
+            placeholder="Min"
+            className="rounded-lg border border-neutral-200 px-2 py-2 text-sm focus:border-brand-500 focus:outline-none"
+          />
+          <input
+            type="number"
+            value={areaMax}
+            onChange={(e) => setAreaMax(e.target.value)}
+            placeholder="Max"
+            className="rounded-lg border border-neutral-200 px-2 py-2 text-sm focus:border-brand-500 focus:outline-none"
+          />
+          <select
+            value={areaUnit}
+            onChange={(e) => setAreaUnit(e.target.value)}
+            className="rounded-lg border border-neutral-200 px-2 py-2 text-sm focus:border-brand-500 focus:outline-none"
+          >
+            <option value="">Unit</option>
+            {AREA_UNITS.map((u) => (
+              <option key={u.value} value={u.value}>
+                {u.label}
+              </option>
+            ))}
+          </select>
         </div>
       </div>
 
-      {/* Bathrooms */}
-      <div>
-        <h4 className="mb-3 text-sm font-bold text-ink">Bathrooms</h4>
-        <div className="flex flex-wrap gap-2">
-          {BATHS.map((b) => (
-            <button key={b} onClick={() => setBaths(b)} className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition ${baths === b ? "border-brand-500 bg-brand-50 text-brand-600" : "border-neutral-200 bg-white text-neutral-600 hover:border-brand-500"}`}>
-              {b}
-            </button>
-          ))}
-        </div>
+      <div className="flex gap-2 pt-2">
+        <button
+          type="button"
+          onClick={applyFilters}
+          className="flex-1 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-600"
+        >
+          Apply Filters
+        </button>
+        <button
+          type="button"
+          onClick={resetFilters}
+          className="rounded-lg border border-neutral-200 px-4 py-2.5 text-sm font-medium text-neutral-600 hover:bg-neutral-50"
+        >
+          Reset
+        </button>
       </div>
     </div>
   );
 
   return (
-    <div className="flex flex-col gap-6">
-      
-      {/* Top Bar - Fully Responsive */}
-      <div className="flex flex-col gap-4 rounded-xl border border-neutral-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-        
-        {/* Left Side */}
-        <div className="flex w-full items-center justify-between gap-4 sm:w-auto sm:justify-start">
-          <button 
-            onClick={() => setIsFilterOpen(true)} 
-            className="flex items-center gap-2 rounded-lg border border-neutral-300 px-4 py-2 text-sm font-bold text-ink transition hover:bg-neutral-50 lg:hidden"
-          >
-            <FontAwesomeIcon icon={faFilter} className="h-4 w-4" /> Filters
-          </button>
-          
-          <p className="text-sm font-medium text-neutral-600">
-            Showing <span className="font-bold text-ink">{filteredProperties.length}</span> results
+    <div>
+      {showFilters && (
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <p className="text-sm text-neutral-500">
+            {loading ? (
+              <span className="flex items-center gap-2">
+                <FontAwesomeIcon icon={faSpinner} className="animate-spin" />
+                Loading listings...
+              </span>
+            ) : (
+              <>
+                <strong className="text-ink">{filtered.length}</strong> listings
+                found
+              </>
+            )}
           </p>
-        </div>
-
-        {/* Right Side - Map Button & Sort */}
-        <div className="flex w-full items-center justify-between gap-3 sm:w-auto sm:justify-end">
-          
-          {/* Map Button with Location Icon */}
-          <button 
-            onClick={() => router.push("/map-search")}
-            className="flex items-center gap-2 rounded-lg bg-ink px-4 py-2 text-sm font-bold text-white transition hover:bg-brand-500"
+          <button
+            type="button"
+            onClick={() => setMobileFiltersOpen(true)}
+            className="flex items-center gap-2 rounded-lg border border-neutral-200 px-3 py-2 text-sm font-medium text-neutral-700 lg:hidden"
           >
-            <FontAwesomeIcon icon={faLocationDot} className="h-4 w-4" />
-            <span className="hidden sm:inline">Map View</span>
-            <span className="sm:hidden">Map</span>
+            <FontAwesomeIcon icon={faSliders} />
+            Filters
+            {activeFilterCount > 0 && (
+              <span className="rounded-full bg-brand-500 px-1.5 text-xs text-white">
+                {activeFilterCount}
+              </span>
+            )}
           </button>
-
-          {/* Sort Dropdown */}
-          <div className="flex items-center gap-2">
-            <span className="hidden text-sm text-neutral-500 sm:inline">Sort:</span>
-            <div className="relative">
-              <select 
-                value={sort} 
-                onChange={(e) => setSort(e.target.value)} 
-                className="appearance-none rounded-lg border border-neutral-200 bg-neutral-50 py-2 pl-3 pr-8 text-sm font-bold text-ink outline-none focus:border-brand-500"
-              >
-                <option value="newest">Newest</option>
-                <option value="price-asc">Price: Low to High</option>
-                <option value="price-desc">Price: High to Low</option>
-              </select>
-              <FontAwesomeIcon icon={faChevronDown} className="pointer-events-none absolute right-3 top-1/2 h-3 w-3 -translate-y-1/2 text-neutral-400" />
-            </div>
-          </div>
         </div>
-      </div>
+      )}
 
-      <div className="flex gap-6">
-        {/* Sidebar (Desktop) */}
-        <div className="hidden w-72 shrink-0 lg:block">
-           <div className="sticky top-24 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-            <div className="mb-5 flex items-center justify-between border-b border-neutral-100 pb-4">
-              <h3 className="font-bold text-ink">Filters</h3>
-              <button 
-                onClick={() => { setSelectedCategory(""); setSelectedType(""); setBeds("Any"); setBaths("Any"); setMinPrice(""); setMaxPrice(""); }} 
-                className="text-xs font-semibold text-brand-600 hover:underline"
-              >
-                Reset
-              </button>
+      <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
+        {showFilters && (
+          <aside className="hidden lg:block">
+            <div className="rounded-2xl border border-neutral-200 bg-white p-5">
+              <div className="mb-4 flex items-center justify-between">
+                <h3 className="flex items-center gap-2 text-sm font-black text-ink">
+                  <FontAwesomeIcon icon={faFilter} className="h-3.5 w-3.5" />
+                  Filters
+                </h3>
+                {activeFilterCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={resetFilters}
+                    className="text-xs text-brand-600 hover:underline"
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+              {FiltersPanel}
             </div>
-            <FilterContent />
-          </div>
-        </div>
+          </aside>
+        )}
 
-        {/* Results Grid */}
-        <div className="flex-1">
-          {filteredProperties.length > 0 ? (
-            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-              {filteredProperties.map((p) => (
-                <PropertyCard key={p.slug} item={p} />
-              ))}
+        <div>
+          {fetchError && (
+            <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-700">
+              {fetchError}
+            </div>
+          )}
+
+          {loading ? (
+            <div className="flex justify-center py-20">
+              <FontAwesomeIcon
+                icon={faSpinner}
+                className="h-8 w-8 animate-spin text-brand-500"
+              />
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="rounded-2xl border border-neutral-200 bg-white p-12 text-center">
+              <p className="text-lg font-bold text-ink">No properties found</p>
+              <p className="mt-2 text-sm text-neutral-500">
+                Filters adjust karo ya baad mein check karo.
+              </p>
+              {activeFilterCount > 0 && (
+                <button
+                  type="button"
+                  onClick={resetFilters}
+                  className="mt-4 rounded-lg bg-brand-500 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-600"
+                >
+                  Clear Filters
+                </button>
+              )}
             </div>
           ) : (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-neutral-200 bg-white py-24 text-center">
-              <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-neutral-100 text-neutral-400">
-                <FontAwesomeIcon icon={faHouse} className="h-6 w-6" />
-              </div>
-              <h3 className="text-lg font-bold text-ink">No properties found</h3>
-              <p className="mt-2 max-w-sm text-sm text-neutral-500">Try adjusting your filters or location to find what you're looking for.</p>
+            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+              {filtered.map((p) => (
+                <PropertyCard key={p._id ?? p.id} property={p} />
+              ))}
             </div>
           )}
         </div>
       </div>
 
-      {/* Mobile Filter Modal */}
-      {isFilterOpen && (
-         <div className="fixed inset-0 z-50 flex flex-col bg-black/40 backdrop-blur-sm lg:hidden">
-          <div className="mt-auto flex h-[85vh] flex-col rounded-t-3xl border-t border-white/40 bg-white p-6 shadow-2xl">
-            <div className="mb-5 flex items-center justify-between">
-              <h3 className="text-lg font-bold text-ink">Filters</h3>
-              <button onClick={() => setIsFilterOpen(false)} className="rounded-full bg-neutral-100 p-2 text-ink">
+      {/* Mobile filter drawer */}
+      {mobileFiltersOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={() => setMobileFiltersOpen(false)}
+          />
+          <div className="absolute right-0 top-0 h-full w-full max-w-sm overflow-y-auto bg-white p-5">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="text-lg font-black text-ink">Filters</h3>
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                className="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100"
+              >
                 <FontAwesomeIcon icon={faXmark} className="h-5 w-5" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto pb-6">
-              <FilterContent />
-            </div>
-            <div className="border-t border-neutral-200 pt-4">
-              <button onClick={() => setIsFilterOpen(false)} className="w-full rounded-xl bg-brand-500 py-3.5 text-sm font-bold text-white shadow-lg shadow-brand-500/30 transition hover:bg-brand-600">
-                Show {filteredProperties.length} Results
-              </button>
-            </div>
+            {FiltersPanel}
           </div>
         </div>
       )}

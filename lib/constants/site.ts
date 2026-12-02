@@ -3,9 +3,9 @@
 
 export const SITE = {
   name: "Season Marketing",
-  email: "info@seasonmarketing.pk",
-  phone: "+92 300 0000000",
-  phoneHref: "tel:+923000000000",
+  email: "ceo@seasonmarketing.com.pk",
+  phone: "+923405728128",
+  phoneHref: "tel:+923405728128",
   supportHours: "Mon to Sat, 9:00 AM to 6:00 PM (PKT)",
-  address: "Business address to be added",
+  address: "Office No. 181, Main Double Road, G-15/3, Islamabad, Pakistan",
 } as const;

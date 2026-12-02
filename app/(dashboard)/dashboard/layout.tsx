@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo, Suspense } from "react";
+import { useState, useMemo, Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -23,13 +23,17 @@ import {
   faBook,
   faChartLine,
   faChevronDown,
+  faSpinner,
 } from "@fortawesome/free-solid-svg-icons";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
-import type { UserRole } from "@/lib/constants/auth";
+import { useAuth } from "@/features/auth/hooks/useAuth";
+import type { Role } from "@/lib/db/models/User";
 
 /* ============================================
    TYPES & DATA
    ============================================ */
+
+type UserRole = Role;
 
 interface MenuItem {
   name: string;
@@ -55,23 +59,14 @@ const ROLE_LABELS: Record<UserRole, string> = {
   super_admin: "Super Admin",
 };
 
-// Har role ke liye grouped menus
 const ROLE_MENUS: Record<UserRole, MenuGroup[]> = {
   buyer_tenant: [
     {
       label: "Your activity",
       items: [
         { name: "Saved Properties", href: "/dashboard/buyer", icon: faHeart },
-        {
-          name: "My Enquiries",
-          href: "/dashboard/buyer/enquiries",
-          icon: faEnvelope,
-        },
-        {
-          name: "Saved Searches",
-          href: "/dashboard/buyer/searches",
-          icon: faBook,
-        },
+        { name: "My Enquiries", href: "/dashboard/buyer/enquiries", icon: faEnvelope },
+        { name: "Saved Searches", href: "/dashboard/buyer/searches", icon: faBook },
       ],
     },
   ],
@@ -80,22 +75,12 @@ const ROLE_MENUS: Record<UserRole, MenuGroup[]> = {
       label: "Listings",
       items: [
         { name: "My Properties", href: "/dashboard/owner", icon: faBuilding },
-        {
-          name: "Post Property",
-          href: "/dashboard/listings/new",
-          icon: faHouse,
-        },
+        { name: "Post Property", href: "/dashboard/listings/new", icon: faHouse },
       ],
     },
     {
       label: "Leads",
-      items: [
-        {
-          name: "Enquiries",
-          href: "/dashboard/owner/leads",
-          icon: faEnvelope,
-        },
-      ],
+      items: [{ name: "Enquiries", href: "/dashboard/owner/leads", icon: faEnvelope }],
     },
   ],
   agent: [
@@ -106,27 +91,13 @@ const ROLE_MENUS: Record<UserRole, MenuGroup[]> = {
     {
       label: "Listings & leads",
       items: [
-        {
-          name: "Leads",
-          href: "/dashboard/agent/leads",
-          icon: faEnvelope,
-        },
-        {
-          name: "My Listings",
-          href: "/dashboard/agent/listings",
-          icon: faBuilding,
-        },
+        { name: "Leads", href: "/dashboard/agent/leads", icon: faEnvelope },
+        { name: "My Listings", href: "/dashboard/agent/listings", icon: faBuilding },
       ],
     },
     {
       label: "Account",
-      items: [
-        {
-          name: "Subscription",
-          href: "/dashboard/agent/subscription",
-          icon: faCrown,
-        },
-      ],
+      items: [{ name: "Subscription", href: "/dashboard/agent/subscription", icon: faCrown }],
     },
   ],
   agency_admin: [
@@ -137,16 +108,8 @@ const ROLE_MENUS: Record<UserRole, MenuGroup[]> = {
     {
       label: "Team & leads",
       items: [
-        {
-          name: "Leads",
-          href: "/dashboard/agent/leads",
-          icon: faEnvelope,
-        },
-        {
-          name: "Team Management",
-          href: "/dashboard/agency/team",
-          icon: faUsers,
-        },
+        { name: "Leads", href: "/dashboard/agency/leads", icon: faEnvelope },
+        { name: "Team Management", href: "/dashboard/agency/team", icon: faUsers },
       ],
     },
   ],
@@ -155,11 +118,7 @@ const ROLE_MENUS: Record<UserRole, MenuGroup[]> = {
       label: "Projects",
       items: [
         { name: "My Projects", href: "/dashboard/developer", icon: faBuilding },
-        {
-          name: "Post Project",
-          href: "/dashboard/developer/new",
-          icon: faHouse,
-        },
+        { name: "Post Project", href: "/dashboard/developer/new", icon: faHouse },
       ],
     },
   ],
@@ -167,16 +126,8 @@ const ROLE_MENUS: Record<UserRole, MenuGroup[]> = {
     {
       label: "Content",
       items: [
-        {
-          name: "Content & Guides",
-          href: "/dashboard/admin/content",
-          icon: faBook,
-        },
-        {
-          name: "SEO Management",
-          href: "/dashboard/admin/seo",
-          icon: faChartLine,
-        },
+        { name: "Content & Guides", href: "/dashboard/admin/content", icon: faBook },
+        { name: "SEO Management", href: "/dashboard/admin/seo", icon: faChartLine },
       ],
     },
   ],
@@ -184,107 +135,52 @@ const ROLE_MENUS: Record<UserRole, MenuGroup[]> = {
     {
       label: "Moderation",
       items: [
-        {
-          name: "Verification Queue",
-          href: "/dashboard/admin/verification",
-          icon: faFileLines,
-        },
-        {
-          name: "Reports & Fraud",
-          href: "/dashboard/admin/reports",
-          icon: faFlag,
-        },
+        { name: "Projects", href: "/admin/projects", icon: faBuilding },
+        { name: "Verification Queue", href: "/dashboard/admin/verification", icon: faFileLines },
+        { name: "Reports & Fraud", href: "/dashboard/admin/reports", icon: faFlag },
       ],
     },
   ],
   support_officer: [
     {
       label: "Support",
-      items: [
-        {
-          name: "Support Tickets",
-          href: "/dashboard/admin/support",
-          icon: faEnvelope,
-        },
-      ],
+      items: [{ name: "Support Tickets", href: "/dashboard/admin/support", icon: faEnvelope }],
     },
   ],
   finance_operator: [
     {
       label: "Finance",
-      items: [
-        {
-          name: "Billing & Payments",
-          href: "/dashboard/admin/billing",
-          icon: faWallet,
-        },
-      ],
+      items: [{ name: "Billing & Payments", href: "/dashboard/admin/billing", icon: faWallet }],
     },
   ],
   super_admin: [
     {
       label: "Overview",
-      items: [
-        { name: "Dashboard", href: "/dashboard/admin", icon: faGauge },
-      ],
+      items: [{ name: "Dashboard", href: "/dashboard/admin", icon: faGauge }],
     },
     {
       label: "Operations",
       items: [
-        {
-          name: "Listings",
-          href: "/dashboard/admin/listings",
-          icon: faBuilding,
-        },
-        {
-          name: "Verification",
-          href: "/dashboard/admin/verification",
-          icon: faFileLines,
-        },
-        {
-          name: "Reports & Fraud",
-          href: "/dashboard/admin/reports",
-          icon: faFlag,
-        },
+        { name: "Listings", href: "/dashboard/admin/listings", icon: faBuilding },
+        { name: "Projects", href: "/admin/projects", icon: faBuilding },
+        { name: "Verification", href: "/dashboard/admin/verification", icon: faFileLines },
+        { name: "Reports & Fraud", href: "/dashboard/admin/reports", icon: faFlag },
       ],
     },
     {
       label: "People & access",
-      items: [
-        {
-          name: "Users & Roles",
-          href: "/dashboard/admin/users",
-          icon: faUsers,
-        },
-      ],
+      items: [{ name: "Users & Roles", href: "/dashboard/admin/users", icon: faUsers }],
     },
     {
       label: "Content & finance",
-      items: [
-        { name: "Billing", href: "/dashboard/admin/billing", icon: faWallet },
-      ],
+      items: [{ name: "Billing", href: "/dashboard/admin/billing", icon: faWallet }],
     },
     {
       label: "System",
-      items: [
-        { name: "Settings", href: "/dashboard/admin/settings", icon: faGear },
-      ],
+      items: [{ name: "Settings", href: "/dashboard/admin/settings", icon: faGear }],
     },
   ],
 };
-
-const ALL_ROLES: UserRole[] = [
-  "buyer_tenant",
-  "owner",
-  "agent",
-  "agency_admin",
-  "developer",
-  "content_editor",
-  "moderator",
-  "support_officer",
-  "finance_operator",
-  "super_admin",
-];
 
 /* ============================================
    HELPERS
@@ -310,40 +206,30 @@ function isItemActive(pathname: string, href: string) {
 
 function SidebarContent({
   role,
+  user,
   menuGroups,
   pathname,
   onItemClick,
-  onChangeRole,
+  onLogout,
 }: {
   role: UserRole;
+  user: { name: string; email: string };
   menuGroups: MenuGroup[];
   pathname: string;
   onItemClick?: () => void;
-  onChangeRole: (r: UserRole) => void;
+  onLogout: () => void;
 }) {
-  const [roleMenuOpen, setRoleMenuOpen] = useState(false);
-
   return (
     <div className="flex h-full flex-col bg-ink text-neutral-400">
-      {/* Logo */}
       <div className="flex h-20 shrink-0 items-center gap-3 border-b border-white/10 px-5">
-        <FontAwesomeIcon
-          icon={faHouse}
-          className="h-9 w-9 shrink-0 text-brand-500"
-        />
+        <FontAwesomeIcon icon={faHouse} className="h-9 w-9 shrink-0 text-brand-500" />
         <span className="font-display text-lg font-extrabold tracking-tight text-white">
           Season<span className="text-brand-500">Panel</span>
         </span>
       </div>
 
-      {/* Role chip + switcher */}
       <div className="border-b border-white/10 px-3 py-3">
-        <button
-          type="button"
-          onClick={() => setRoleMenuOpen((v) => !v)}
-          className="flex w-full items-center gap-2.5 rounded-lg bg-white/5 px-3 py-2.5 text-left transition hover:bg-white/10"
-          aria-expanded={roleMenuOpen}
-        >
+        <div className="flex w-full items-center gap-2.5 rounded-lg bg-white/5 px-3 py-2.5">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-brand-500/15 text-brand-400">
             <FontAwesomeIcon icon={faUserTie} className="h-3 w-3" />
           </span>
@@ -351,51 +237,13 @@ function SidebarContent({
             <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-500">
               Signed in as
             </p>
-            <p className="truncate text-xs font-bold text-white">
-              {ROLE_LABELS[role]}
-            </p>
+            <p className="truncate text-xs font-bold text-white">{user.name}</p>
+            <p className="truncate text-[10px] text-neutral-500">{ROLE_LABELS[role]}</p>
           </div>
-          <FontAwesomeIcon
-            icon={faChevronDown}
-            className={`h-3 w-3 shrink-0 text-neutral-500 transition ${
-              roleMenuOpen ? "rotate-180" : ""
-            }`}
-          />
-        </button>
-
-        {roleMenuOpen && (
-          <div className="mt-1.5 max-h-64 overflow-y-auto rounded-lg border border-white/10 bg-[#0a0a0a] py-1">
-            {ALL_ROLES.map((r) => {
-              const active = r === role;
-              return (
-                <button
-                  key={r}
-                  onClick={() => {
-                    onChangeRole(r);
-                    setRoleMenuOpen(false);
-                  }}
-                  className={`flex w-full items-center justify-between px-3 py-2 text-left text-xs transition ${
-                    active
-                      ? "bg-brand-500/10 font-bold text-brand-400"
-                      : "text-neutral-400 hover:bg-white/5 hover:text-white"
-                  }`}
-                >
-                  <span className="truncate">{ROLE_LABELS[r]}</span>
-                  {active && (
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500" />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        </div>
       </div>
 
-      {/* Menu groups */}
-      <nav
-        className="flex-1 overflow-y-auto px-3 py-4"
-        aria-label="Dashboard navigation"
-      >
+      <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Dashboard navigation">
         <div className="space-y-5">
           {menuGroups.map((group) => (
             <div key={group.label}>
@@ -420,9 +268,7 @@ function SidebarContent({
                         <FontAwesomeIcon
                           icon={item.icon}
                           className={`h-4 w-4 shrink-0 ${
-                            active
-                              ? "text-white"
-                              : "text-neutral-500 group-hover:text-neutral-300"
+                            active ? "text-white" : "text-neutral-500 group-hover:text-neutral-300"
                           }`}
                         />
                         <span className="truncate">{item.name}</span>
@@ -436,7 +282,6 @@ function SidebarContent({
         </div>
       </nav>
 
-      {/* Footer */}
       <div className="border-t border-white/10 p-3">
         <Link
           href="/"
@@ -450,6 +295,7 @@ function SidebarContent({
         </Link>
         <button
           type="button"
+          onClick={onLogout}
           className="group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold text-neutral-400 transition hover:bg-white/5 hover:text-white"
         >
           <FontAwesomeIcon
@@ -467,108 +313,98 @@ function SidebarContent({
 }
 
 /* ============================================
-   SHELL — uses usePathname (Suspense-wrapped)
+   SHELL — uses useAuth
    ============================================ */
 
 function DashboardShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const { user, loading, logout } = useAuth();
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [role, setRole] = useState<UserRole>("buyer_tenant");
-
-  useEffect(() => {
-    const savedRole = localStorage.getItem("userRole") as UserRole;
-    if (savedRole && ROLE_MENUS[savedRole]) {
-      setRole(savedRole);
-    }
-  }, []);
-
-  useEffect(() => {
-    setIsSidebarOpen(false);
-  }, [pathname]);
 
   const menuGroups = useMemo(
-    () => ROLE_MENUS[role] ?? ROLE_MENUS.buyer_tenant,
-    [role]
+    () => (user ? ROLE_MENUS[user.role] ?? ROLE_MENUS.buyer_tenant : []),
+    [user]
   );
 
-  const handleChangeRole = (r: UserRole) => {
-    setRole(r);
-    if (typeof window !== "undefined") {
-      localStorage.setItem("userRole", r);
-    }
-  };
-
-  const pageTitle = useMemo(() => {
+  const pageTitle = (() => {
+    if (!user) return "Dashboard";
     for (const group of menuGroups) {
       for (const item of group.items) {
         if (isItemActive(pathname, item.href)) return item.name;
       }
     }
     return "Dashboard";
-  }, [menuGroups, pathname]);
+  })();
 
   return (
     <div className="flex min-h-screen bg-neutral-50">
-      {/* DESKTOP SIDEBAR */}
-      <aside
-        className="hidden w-64 shrink-0 border-r border-neutral-800 lg:flex lg:flex-col"
-        aria-label="Sidebar"
-      >
-        <SidebarContent
-          role={role}
-          menuGroups={menuGroups}
-          pathname={pathname}
-          onChangeRole={handleChangeRole}
-        />
-      </aside>
+      {/* SIDEBAR — only if user loaded */}
+      {user && (
+        <>
+          <aside
+            className="hidden w-64 shrink-0 border-r border-neutral-800 lg:flex lg:flex-col"
+            aria-label="Sidebar"
+          >
+            <SidebarContent
+              role={user.role}
+              user={{ name: user.name, email: user.email }}
+              menuGroups={menuGroups}
+              pathname={pathname}
+              onLogout={logout}
+            />
+          </aside>
 
-      {/* MOBILE DRAWER */}
-      {isSidebarOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
-          onClick={() => setIsSidebarOpen(false)}
-          aria-hidden="true"
-        />
+          {isSidebarOpen && (
+            <div
+              className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+              onClick={() => setIsSidebarOpen(false)}
+              aria-hidden="true"
+            />
+          )}
+          <aside
+            className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] transform border-r border-neutral-800 transition-transform duration-300 lg:hidden ${
+              isSidebarOpen ? "translate-x-0" : "-translate-x-full"
+            }`}
+            aria-label="Sidebar"
+            aria-hidden={!isSidebarOpen}
+          >
+            <button
+              type="button"
+              onClick={() => setIsSidebarOpen(false)}
+              aria-label="Close menu"
+              className="absolute right-3 top-5 z-10 flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white transition hover:bg-white/20"
+            >
+              <FontAwesomeIcon icon={faXmark} className="h-4 w-4" />
+            </button>
+            <SidebarContent
+              role={user.role}
+              user={{ name: user.name, email: user.email }}
+              menuGroups={menuGroups}
+              pathname={pathname}
+              onItemClick={() => setIsSidebarOpen(false)}
+              onLogout={logout}
+            />
+          </aside>
+        </>
       )}
-      <aside
-        className={`fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] transform border-r border-neutral-800 transition-transform duration-300 lg:hidden ${
-          isSidebarOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
-        aria-label="Sidebar"
-        aria-hidden={!isSidebarOpen}
-      >
-        <button
-          type="button"
-          onClick={() => setIsSidebarOpen(false)}
-          aria-label="Close menu"
-          className="absolute right-3 top-5 z-10 flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-white transition hover:bg-white/20"
-        >
-          <FontAwesomeIcon icon={faXmark} className="h-4 w-4" />
-        </button>
-        <SidebarContent
-          role={role}
-          menuGroups={menuGroups}
-          pathname={pathname}
-          onItemClick={() => setIsSidebarOpen(false)}
-          onChangeRole={handleChangeRole}
-        />
-      </aside>
 
-      {/* MAIN */}
+      {/* MAIN — children ALWAYS rendered */}
       <div className="flex min-w-0 flex-1 flex-col">
+        {/* Mobile top bar */}
         <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-neutral-200 bg-white/95 px-3 backdrop-blur-sm sm:h-16 sm:px-4 lg:hidden">
           <button
             type="button"
             onClick={() => setIsSidebarOpen(true)}
             aria-label="Open menu"
-            className="flex h-10 w-10 items-center justify-center rounded-lg text-neutral-600 transition hover:bg-neutral-100"
+            disabled={!user}
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-neutral-600 transition hover:bg-neutral-100 disabled:opacity-40"
           >
             <FontAwesomeIcon icon={faBars} className="h-5 w-5" />
           </button>
 
           <div className="min-w-0 flex-1 text-center">
             <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">
-              {ROLE_LABELS[role]}
+              {user ? ROLE_LABELS[user.role] : "Loading"}
             </p>
             <p className="truncate text-sm font-bold text-ink">{pageTitle}</p>
           </div>
@@ -582,7 +418,45 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
           </Link>
         </header>
 
-        <main className="flex-1">{children}</main>
+        {/* Pending banner */}
+        {user?.status === "pending_verification" && (
+          <div className="border-b border-amber-200 bg-amber-50 px-4 py-3 sm:px-6">
+            <div className="mx-auto flex max-w-7xl items-start gap-2.5">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-amber-100 text-amber-700">
+                <FontAwesomeIcon icon={faFileLines} className="h-3.5 w-3.5" />
+              </span>
+              <div>
+                <p className="text-sm font-bold text-amber-900">
+                  Your account is under review
+                </p>
+                <p className="mt-0.5 text-xs leading-relaxed text-amber-800">
+                  An admin is verifying your details. You'll get full access once
+                  approved. This usually takes 24 hours.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Loading overlay (positioned, not blocking children) */}
+        {loading && (
+          <div className="flex flex-1 items-center justify-center py-16">
+            <div className="flex flex-col items-center gap-3">
+              <FontAwesomeIcon
+                icon={faSpinner}
+                className="h-8 w-8 animate-spin text-brand-500"
+              />
+              <p className="text-sm font-medium text-neutral-500">
+                Loading dashboard…
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Children ALWAYS in the tree — hidden while loading */}
+        <main className={`flex-1 ${loading ? "hidden" : ""}`}>
+          {children}
+        </main>
       </div>
     </div>
   );
@@ -602,7 +476,10 @@ export default function DashboardLayout({
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-neutral-50">
           <div className="flex flex-col items-center gap-3">
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-500 border-t-transparent" />
+            <FontAwesomeIcon
+              icon={faSpinner}
+              className="h-8 w-8 animate-spin text-brand-500"
+            />
             <p className="text-sm font-medium text-neutral-500">Loading…</p>
           </div>
         </div>
@@ -612,7 +489,3 @@ export default function DashboardLayout({
     </Suspense>
   );
 }
-
-
-
-

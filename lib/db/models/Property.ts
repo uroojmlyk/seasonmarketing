@@ -1,0 +1,167 @@
+import mongoose, { Schema, model, models, type Document, type Model } from "mongoose";
+
+export const PROPERTY_STATUSES = ["pending", "approved", "rejected", "sold", "rented", "paused", "expired"] as const;
+export type PropertyStatus = (typeof PROPERTY_STATUSES)[number];
+
+export const PROPERTY_PURPOSES = ["For Sale", "For Rent"] as const;
+export type PropertyPurpose = (typeof PROPERTY_PURPOSES)[number];
+
+export const PROPERTY_LISTING_SOURCES = ["owner", "agent", "agency", "developer", "admin"] as const;
+export type PropertyListingSource = (typeof PROPERTY_LISTING_SOURCES)[number];
+
+export const PROPERTY_AREA_UNITS = ["Marla", "Kanal", "Sq. Ft.", "Sq. Yd.", "Sq. M.", "Acre"] as const;
+export type PropertyAreaUnit = (typeof PROPERTY_AREA_UNITS)[number];
+
+export interface IVerificationDoc {
+  type: string; // e.g. "cnic", "ownership", "allotment", "authority_letter"
+  url: string;
+  uploadedAt: Date;
+}
+
+export interface IProperty extends Document {
+  _id: mongoose.Types.ObjectId;
+  ownerId: mongoose.Types.ObjectId;
+  slug: string; // SEO URL — unique
+  title: string;
+  description: string;
+  price: number;
+
+  // Geography (PDF requirement)
+  province?: string;
+  city: string;
+  district?: string;
+  locality?: string;
+  society?: string;
+  location: string; // free-text address line
+
+  category: string; // residential / commercial / plot / project
+  type: string; // House / Flat / Shop / etc.
+  purpose: PropertyPurpose;
+
+  // Area with unit
+  area: string; // display string e.g. "10 Marla"
+  areaUnit?: PropertyAreaUnit;
+  areaValue?: number; // normalised for sorting/filtering
+
+  beds?: number;
+  baths?: number;
+  furnishing?: string;
+  possessionStatus?: string;
+
+  amenities: string[];
+  images: string[];
+
+  // Listing source & linkage
+  listingSource: PropertyListingSource;
+  agencyId?: mongoose.Types.ObjectId;
+  developerId?: mongoose.Types.ObjectId;
+  projectId?: mongoose.Types.ObjectId;
+
+  // Moderation
+  status: PropertyStatus;
+  rejectionReason?: string;
+  reviewedBy?: mongoose.Types.ObjectId;
+  reviewedAt?: Date;
+
+  // Verification
+  verificationDocuments: IVerificationDoc[];
+
+  // Lifecycle
+  views: number;
+  lastReconfirmedAt?: Date;
+  deletedAt?: Date; // soft delete
+
+  isDemo?: boolean;
+  isDummy?: boolean; // frontend compatibility
+
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const VerificationDocSchema = new Schema<IVerificationDoc>(
+  {
+    type: { type: String, required: true },
+    url: { type: String, required: true },
+    uploadedAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
+const PropertySchema = new Schema<IProperty>(
+  {
+    ownerId: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
+    slug: { type: String, required: true, unique: true, lowercase: true, trim: true, index: true },
+    title: { type: String, required: true, trim: true, maxlength: 200 },
+    description: { type: String, required: true, maxlength: 5000 },
+    price: { type: Number, required: true, min: 0 },
+
+    province: { type: String, trim: true },
+    city: { type: String, required: true, trim: true, index: true },
+    district: { type: String, trim: true },
+    locality: { type: String, trim: true },
+    society: { type: String, trim: true },
+    location: { type: String, required: true, trim: true },
+
+    category: { type: String, required: true, trim: true },
+    type: { type: String, required: true, trim: true },
+    purpose: { type: String, enum: PROPERTY_PURPOSES, required: true, index: true },
+
+    area: { type: String, required: true },
+    areaUnit: { type: String, enum: PROPERTY_AREA_UNITS },
+    areaValue: { type: Number, index: true },
+
+    beds: { type: Number, min: 0 },
+    baths: { type: Number, min: 0 },
+    furnishing: { type: String },
+    possessionStatus: { type: String },
+
+    amenities: [{ type: String }],
+    images: { type: [String], default: [] },
+
+    listingSource: {
+      type: String,
+      enum: PROPERTY_LISTING_SOURCES,
+      default: "owner",
+      index: true,
+    },
+    agencyId: { type: Schema.Types.ObjectId, ref: "Agency", index: true },
+    developerId: { type: Schema.Types.ObjectId, ref: "User", index: true },
+    projectId: { type: Schema.Types.ObjectId, ref: "Project", index: true },
+
+    status: {
+      type: String,
+      enum: PROPERTY_STATUSES,
+      default: "pending",
+      index: true,
+    },
+    rejectionReason: { type: String },
+    reviewedBy: { type: Schema.Types.ObjectId, ref: "User" },
+    reviewedAt: { type: Date },
+
+    verificationDocuments: { type: [VerificationDocSchema], default: [] },
+
+    views: { type: Number, default: 0, index: true },
+    lastReconfirmedAt: { type: Date },
+    deletedAt: { type: Date, index: true },
+
+    isDemo: { type: Boolean, default: false },
+    isDummy: { type: Boolean, default: false, index: true },
+  },
+  { timestamps: true, versionKey: false }
+);
+
+// Existing indexes
+PropertySchema.index({ status: 1, createdAt: -1 });
+PropertySchema.index({ city: 1, purpose: 1, status: 1 });
+
+// New indexes (admin queue, ordering, search)
+PropertySchema.index({ isDummy: 1, status: 1, createdAt: -1 });
+PropertySchema.index({ status: 1, listingSource: 1, createdAt: -1 });
+PropertySchema.index({ ownerId: 1, status: 1, createdAt: -1 });
+PropertySchema.index({ developerId: 1, status: 1, createdAt: -1 });
+PropertySchema.index({ city: 1, type: 1, status: 1 });
+
+const Property: Model<IProperty> =
+  models.Property || model<IProperty>("Property", PropertySchema);
+
+export default Property;
