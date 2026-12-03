@@ -1,10 +1,4 @@
-// FILE PATH: lib/constants/societies/registry.ts   (UPDATED)
-//
-// Light registry: sirf card/navbar ka data. Poora data alag file me hai (har society ek flat file).
-// NAYI SOCIETY ADD KARNE KA TAREEQA:
-//   1) neeche entry add karo   2) lib/constants/societies/<slug>.ts banao   3) index.ts ke LOADERS me line add karo.
-// Islamabad ki societies bhi isi tarah add hongi, navbar aur /societies page khud update honge.
-
+// FILE PATH: lib/constants/societies/registry.ts   (FINAL)
 import type { CitySlug, SocietyMeta } from "./types";
 
 export const CITIES: { slug: CitySlug; label: string }[] = [
@@ -13,6 +7,7 @@ export const CITIES: { slug: CitySlug; label: string }[] = [
 ];
 
 export const SOCIETY_REGISTRY: SocietyMeta[] = [
+  // ───── Lahore ─────
   {
     slug: "ruda-ravi-city-lahore",
     name: "RUDA Ravi City",
@@ -171,6 +166,45 @@ export const SOCIETY_REGISTRY: SocietyMeta[] = [
     cardSummary:
       "RDA-approved society on Kashmir Highway next to Top City-1, near the new airport, on a 2-year plan.",
   },
+  {
+    slug: "faisal-town-phase-1-islamabad",
+    name: "Faisal Town Phase 1",
+    city: "islamabad",
+    cityLabel: "Islamabad",
+    nocState: "approved",
+    nocLabel: "RDA approved",
+    startsFrom: { label: "Block B-1, 5 Marla", value: "PKR 80.2 lakh" },
+    sizes: "5 Marla - 1 Kanal, commercial",
+    authority: "RDA",
+    cardSummary:
+      "4,735-Kanal RDA-approved society in Sector F-18 on Rawalpindi-Kohat Road, beside the M-1. Possession in A, B, C; new B-1 on installments.",
+  },
+  {
+    slug: "faisal-town-phase-2-islamabad",
+    name: "Faisal Town Phase 2",
+    city: "islamabad",
+    cityLabel: "Islamabad",
+    nocState: "unconfirmed",
+    nocLabel: "NOC in progress (not RDA approved)",
+    startsFrom: { label: "5.56 Marla", value: "PKR 27.9 lakh" },
+    sizes: "5 Marla - 2 Kanal, commercial",
+    authority: "RDA (pending)",
+    cardSummary:
+      "About 80,000 Kanal society at Thalian Interchange (M-2), 9 blocks, NOC in progress. Down payment from PKR 13.35 lakh.",
+  },
+  {
+    slug: "blue-world-city-islamabad",
+    name: "Blue World City",
+    city: "islamabad",
+    cityLabel: "Islamabad",
+    nocState: "unconfirmed",
+    nocLabel: "Final RDA NOC not shown on website",
+    startsFrom: { label: "5 Marla", value: "On request" },
+    sizes: "5 Marla - 1 Kanal, commercial, apartments, villas",
+    authority: "RDA (pending)",
+    cardSummary:
+      "BGC-IGC Consortium's flagship 'Pak-China Friendly City' next to the M-2 on the CPEC route, with 17 blocks and tourist attractions.",
+  },
 ];
 
 export function getSocietyMeta(slug: string): SocietyMeta | undefined {
@@ -181,7 +215,6 @@ export function getSocietiesByCity(city: CitySlug): SocietyMeta[] {
   return SOCIETY_REGISTRY.filter((s) => s.city === city);
 }
 
-/** Sirf wahi cities jinki societies maujood hain */
 export function getActiveCities() {
   return CITIES.filter((c) => getSocietiesByCity(c.slug).length > 0);
 }
