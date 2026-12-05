@@ -1,4 +1,4 @@
-// FILE PATH: lib/constants/societies/types.ts   (NEW)
+// FILE PATH: lib/constants/societies/types.ts   (UPDATED)
 
 export type CitySlug = "lahore" | "islamabad";
 
@@ -77,7 +77,7 @@ export interface Society extends SocietyMeta {
   updated: string; // "November 2026"
   heroFacts: Fact[];
   caution: string; // "Before you invest" note
-  planIntro: { title: string; text: string };
+  planIntro: { title: string; text: string; tables?: PlanTable[] };
   blocks: Block[];
 
   legal: { rows: Fact[]; statement: string; warning?: string };
@@ -85,13 +85,20 @@ export interface Society extends SocietyMeta {
     intro: string;
     driveTimes: DriveTime[];
     nearby: string[];
-    /** Google Maps embed query. Live karne se pehle main gate ka exact naam/coordinates daalo */
-    mapQuery: string;
+    /**
+     * Google Maps embed query.
+     * ⚠️ Ab optional hai (mapQuery?: string). Agar diya ho to map embed hoga,
+     * warna map section skip ho jayega.
+     */
+    mapQuery?: string;
   };
   masterPlan: {
     title: string;
     description: string;
     glance: Fact[];
+    /** extra tables (land use, road widths wagera) */
+    tables?: PlanTable[];
+    notes?: string[];
     blockMaps: string[];
     /** official image jab mil jaye: "/images/societies/<file>.webp" */
     image?: string;
@@ -103,11 +110,13 @@ export interface Society extends SocietyMeta {
     projects: Fact[];
     /** guideline: serious legal issue ho to dated neutral note */
     statusNote?: string;
+    /** extra paragraphs (mission, message wagera) */
+    notes?: string[];
   };
   progress: { timeline: TimelineRow[] };
   facilities: Step[];
-  costs: { rows: Fact[]; verifySteps: string[] };
-  booking: { steps: Step[]; documents: string[] };
+  costs: { title?: string; rows: Fact[]; verifySteps: string[] };
+  booking: { title?: string; intro?: string; steps: Step[]; documents: string[] };
   faqTitle: string;
   faq: FaqItem[];
   disclaimer: string;

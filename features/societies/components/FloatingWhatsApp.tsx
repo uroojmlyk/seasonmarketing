@@ -1,10 +1,9 @@
-// FILE PATH: features/societies/components/FloatingWhatsApp.tsx   (NEW)
+// FILE PATH: features/societies/components/FloatingWhatsApp.tsx   (REPLACE)
 //
-// Har society screen par floating WhatsApp button (left side, taake Chatbot (right) se na takraye).
+// Chhota round WhatsApp button (asli logo). Chatbot (bottom-right) ke upar stack hota hai, takrata nahi.
 
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCommentDots } from "@fortawesome/free-solid-svg-icons";
 import { whatsappLink } from "@/lib/constants/season";
+import { WhatsAppIcon } from "./SocietyUI";
 
 export function FloatingWhatsApp({ societyName }: { societyName?: string }) {
   const href = whatsappLink(
@@ -16,10 +15,11 @@ export function FloatingWhatsApp({ societyName }: { societyName?: string }) {
       target="_blank"
       rel="noopener noreferrer"
       aria-label="Chat on WhatsApp"
-      className="fixed bottom-5 left-4 z-40 inline-flex h-14 items-center gap-2 rounded-full bg-emerald-500 px-5 text-sm font-bold text-white shadow-xl shadow-emerald-900/30 transition hover:bg-emerald-600 sm:left-6"
+      title="Chat on WhatsApp"
+      className="fixed right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg shadow-black/25 ring-1 ring-black/5 transition hover:scale-105 sm:right-6 sm:h-14 sm:w-14"
+      style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 5.25rem)" }}
     >
-      <FontAwesomeIcon icon={faCommentDots} className="h-5 w-5" />
-      <span className="hidden sm:inline">WhatsApp</span>
+      <WhatsAppIcon className="h-6 w-6 sm:h-7 sm:w-7" />
     </a>
   );
 }

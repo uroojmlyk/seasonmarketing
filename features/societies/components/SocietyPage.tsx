@@ -1,12 +1,10 @@
-// FILE PATH: features/societies/components/SocietyPage.tsx   (NEW)
+// FILE PATH: features/societies/components/SocietyPage.tsx   (REPLACE)
 //
-// Society page assembler. Section order guideline ke mutabiq:
-//   default  : section 6 ki sequence
-//   overseas : section 8 ki sequence (legal + developer pehle, price baad me)
+// Section order: default = guideline section 6; overseas = section 8 (legal + developer pehle).
 
+import Link from "next/link";
 import type { Society } from "@/lib/constants/societies/types";
 import { SocietyHero } from "./SocietyHero";
-import { JumpNav, type JumpItem } from "./JumpNav";
 import { BlockGuideSection, PaymentPlansSection } from "./PaymentSections";
 import {
   CostsSection,
@@ -23,55 +21,37 @@ import { SocietyJsonLd } from "./SocietyJsonLd";
 
 export type SocietyView = "default" | "overseas";
 
-type SectionKey =
-  | "blocks"
-  | "payment"
-  | "legal"
-  | "location"
-  | "masterplan"
-  | "developer"
-  | "progress"
-  | "facilities"
-  | "costs"
-  | "booking"
-  | "faq"
-  | "why"
-  | "contact";
+type Key =
+  | "blocks" | "payment" | "legal" | "location" | "masterplan" | "developer"
+  | "progress" | "facilities" | "costs" | "booking" | "faq" | "why" | "contact";
 
-const LABELS: Record<SectionKey, string> = {
-  blocks: "Choose block",
-  payment: "Payment plans",
+const LABELS: Record<Key, string> = {
+  blocks: "Choose your block",
+  payment: "Plot sizes & prices",
   legal: "NOC & approval",
   location: "Location",
   masterplan: "Master plan",
-  developer: "Developer",
-  progress: "Progress",
+  developer: "Owner & developer",
+  progress: "Development & news",
   facilities: "Facilities",
-  costs: "Charges",
+  costs: "Charges & transfer",
   booking: "How to book",
   faq: "FAQ",
   why: "Why Season",
   contact: "Contact",
 };
 
-const ORDER: Record<SocietyView, SectionKey[]> = {
-  default: [
-    "blocks", "payment", "legal", "location", "masterplan", "developer",
-    "progress", "facilities", "costs", "booking", "faq", "why", "contact",
-  ],
-  overseas: [
-    "legal", "developer", "blocks", "payment", "location", "masterplan",
-    "progress", "costs", "booking", "facilities", "faq", "why", "contact",
-  ],
+const ORDER: Record<SocietyView, Key[]> = {
+  default: ["blocks", "payment", "legal", "location", "masterplan", "developer", "progress", "facilities", "costs", "booking", "faq", "why", "contact"],
+  overseas: ["legal", "developer", "blocks", "payment", "location", "masterplan", "progress", "costs", "booking", "facilities", "faq", "why", "contact"],
 };
 
 export function SocietyPage({ society, view = "default" }: { society: Society; view?: SocietyView }) {
-  // "Choose your block" sirf multi-block societies me
-  const keys = ORDER[view].filter((k) => (k === "blocks" ? society.blocks.length > 1 : true));
-  const items: JumpItem[] = keys.map((k) => ({ id: k, label: LABELS[k] }));
   const overseas = view === "overseas";
+  const keys = ORDER[view].filter((k) => (k === "blocks" ? society.blocks.length > 1 : true));
+  const jump = keys.map((k) => ({ id: k, label: LABELS[k] }));
 
-  const render = (key: SectionKey, index: number) => {
+  const render = (key: Key, index: number) => {
     switch (key) {
       case "blocks": return <BlockGuideSection key={key} society={society} index={index} />;
       case "payment": return <PaymentPlansSection key={key} society={society} index={index} />;
@@ -90,27 +70,21 @@ export function SocietyPage({ society, view = "default" }: { society: Society; v
   };
 
   return (
-    <div className="bg-white">
+    <div className="overflow-x-clip bg-white">
       <SocietyJsonLd society={society} />
-      <SocietyHero society={society} />
-      <JumpNav
-        items={items}
-        toggle={
-          overseas
-            ? { href: `/societies/${society.slug}`, label: "Standard view" }
-            : { href: `/societies/${society.slug}/overseas`, label: "Overseas buyer view" }
-        }
-      />
+      <SocietyHero society={society} jump={jump} />
       {keys.map((k, i) => render(k, i + 1))}
-      <footer className="bg-black px-4 py-8 text-xs text-neutral-400 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-7xl">
-          <p>
-            <span className="font-bold text-neutral-300">Disclaimer: </span>
-            {society.disclaimer}
-          </p>
-          <p className="mt-2">Prices updated: {society.updated}.</p>
-        </div>
-      </footer>
+
+      <div className="bg-black px-4 py-6 text-center text-[11px] text-neutral-400 sm:px-6">
+        <Link
+          href={overseas ? `/societies/${society.slug}` : `/societies/${society.slug}/overseas`}
+          className="font-bold text-brand-400 hover:text-brand-300"
+        >
+          {overseas ? "Switch to standard view" : "Overseas buyer view"}
+        </Link>
+        <span className="mx-2">·</span>
+        Prices updated: {society.updated}
+      </div>
       <FloatingWhatsApp societyName={society.name} />
     </div>
   );

@@ -23,6 +23,17 @@ const LOADERS: Record<string, () => Promise<{ default: Society }>> = {
   "faisal-town-phase-1-islamabad": () => import("./faisal-town-phase-1-islamabad"),
   "faisal-town-phase-2-islamabad": () => import("./faisal-town-phase-2-islamabad"),
   "blue-world-city-islamabad": () => import("./blue-world-city-islamabad"),
+  "rahman-enclave-islamabad": () => import("./rahman-enclave-islamabad"),
+  "al-hamra-avenue-islamabad": () => import("./al-hamra-avenue-islamabad"),
+  "al-makkah-city-islamabad": () => import("./al-makkah-city-islamabad"),
+  "faisal-hills-islamabad": () => import("./faisal-hills-islamabad"),
+  "faisal-margalla-city-islamabad": () => import("./faisal-margalla-city-islamabad"),
+  "kingdom-valley-islamabad": () => import("./kingdom-valley-islamabad"),
+  "mumtaz-city-islamabad": () => import("./mumtaz-city-islamabad"),
+  "nova-city-islamabad": () => import("./nova-city-islamabad"),
+  "new-city-paradise-islamabad": () => import("./new-city-paradise-islamabad"),
+  "park-view-city-islamabad": () => import("./park-view-city-islamabad"),
+  "taj-residencia-islamabad": () => import("./taj-residencia-islamabad"),
 };
 
 export async function getSociety(slug: string): Promise<Society | null> {
