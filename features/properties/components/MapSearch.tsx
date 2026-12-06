@@ -1,6 +1,3 @@
-
-
-
 "use client";
 
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
@@ -269,6 +266,27 @@ export default function MapSearch() {
     if (fly) map.flyTo(target, z, { duration: 0.9 });
     else map.panTo(target, { animate: true, duration: 0.4 });
   }, []);
+
+  // Card ke map icon se aane par (?focus=<slug>) us property ko map par khol do
+  const focusSlug = searchParams.get("focus");
+  const focusDone = useRef(false);
+  useEffect(() => {
+    if (!focusSlug || focusDone.current || !dbLoaded) return;
+    const target = mapProperties.find((p) => p.slug === focusSlug);
+    if (!target) return;
+    let tries = 0;
+    const timer = setInterval(() => {
+      tries += 1;
+      if (mapInstance.current && leafletRef.current) {
+        selectProperty(target, true);
+        focusDone.current = true;
+        clearInterval(timer);
+      } else if (tries > 40) {
+        clearInterval(timer);
+      }
+    }, 150);
+    return () => clearInterval(timer);
+  }, [focusSlug, dbLoaded, mapProperties, selectProperty]);
 
   const drawMarkers = useCallback(() => {
     const L = leafletRef.current;

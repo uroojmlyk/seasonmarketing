@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faBed,
@@ -10,6 +11,7 @@ import {
   faLocationDot,
   faCheckCircle,
   faStar,
+  faMapLocationDot,
 } from "@fortawesome/free-solid-svg-icons";
 import { getTypeLabel } from "@/lib/constants/dropdowns";
 
@@ -55,6 +57,16 @@ export default function PropertyCard({ property: raw }: { property: AnyProperty 
 
   const typeLabel = getTypeLabel(property?.category, property?.type);
 
+  // Map icon: /map-search par isi property par focus karke kholta hai
+  const router = useRouter();
+  const mapKey = String(property?._id ?? property?.id ?? property?.slug ?? "");
+  const mapHref =
+    "/map-search?" +
+    new URLSearchParams({
+      focus: mapKey,
+      intent: property?.purpose === "For Rent" ? "rent" : "buy",
+    }).toString();
+
   return (
     <Link
       href={`/properties/${property?._id ?? property?.id}`}
@@ -70,6 +82,21 @@ export default function PropertyCard({ property: raw }: { property: AnyProperty 
           className="object-cover transition duration-500 group-hover:scale-105"
           unoptimized={image.startsWith("data:") || image.includes("placehold.co")}
         />
+
+        {/* Map icon (card ek Link hai, isliye nested <a> ki jagah button + router) */}
+        <button
+          type="button"
+          aria-label="View on map"
+          title="View on map"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            router.push(mapHref);
+          }}
+          className="absolute right-2 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-brand-600 shadow ring-1 ring-black/5 transition hover:bg-brand-500 hover:text-white"
+        >
+          <FontAwesomeIcon icon={faMapLocationDot} className="h-4 w-4" />
+        </button>
 
         {/* Badges */}
         <div className="absolute left-2 top-2 flex flex-col gap-1.5">
