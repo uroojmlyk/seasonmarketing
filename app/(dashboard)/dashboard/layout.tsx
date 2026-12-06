@@ -1,3 +1,4 @@
+// FILE PATH: app/(dashboard)/dashboard/layout.tsx   (FINAL)
 "use client";
 
 import { useState, useMemo, Suspense } from "react";
@@ -22,7 +23,6 @@ import {
   faCrown,
   faBook,
   faChartLine,
-  faChevronDown,
   faSpinner,
 } from "@fortawesome/free-solid-svg-icons";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
@@ -135,7 +135,8 @@ const ROLE_MENUS: Record<UserRole, MenuGroup[]> = {
     {
       label: "Moderation",
       items: [
-        { name: "Projects", href: "/admin/projects", icon: faBuilding },
+        // ✅ FIXED: /admin/projects -> /dashboard/admin/projects
+        { name: "Projects", href: "/dashboard/admin/projects", icon: faBuilding },
         { name: "Verification Queue", href: "/dashboard/admin/verification", icon: faFileLines },
         { name: "Reports & Fraud", href: "/dashboard/admin/reports", icon: faFlag },
       ],
@@ -162,7 +163,8 @@ const ROLE_MENUS: Record<UserRole, MenuGroup[]> = {
       label: "Operations",
       items: [
         { name: "Listings", href: "/dashboard/admin/listings", icon: faBuilding },
-        { name: "Projects", href: "/admin/projects", icon: faBuilding },
+        // ✅ FIXED: /admin/projects -> /dashboard/admin/projects
+        { name: "Projects", href: "/dashboard/admin/projects", icon: faBuilding },
         { name: "Verification", href: "/dashboard/admin/verification", icon: faFileLines },
         { name: "Reports & Fraud", href: "/dashboard/admin/reports", icon: faFlag },
       ],

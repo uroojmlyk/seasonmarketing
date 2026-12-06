@@ -14,22 +14,22 @@ export function BookingSection({ society, index, overseas = false }: P & { overs
   return (
     <Section id="booking" index={index} eyebrow="How to book" title={b.title || "How to Book"} subtitle={b.intro}>
       {b.steps.length > 0 && (
-        <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {b.steps.map((s, i) => (
-            <div key={`${s.title}-${i}`} className="min-w-0 rounded-xl border border-neutral-200 bg-white p-4 sm:p-5">
-              <p className="text-2xl font-black text-brand-500 sm:text-3xl">{String(i + 1).padStart(2, "0")}</p>
+            <div key={`${s.title}-${i}`} className="min-w-0 rounded-lg border border-neutral-300 bg-white px-3.5 py-3">
+              <p className="text-2xl font-black leading-none text-brand-500">{String(i + 1).padStart(2, "0")}</p>
               <h3 className="mt-1.5 text-base font-extrabold text-ink">{s.title}</h3>
-              <p className="mt-1 text-[13px] leading-relaxed text-neutral-600">{s.text}</p>
+              <p className="mt-0.5 text-sm font-medium leading-snug text-neutral-700">{s.text}</p>
             </div>
           ))}
         </div>
       )}
 
-      <div className={`grid gap-4 ${b.steps.length > 0 ? "mt-5" : ""} ${overseas ? "lg:grid-cols-2" : ""}`}>
+      <div className={`grid gap-3 ${b.steps.length > 0 ? "mt-3" : ""} ${overseas ? "lg:grid-cols-2" : ""}`}>
         {b.documents.length > 0 && (
           <Card>
             <h3 className="text-base font-extrabold text-ink">Documents</h3>
-            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-neutral-700">
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm font-medium text-neutral-800">
               {b.documents.map((d) => (
                 <li key={d}>{d}</li>
               ))}
@@ -37,9 +37,9 @@ export function BookingSection({ society, index, overseas = false }: P & { overs
           </Card>
         )}
         {overseas && (
-          <div className="rounded-2xl border border-brand-300 bg-brand-50 p-5 sm:p-6">
+          <div className="rounded-xl border border-brand-300 bg-brand-50 p-4 sm:p-5">
             <h3 className="text-base font-extrabold text-ink">Booking from abroad</h3>
-            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-neutral-700">
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm font-medium text-neutral-800">
               <li>NICOP (or passport with CNIC) instead of local CNIC.</li>
               <li>We confirm the developer&apos;s official payment channel in writing before you pay.</li>
               <li>If you cannot travel, a power of attorney can be arranged. Ask for the exact process.</li>
@@ -57,14 +57,14 @@ export function BookingSection({ society, index, overseas = false }: P & { overs
 export function FaqSection({ society, index }: P) {
   return (
     <Section id="faq" index={index} eyebrow="FAQ" title={society.faqTitle}>
-      <div className="max-w-3xl space-y-2.5">
+      <div className="max-w-3xl space-y-2">
         {society.faq.map((f) => (
-          <details key={f.q} className="group rounded-xl border border-neutral-200 bg-white p-4 sm:p-5 [&_summary::-webkit-details-marker]:hidden">
-            <summary className="flex cursor-pointer list-none items-start justify-between gap-3 text-sm font-bold text-ink sm:text-base">
+          <details key={f.q} className="group rounded-lg border border-neutral-300 bg-white px-4 py-3 [&_summary::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none items-start justify-between gap-3 text-[15px] font-bold text-ink">
               <span className="min-w-0 break-words">{f.q}</span>
               <span aria-hidden="true" className="mt-1 shrink-0 text-xs text-neutral-400 transition group-open:rotate-180">▼</span>
             </summary>
-            <p className="mt-3 text-sm leading-relaxed text-neutral-600">{f.a}</p>
+            <p className="mt-2 text-sm font-medium leading-relaxed text-neutral-700">{f.a}</p>
           </details>
         ))}
       </div>
@@ -88,25 +88,21 @@ export function WhySection({ index }: { index: number }) {
   ];
   return (
     <Section id="why" index={index} eyebrow="Why Season Marketing" title="Why Book Through Season Marketing">
-      <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {cards.map((c) => (
-          <div key={c.title} className="min-w-0 rounded-xl border border-neutral-200 bg-white p-4 sm:p-5">
+          <div key={c.title} className="min-w-0 rounded-lg border border-neutral-300 bg-white px-3.5 py-3">
             <h3 className="text-base font-extrabold text-ink">{c.title}</h3>
-            <p className="mt-1 break-words text-[13px] leading-relaxed text-neutral-600">{c.text}</p>
+            <p className="mt-0.5 break-words text-sm font-medium leading-snug text-neutral-700">{c.text}</p>
           </div>
         ))}
       </div>
-      <div className="mt-4 rounded-xl border border-dashed border-neutral-300 bg-white px-4 py-5 text-center text-sm font-semibold text-neutral-500">
-        Client reviews from our Google Business Profile will appear here. We only publish real reviews.
-        {SEASON.googleReviewsUrl && (
-          <>
-            {" "}
-            <a href={SEASON.googleReviewsUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-brand-700 underline">
-              Read on Google
-            </a>
-          </>
-        )}
-      </div>
+      {SEASON.googleReviewsUrl && (
+        <p className="mt-3 text-sm font-semibold text-neutral-700">
+          <a href={SEASON.googleReviewsUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-brand-700 underline">
+            Read our client reviews on Google
+          </a>
+        </p>
+      )}
     </Section>
   );
 }
@@ -122,19 +118,19 @@ export function ContactSection({ society, index }: P) {
     { l: "Hours", v: SEASON.hours },
   ];
   return (
-    <section id="contact" className="scroll-mt-28 bg-ink py-12 text-white sm:py-16">
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-2 lg:gap-12 lg:px-8">
+    <section id="contact" className="scroll-mt-24 bg-ink py-9 text-white sm:py-12">
+      <div className="mx-auto grid max-w-7xl gap-6 px-4 sm:px-6 lg:grid-cols-2 lg:gap-10 lg:px-8">
         <div className="min-w-0">
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-brand-400 sm:text-xs">{index} · Free consultation</p>
-          <h2 className="mt-2 text-[26px] font-extrabold leading-tight tracking-tight sm:text-4xl">Talk to Season Marketing Services</h2>
-          <p className="mt-3 max-w-xl text-sm text-neutral-300 sm:text-base">
+          <p className="text-xs font-bold uppercase tracking-wider text-brand-400">{index}. Free consultation</p>
+          <h2 className="mt-0.5 text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">Talk to Season Marketing Services</h2>
+          <p className="mt-2 max-w-xl text-[15px] font-medium text-neutral-200">
             Tell us your budget and we will suggest the right block and plot. No obligation.
           </p>
 
-          <dl className="mt-6 space-y-2.5 text-sm">
+          <dl className="mt-4 space-y-2 text-sm">
             {rows.map((r) => (
               <div key={r.l} className="flex gap-3">
-                <dt className="w-14 shrink-0 font-bold text-neutral-400">{r.l}</dt>
+                <dt className="w-14 shrink-0 font-bold text-neutral-300">{r.l}</dt>
                 <dd className="min-w-0 break-words font-semibold">
                   {r.href ? <a href={r.href} className="hover:text-brand-300">{r.v}</a> : r.v}
                 </dd>
@@ -146,13 +142,13 @@ export function ContactSection({ society, index }: P) {
             href={wa}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-emerald-500 px-6 text-sm font-bold text-white transition hover:bg-emerald-600"
+            className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-emerald-500 px-6 text-sm font-bold text-white hover:bg-emerald-600"
           >
             <WhatsAppIcon className="h-5 w-5" />
             Chat on WhatsApp
           </a>
 
-          <p className="mt-8 max-w-xl text-xs leading-relaxed text-neutral-400">
+          <p className="mt-6 max-w-xl text-xs font-medium leading-relaxed text-neutral-300">
             <span className="font-bold text-neutral-300">Disclaimer: </span>
             {society.disclaimer}
           </p>

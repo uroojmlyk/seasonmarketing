@@ -8,7 +8,7 @@ import LogoMark from "@/components/ui/LogoMark";
 import { getActiveCities, getSocietiesByCity } from "@/lib/constants/societies/registry";
 import {
   faBars, faXmark, faPlus, faChevronDown, faArrowRight,
-  faMapLocationDot, faKey, faUserTie, faHouse, faArrowUpRightFromSquare
+  faMapLocationDot, faKey, faUserTie, faHouse
 } from "@fortawesome/free-solid-svg-icons";
 
 interface MenuLink { label: string; href: string }
@@ -21,26 +21,53 @@ interface Menu {
 }
 
 /* ============================================================
-   SOCIETIES MENU — clean UX ke liye
-   - Har city ka ek column (Lahore, Islamabad)
-   - Column mein max 6 societies, phir "View all" link
-   - Desktop mega menu 2-4 columns auto adjust karta hai
+   SOCIETIES MENU — simple, alphabetical, city-wise
+   - Har city: "All societies in [City]" (top)
+   - Neeche societies A → Z (max 12 per column)
+   - Agar 12+ hain to column split (A-M, N-Z) — clean label
    ============================================================ */
-const MAX_SOCIETIES_PER_CITY = 6;
+const MAX_PER_COLUMN = 12;
 
-const SOCIETY_COLUMNS: MenuColumn[] = getActiveCities().map((city) => {
-  const all = getSocietiesByCity(city.slug);
-  const shown = all.slice(0, MAX_SOCIETIES_PER_CITY);
-  const hasMore = all.length > MAX_SOCIETIES_PER_CITY;
-  return {
-    title: city.label,
-    links: [
-      ...shown.map((s) => ({ label: s.name, href: `/societies/${s.slug}` })),
-      ...(hasMore
-        ? [{ label: `View all ${all.length} ${city.label} societies`, href: `/societies?city=${city.slug}` }]
-        : [{ label: `All ${city.label} societies`, href: `/societies?city=${city.slug}` }]),
-    ],
-  };
+const SOCIETY_COLUMNS: MenuColumn[] = getActiveCities().flatMap((city) => {
+  const sorted = [...getSocietiesByCity(city.slug)].sort((a, b) =>
+    a.name.localeCompare(b.name, "en", { sensitivity: "base" })
+  );
+
+  // 12 ya kam → ek hi column
+  if (sorted.length <= MAX_PER_COLUMN) {
+    return [
+      {
+        title: city.label,
+        links: [
+          { label: `All societies in ${city.label}`, href: `/societies?city=${city.slug}` },
+          ...sorted.map((s) => ({ label: s.name, href: `/societies/${s.slug}` })),
+        ],
+      },
+    ];
+  }
+
+  // 12 se zyada → do column, alphabet split (A-M / N-Z)
+  const midIndex = Math.ceil(sorted.length / 2);
+  const firstHalf = sorted.slice(0, midIndex);
+  const secondHalf = sorted.slice(midIndex);
+
+  const firstLetter = firstHalf[0].name[0].toUpperCase();
+  const midLetter = secondHalf[0].name[0].toUpperCase();
+  const lastLetter = secondHalf[secondHalf.length - 1].name[0].toUpperCase();
+
+  return [
+    {
+      title: `${city.label} (${firstLetter}–${firstHalf[firstHalf.length - 1].name[0].toUpperCase()})`,
+      links: [
+        { label: `All societies in ${city.label}`, href: `/societies?city=${city.slug}` },
+        ...firstHalf.map((s) => ({ label: s.name, href: `/societies/${s.slug}` })),
+      ],
+    },
+    {
+      title: `${city.label} (${midLetter}–${lastLetter})`,
+      links: secondHalf.map((s) => ({ label: s.name, href: `/societies/${s.slug}` })),
+    },
+  ];
 });
 
 const MENU_DATA: Record<string, Menu> = {
@@ -189,7 +216,6 @@ export default function Navbar() {
   const menuOpen = activeMenu !== null;
   const menu = MENU_DATA[shownMenu];
 
-  // 2, 3, 4 columns ke liye auto grid
   const gridClass =
     menu.columns.length >= 4
       ? "grid-cols-4"
@@ -304,20 +330,24 @@ export default function Navbar() {
               </button>
 
               <div className="p-8 pb-7">
-                <div className={`grid gap-x-8 gap-y-10 ${gridClass}`}>
+                <div className={`grid gap-x-8 gap-y-8 ${gridClass}`}>
                   {menu.columns.map((col) => (
                     <div key={col.title}>
                       <h4 className="mb-3 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-500">
                         {col.title}
                       </h4>
-                      <ul className="space-y-1.5">
-                        {col.links.map((link) => (
+                      <ul className="space-y-1">
+                        {col.links.map((link, idx) => (
                           <li key={link.label}>
                             <Link
                               href={link.href}
                               tabIndex={menuOpen ? 0 : -1}
                               onClick={() => setActiveMenu(null)}
-                              className="group flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm font-medium text-neutral-300 transition-colors hover:bg-white/5 hover:text-white"
+                              className={`group flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-white/5 hover:text-white ${
+                                idx === 0
+                                  ? "font-semibold text-white"
+                                  : "font-medium text-neutral-300"
+                              }`}
                             >
                               <span className="truncate">{link.label}</span>
                               <FontAwesomeIcon
@@ -427,13 +457,15 @@ export default function Navbar() {
                             <div key={col.title} className="mb-3 last:mb-0">
                               <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-brand-500">{col.title}</p>
                               <div className="grid grid-cols-2 gap-x-3 gap-y-0.5">
-                                {col.links.map((link) => (
+                                {col.links.map((link, idx) => (
                                   <Link
                                     key={link.label}
                                     href={link.href}
                                     tabIndex={open && isMobileOpen ? 0 : -1}
                                     onClick={() => setIsMobileOpen(false)}
-                                    className="block truncate rounded-md py-1.5 text-sm text-neutral-300 transition-colors hover:text-white"
+                                    className={`block truncate rounded-md py-1.5 text-sm transition-colors hover:text-white ${
+                                      idx === 0 ? "font-semibold text-white" : "text-neutral-300"
+                                    }`}
                                   >
                                     {link.label}
                                   </Link>
