@@ -1,3 +1,4 @@
+// FILE PATH: lib/db/models/Project.ts   (UPDATED)
 import mongoose, { Schema, model, models, type Document, type Model } from "mongoose";
 
 export const PROJECT_MODERATION_STATUSES = ["pending", "approved", "rejected", "paused"] as const;
@@ -28,9 +29,12 @@ export interface IProject extends Document {
   district?: string;
   locality?: string;
   location: string;
+  lat?: number;        // NEW: map pin
+  lng?: number;        // NEW: map pin
 
   status: ProjectBuildStatus;
-  moderationStatus: ProjectModerationStatus; // 🎯 KEY FIX
+  unitType: string;    // NEW: unit type
+  moderationStatus: ProjectModerationStatus;
   rejectionReason?: string;
   reviewedBy?: mongoose.Types.ObjectId;
   reviewedAt?: Date;
@@ -39,6 +43,9 @@ export interface IProject extends Document {
   soldUnits: number;
   startingPrice: number;
   description: string;
+
+  launchDate?: Date;      // NEW: key date
+  possessionDate?: Date;  // NEW: key date
 
   amenities: string[];
   images: string[];
@@ -72,8 +79,11 @@ const ProjectSchema = new Schema<IProject>(
     district: { type: String, trim: true },
     locality: { type: String, trim: true },
     location: { type: String, required: true, trim: true },
+    lat: { type: Number },   // NEW
+    lng: { type: Number },   // NEW
 
     status: { type: String, enum: PROJECT_BUILD_STATUSES, required: true },
+    unitType: { type: String, required: true, trim: true },   // NEW
     moderationStatus: {
       type: String,
       enum: PROJECT_MODERATION_STATUSES,
@@ -92,7 +102,6 @@ const ProjectSchema = new Schema<IProject>(
       validate: {
         validator: function (this: unknown, v: number) {
           const total = (this as { totalUnits?: number }).totalUnits;
-          // update-validator (query) context me totalUnits nahi hota, tab fail na karo
           return typeof total !== "number" || v <= total;
         },
         message: "soldUnits cannot exceed totalUnits",
@@ -100,6 +109,9 @@ const ProjectSchema = new Schema<IProject>(
     },
     startingPrice: { type: Number, required: true, min: 0 },
     description: { type: String, required: true, maxlength: 5000 },
+
+    launchDate: { type: Date },       // NEW
+    possessionDate: { type: Date },   // NEW
 
     amenities: [{ type: String }],
     images: { type: [String], default: [] },
@@ -115,6 +127,7 @@ const ProjectSchema = new Schema<IProject>(
 ProjectSchema.index({ developerId: 1, moderationStatus: 1, createdAt: -1 });
 ProjectSchema.index({ moderationStatus: 1, createdAt: -1 });
 ProjectSchema.index({ city: 1, moderationStatus: 1 });
+ProjectSchema.index({ city: 1, lat: 1, lng: 1 }); // NEW: geo index
 
 const Project: Model<IProject> =
   models.Project || model<IProject>("Project", ProjectSchema);

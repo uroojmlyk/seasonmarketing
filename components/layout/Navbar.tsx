@@ -1,3 +1,4 @@
+// FILE PATH: components/layout/Navbar.tsx (FINAL)
 "use client";
 
 import Link from "next/link";
@@ -20,12 +21,6 @@ interface Menu {
   cta: { text: string; label: string; href: string };
 }
 
-/* ============================================================
-   SOCIETIES MENU — simple, alphabetical, city-wise
-   - Har city: "All societies in [City]" (top)
-   - Neeche societies A → Z (max 12 per column)
-   - Agar 12+ hain to column split (A-M, N-Z) — clean label
-   ============================================================ */
 const MAX_PER_COLUMN = 12;
 
 const SOCIETY_COLUMNS: MenuColumn[] = getActiveCities().flatMap((city) => {
@@ -33,7 +28,6 @@ const SOCIETY_COLUMNS: MenuColumn[] = getActiveCities().flatMap((city) => {
     a.name.localeCompare(b.name, "en", { sensitivity: "base" })
   );
 
-  // 12 ya kam → ek hi column
   if (sorted.length <= MAX_PER_COLUMN) {
     return [
       {
@@ -46,7 +40,6 @@ const SOCIETY_COLUMNS: MenuColumn[] = getActiveCities().flatMap((city) => {
     ];
   }
 
-  // 12 se zyada → do column, alphabet split (A-M / N-Z)
   const midIndex = Math.ceil(sorted.length / 2);
   const firstHalf = sorted.slice(0, midIndex);
   const secondHalf = sorted.slice(midIndex);
@@ -232,24 +225,28 @@ export default function Navbar() {
           ref={navRef}
           onMouseEnter={() => closeTimer.current && clearTimeout(closeTimer.current)}
           onMouseLeave={() => canHover() && scheduleClose()}
-          className={`relative w-full max-w-7xl rounded-2xl border bg-black px-3 py-2 transition-[box-shadow,border-color] duration-300 sm:px-6 sm:py-2.5 lg:py-2 ${
+          className={`relative w-full max-w-7xl rounded-2xl border bg-[#0b0b0b]/95 backdrop-blur-md transition-[box-shadow,border-color] duration-300 sm:px-6 sm:py-2.5 lg:py-2 ${
             scrolled
-              ? "border-white/15 shadow-2xl shadow-black/60"
-              : "border-white/10 shadow-xl shadow-black/30"
+              ? "border-white/20 shadow-2xl shadow-black/80"
+              : "border-white/10 shadow-xl shadow-black/40"
           }`}
         >
-          <div className="flex items-center justify-between gap-2 sm:gap-4">
-
-            {/* LOGO */}
+          <div className="flex items-center justify-between gap-1.5 px-3 py-2.5 sm:gap-2 sm:px-0 sm:py-0">
+            
+            {/* LOGO + TEXT (MOBILE + DESKTOP FIX) */}
             <Link
               href="/"
               aria-label="Season Marketing home"
-              className="group flex shrink-0 items-center gap-2 text-white sm:gap-3"
+              className="group flex shrink-0 items-center gap-2 sm:gap-2.5 lg:gap-3"
             >
-              <LogoMark className="h-11 w-11 shrink-0 text-brand-500 transition-transform duration-300 group-hover:scale-105 min-[400px]:h-12 min-[400px]:w-12 sm:h-14 sm:w-14 lg:h-16 lg:w-16" />
-              <span className="whitespace-nowrap font-display text-[17px] font-extrabold tracking-tight min-[400px]:text-xl sm:text-2xl lg:text-3xl lg:leading-none">
-                <span className="text-white">Season</span>
-                <span className="text-brand-500">Marketing</span>
+              {/* Logo Container: Fixed sizes for all screens */}
+              <div className="flex h-8 w-8 items-center justify-center sm:h-10 sm:w-10 lg:h-12 lg:w-12">
+                <LogoMark className="h-full w-full shrink-0 text-brand-500 transition-transform duration-300 group-hover:scale-105" />
+              </div>
+              
+              {/* Text: responsive size, leading-none for vertical center */}
+              <span className="whitespace-nowrap font-display text-[16px] font-extrabold leading-none tracking-tight text-white min-[380px]:text-[17px] sm:text-xl lg:text-[26px]">
+                Season<span className="text-brand-500">Marketing</span>
               </span>
             </Link>
 
@@ -268,8 +265,8 @@ export default function Navbar() {
                     aria-haspopup="true"
                     onClick={() => (open ? setActiveMenu(null) : openMenu(key))}
                     onMouseEnter={() => canHover() && openMenu(key)}
-                    className={`relative flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-200 ${
-                      open ? "bg-white/20 text-white" : current ? "text-white" : "text-white/80 hover:bg-white/10 hover:text-white"
+                    className={`relative flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition-all duration-200 ${
+                      open ? "bg-white/15 text-white" : current ? "text-white" : "text-neutral-400 hover:bg-white/5 hover:text-white"
                     }`}
                   >
                     {m.label}
@@ -278,7 +275,7 @@ export default function Navbar() {
                       className={`!h-2.5 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
                     />
                     {current && !open && (
-                      <span aria-hidden="true" className="absolute inset-x-5 -bottom-0.5 h-0.5 rounded-full bg-brand-500" />
+                      <span aria-hidden="true" className="absolute inset-x-5 -bottom-1 h-0.5 rounded-full bg-brand-500" />
                     )}
                   </button>
                 );
@@ -287,12 +284,12 @@ export default function Navbar() {
 
             {/* ACTIONS */}
             <div className="hidden items-center gap-4 xl:flex">
-              <Link href="/sign-in" className="text-sm font-bold text-white transition-colors hover:text-brand-400">
+              <Link href="/sign-in" className="text-sm font-bold text-neutral-300 transition-colors hover:text-white">
                 Sign In
               </Link>
               <Link
                 href="/dashboard/listings/new"
-                className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-brand-500/30 transition-[background-color,transform] duration-200 hover:-translate-y-0.5 hover:bg-brand-600"
+                className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-brand-500/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-600 hover:shadow-brand-500/40"
               >
                 <FontAwesomeIcon icon={faPlus} className="!h-3.5" />
                 Post Property
@@ -305,26 +302,25 @@ export default function Navbar() {
               onClick={() => setIsMobileOpen((v) => !v)}
               aria-label={isMobileOpen ? "Close menu" : "Open menu"}
               aria-expanded={isMobileOpen}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white/10 text-white transition-colors hover:bg-white/20 sm:h-12 sm:w-12 xl:hidden"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/5 text-white transition-colors hover:bg-white/10 sm:h-11 sm:w-11 xl:hidden"
             >
-              <FontAwesomeIcon icon={isMobileOpen ? faXmark : faBars} className="!h-5 sm:!h-6" />
+              <FontAwesomeIcon icon={isMobileOpen ? faXmark : faBars} className="!h-4 sm:!h-5" />
             </button>
           </div>
 
           {/* DESKTOP MEGA MENU */}
           <div
             aria-hidden={!menuOpen}
-            className={`absolute left-0 top-full mt-2 hidden w-full transition-[opacity,transform,visibility] duration-200 ease-out xl:block ${
+            className={`absolute left-0 top-full mt-2 hidden w-full transition-all duration-200 ease-out xl:block ${
               menuOpen ? "visible translate-y-0 opacity-100" : "pointer-events-none invisible -translate-y-2 opacity-0"
             }`}
           >
-            <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#0a0a0a] shadow-2xl shadow-black/80">
-
+            <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#0f0f0f] shadow-2xl shadow-black/80">
               <button
                 type="button"
                 onClick={() => setActiveMenu(null)}
                 aria-label="Close menu"
-                className="absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
+                className="absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/5 text-neutral-400 transition-colors hover:bg-white/10 hover:text-white"
               >
                 <FontAwesomeIcon icon={faXmark} className="!h-4" />
               </button>
@@ -332,27 +328,27 @@ export default function Navbar() {
               <div className="p-8 pb-7">
                 <div className={`grid gap-x-8 gap-y-8 ${gridClass}`}>
                   {menu.columns.map((col) => (
-                    <div key={col.title}>
+                    <div key={col.title} className="border-l border-white/5 pl-4 first:border-0 first:pl-0">
                       <h4 className="mb-3 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-500">
                         {col.title}
                       </h4>
-                      <ul className="space-y-1">
+                      <ul className="space-y-0.5">
                         {col.links.map((link, idx) => (
                           <li key={link.label}>
                             <Link
                               href={link.href}
                               tabIndex={menuOpen ? 0 : -1}
                               onClick={() => setActiveMenu(null)}
-                              className={`group flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm transition-colors hover:bg-white/5 hover:text-white ${
+                              className={`group flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-[13px] transition-all duration-150 hover:bg-white/5 ${
                                 idx === 0
-                                  ? "font-semibold text-white"
-                                  : "font-medium text-neutral-300"
+                                  ? "font-bold text-white"
+                                  : "font-medium text-neutral-400 hover:text-white"
                               }`}
                             >
                               <span className="truncate">{link.label}</span>
                               <FontAwesomeIcon
                                 icon={faArrowRight}
-                                className="!h-2.5 shrink-0 opacity-0 transition-opacity group-hover:opacity-100"
+                                className="!h-2.5 shrink-0 opacity-0 transition-all group-hover:-translate-x-1 group-hover:opacity-100 text-brand-400"
                               />
                             </Link>
                           </li>
@@ -363,8 +359,8 @@ export default function Navbar() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-4 border-t border-white/10 bg-white/[0.04] px-8 py-4">
-                <p className="text-sm text-neutral-400">{menu.cta.text}</p>
+              <div className="flex items-center justify-between gap-4 border-t border-white/10 bg-white/[0.02] px-8 py-4">
+                <p className="text-sm font-medium text-neutral-400">{menu.cta.text}</p>
                 <Link
                   href={menu.cta.href}
                   tabIndex={menuOpen ? 0 : -1}
@@ -384,17 +380,17 @@ export default function Navbar() {
       <div
         aria-hidden={!isMobileOpen}
         onClick={() => setIsMobileOpen(false)}
-        className={`fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm transition-[opacity,visibility] duration-300 xl:hidden ${
+        className={`fixed inset-0 z-[100] bg-black/70 backdrop-blur-md transition-[opacity,visibility] duration-300 xl:hidden ${
           isMobileOpen ? "visible opacity-100" : "pointer-events-none invisible opacity-0"
         }`}
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className={`absolute right-0 top-0 flex h-dvh w-[88%] max-w-sm flex-col border-l border-white/10 bg-[#0a0a0a] shadow-2xl transition-transform duration-300 ease-out ${
+          className={`absolute right-0 top-0 flex h-dvh w-[90%] max-w-sm flex-col border-l border-white/10 bg-[#0b0b0b] shadow-2xl transition-transform duration-300 ease-out ${
             isMobileOpen ? "translate-x-0" : "translate-x-full"
           }`}
         >
-          <div className="flex items-center justify-between border-b border-white/10 px-5 py-3">
+          <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
             <Link
               href="/"
               onClick={() => setIsMobileOpen(false)}
@@ -402,8 +398,8 @@ export default function Navbar() {
               aria-label="Season Marketing home"
               className="flex items-center gap-2.5"
             >
-              <LogoMark className="h-10 w-10 shrink-0 text-brand-500" />
-              <span className="font-display text-xl font-extrabold tracking-tight text-white">
+              <LogoMark className="h-8 w-8 shrink-0 text-brand-500" />
+              <span className="font-display text-lg font-extrabold tracking-tight text-white">
                 Season<span className="text-brand-500">Marketing</span>
               </span>
             </Link>
@@ -412,13 +408,13 @@ export default function Navbar() {
               onClick={() => setIsMobileOpen(false)}
               tabIndex={isMobileOpen ? 0 : -1}
               aria-label="Close menu"
-              className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/5 text-neutral-400 transition-colors hover:bg-white/10 hover:text-white"
             >
               <FontAwesomeIcon icon={faXmark} className="!h-5" />
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-4">
+          <div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-5">
             <div className="mb-6 grid grid-cols-4 gap-2">
               {QUICK_LINKS.map((q) => (
                 <Link
@@ -426,9 +422,9 @@ export default function Navbar() {
                   href={q.href}
                   tabIndex={isMobileOpen ? 0 : -1}
                   onClick={() => setIsMobileOpen(false)}
-                  className="flex flex-col items-center gap-2 rounded-xl border border-white/10 bg-white/5 py-3.5 text-xs font-bold text-white transition-colors hover:border-brand-500 hover:bg-brand-500/10"
+                  className="flex flex-col items-center gap-2 rounded-xl border border-white/5 bg-white/[0.02] py-3 text-[11px] font-bold text-neutral-300 transition-all duration-200 hover:border-brand-500/50 hover:bg-brand-500/10 hover:text-white"
                 >
-                  <FontAwesomeIcon icon={q.icon} className="!h-5 text-brand-400" />
+                  <FontAwesomeIcon icon={q.icon} className="!h-5 text-brand-500" />
                   {q.label}
                 </Link>
               ))}
@@ -440,31 +436,31 @@ export default function Navbar() {
                 const open = mobileSection === key;
 
                 return (
-                  <div key={key} className="border-b border-white/10">
+                  <div key={key} className="border-b border-white/5">
                     <button
                       type="button"
                       aria-expanded={open}
                       onClick={() => setMobileSection(open ? null : key)}
-                      className="flex min-h-[52px] w-full items-center justify-between text-base font-bold text-white"
+                      className="flex min-h-[52px] w-full items-center justify-between text-[15px] font-bold text-white transition-colors hover:text-brand-400"
                     >
                       {m.label}
-                      <FontAwesomeIcon icon={faChevronDown} className={`!h-4 text-white/60 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
+                      <FontAwesomeIcon icon={faChevronDown} className={`!h-3.5 text-neutral-500 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
                     </button>
                     <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
                       <div className="overflow-hidden">
-                        <div className="pb-4">
+                        <div className="pb-5 pt-1">
                           {m.columns.map((col) => (
-                            <div key={col.title} className="mb-3 last:mb-0">
-                              <p className="mb-1.5 text-[10px] font-bold uppercase tracking-wider text-brand-500">{col.title}</p>
-                              <div className="grid grid-cols-2 gap-x-3 gap-y-0.5">
+                            <div key={col.title} className="mb-4 last:mb-0">
+                              <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-brand-500">{col.title}</p>
+                              <div className="grid grid-cols-2 gap-x-3 gap-y-1">
                                 {col.links.map((link, idx) => (
                                   <Link
                                     key={link.label}
                                     href={link.href}
                                     tabIndex={open && isMobileOpen ? 0 : -1}
                                     onClick={() => setIsMobileOpen(false)}
-                                    className={`block truncate rounded-md py-1.5 text-sm transition-colors hover:text-white ${
-                                      idx === 0 ? "font-semibold text-white" : "text-neutral-300"
+                                    className={`block truncate rounded-md py-1.5 text-[13px] transition-colors hover:text-white ${
+                                      idx === 0 ? "font-semibold text-white" : "text-neutral-400"
                                     }`}
                                   >
                                     {link.label}
@@ -482,12 +478,12 @@ export default function Navbar() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 border-t border-white/10 bg-black p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <div className="grid grid-cols-2 gap-3 border-t border-white/10 bg-[#0b0b0b] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
             <Link
               href="/sign-in"
               tabIndex={isMobileOpen ? 0 : -1}
               onClick={() => setIsMobileOpen(false)}
-              className="rounded-xl border border-white/20 py-3.5 text-center text-sm font-bold text-white transition-colors hover:bg-white/10"
+              className="rounded-xl border border-white/10 py-3.5 text-center text-sm font-bold text-white transition-colors hover:bg-white/5"
             >
               Sign In
             </Link>

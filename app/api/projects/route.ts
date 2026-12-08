@@ -1,7 +1,8 @@
+// FILE PATH: app/api/projects/route.ts   (UPDATED)
 import { NextRequest } from "next/server";
 import { connectDB } from "@/lib/db/mongodb";
 import Project from "@/lib/db/models/Project";
-import { getSession, requireAuth, requireRole } from "@/lib/auth/session";
+import { getSession, requireRole } from "@/lib/auth/session"; // requireAuth hata diya, use nahi ho raha
 import { apiSuccess, apiError, apiServerError } from "@/lib/utils/api-response";
 import { projectCreateSchema } from "@/lib/validations/project.schema";
 import { ensureUniqueSlug } from "@/lib/utils/slug";
@@ -42,15 +43,12 @@ export async function GET(req: NextRequest) {
 
     /* ---- Role-based filter ---- */
     if (user && (user.role === "super_admin" || user.role === "moderator")) {
-      // Admin: sab kuch, status filter ke sath
       if (status && status !== "all") query.moderationStatus = status;
       if (developerId) query.developerId = developerId;
     } else if (user && user.role === "developer") {
-      // Developer: apne projects only
       query.developerId = user.id;
       if (status && status !== "all") query.moderationStatus = status;
     } else {
-      // Public / Buyer / Agent / Owner: sirf approved
       query.moderationStatus = "approved";
     }
 
@@ -119,14 +117,12 @@ export async function POST(req: NextRequest) {
       : await ensureUniqueSlug(Project, parsed.data.name);
 
     /* ---- Developer ID ---- */
-    // Admin create kare to developerId required ho sakta hai body me (nahi to khud admin)
     const developerId =
       isAdmin && typeof (body as Record<string, unknown>)?.developerId === "string"
         ? ((body as Record<string, unknown>).developerId as string)
-        : isAdmin
-        ? user.id
         : user.id;
 
+    /* ---- Create project (all new fields included in parsed.data) ---- */
     const project = await Project.create({
       ...parsed.data,
       developerId,

@@ -13,22 +13,37 @@ export default function AgencyLeadsPage() {
   const [agents, setAgents] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState("");
 
   const fetchData = async () => {
     try {
+      setIsLoading(true);
+      setErrorMsg("");
+
       const [leadsRes, agentsRes] = await Promise.all([
         fetch("/api/agency/leads"),
         fetch("/api/agency/team")
       ]);
       
-      const leadsData = await leadsRes.json();
-      if (leadsData.success) setLeads(leadsData.data.leads);
+      // ✅ SAFE FETCH: Check karo ke response JSON hai ya HTML
+      const leadsContentType = leadsRes.headers.get("content-type");
+      if (leadsContentType && leadsContentType.includes("application/json")) {
+        const leadsData = await leadsRes.json();
+        if (leadsData.success) setLeads(leadsData.data.leads || []);
+      } else {
+        console.warn("Agency leads API returned non-JSON (probably 404 or 500).");
+        setErrorMsg("Could not load leads. Please try again later.");
+      }
 
-      const agentsData = await agentsRes.json();
-      if (agentsData.success) setAgents(agentsData.data.team);
+      const agentsContentType = agentsRes.headers.get("content-type");
+      if (agentsContentType && agentsContentType.includes("application/json")) {
+        const agentsData = await agentsRes.json();
+        if (agentsData.success) setAgents(agentsData.data.team || []);
+      }
       
     } catch (err) {
       console.error(err);
+      setErrorMsg("Network error. Please check your connection.");
     } finally {
       setIsLoading(false);
     }
@@ -39,6 +54,7 @@ export default function AgencyLeadsPage() {
   }, []);
 
   const handleAssign = async (leadId: string, agentId: string) => {
+    if (!agentId) return;
     setActionLoading(leadId);
     try {
       const res = await fetch("/api/agency/leads", {
@@ -47,15 +63,20 @@ export default function AgencyLeadsPage() {
         body: JSON.stringify({ leadId, agentId }),
       });
       
-      const data = await res.json();
-      if (data.success) {
-        // Update UI
-        setLeads((prev) => prev.map(l => 
-          l._id === leadId ? { ...l, ownerId: data.data.lead.ownerId } : l
-        ));
+      // Safe check for PATCH response too
+      const contentType = res.headers.get("content-type");
+      if (contentType && contentType.includes("application/json")) {
+        const data = await res.json();
+        if (data.success) {
+          setLeads((prev) => prev.map(l => 
+            l._id === leadId ? { ...l, ownerId: data.data.lead.ownerId } : l
+          ));
+        }
+      } else {
+        alert("Failed to assign: Server returned an invalid response.");
       }
     } catch (err) {
-      alert("Failed to assign lead");
+      alert("Failed to assign lead due to network error.");
     } finally {
       setActionLoading(null);
     }
@@ -72,6 +93,12 @@ export default function AgencyLeadsPage() {
           <h1 className="text-2xl font-extrabold text-ink">Lead Inbox</h1>
           <p className="mt-1 text-sm text-neutral-500">Review enquiries and assign them to your agents.</p>
         </div>
+
+        {errorMsg && (
+          <div className="mb-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm font-medium text-red-700">
+            {errorMsg}
+          </div>
+        )}
 
         {isLoading ? (
           <div className="flex h-64 items-center justify-center">
@@ -93,14 +120,16 @@ export default function AgencyLeadsPage() {
                 {/* Property Info */}
                 <div className="flex gap-4 md:w-1/3">
                   <div className="h-20 w-24 shrink-0 overflow-hidden rounded-lg bg-neutral-200">
-                    <img src={lead.propertyId?.images?.[0]} alt="Property" className="h-full w-full object-cover" />
+                    <img src={lead.propertyId?.images?.[0] || "/images/house-1.jpg"} alt="Property" className="h-full w-full object-cover" />
                   </div>
                   <div className="min-w-0">
-                    <h3 className="font-bold text-ink truncate">{lead.propertyId?.title}</h3>
+                    <h3 className="font-bold text-ink truncate">{lead.propertyId?.title || "Property Deleted"}</h3>
                     <p className="text-xs text-neutral-500 flex items-center gap-1 mt-1">
-                      <FontAwesomeIcon icon={faLocationDot} className="h-3 w-3" /> {lead.propertyId?.city}
+                      <FontAwesomeIcon icon={faLocationDot} className="h-3 w-3" /> {lead.propertyId?.city || "Unknown"}
                     </p>
-                    <p className="text-sm font-black text-brand-600 mt-1">PKR {lead.propertyId?.price?.toLocaleString()}</p>
+                    <p className="text-sm font-black text-brand-600 mt-1">
+                      PKR {lead.propertyId?.price ? lead.propertyId.price.toLocaleString() : "N/A"}
+                    </p>
                   </div>
                 </div>
 
@@ -111,14 +140,16 @@ export default function AgencyLeadsPage() {
                       lead.status === "replied" ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
                     }`}>
                       {lead.status === "replied" ? <FontAwesomeIcon icon={faCircleCheck} className="h-2.5 w-2.5" /> : <FontAwesomeIcon icon={faClock} className="h-2.5 w-2.5" />}
-                      {lead.status}
+                      {lead.status || "new"}
                     </span>
-                    <span className="text-[10px] font-bold text-neutral-400">{new Date(lead.createdAt).toLocaleDateString()}</span>
+                    <span className="text-[10px] font-bold text-neutral-400">
+                      {lead.createdAt ? new Date(lead.createdAt).toLocaleDateString() : "—"}
+                    </span>
                   </div>
-                  <p className="text-sm font-bold text-ink">From: {lead.buyerId?.name}</p>
-                  <p className="text-xs text-neutral-500">{lead.buyerId?.email} • {lead.buyerId?.phone || 'No phone'}</p>
+                  <p className="text-sm font-bold text-ink">From: {lead.buyerId?.name || "Unknown"}</p>
+                  <p className="text-xs text-neutral-500">{lead.buyerId?.email || "No email"} • {lead.buyerId?.phone || 'No phone'}</p>
                   <div className="mt-2 rounded-lg bg-neutral-50 p-3 text-sm italic text-neutral-700">
-                    "{lead.message}"
+                    "{lead.message || "No message"}"
                   </div>
                 </div>
 
