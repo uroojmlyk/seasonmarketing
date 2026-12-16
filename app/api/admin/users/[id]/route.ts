@@ -1,11 +1,18 @@
-import { NextRequest } from "next/server";
+// FILE PATH: app/api/admin/users/[id]/route.ts   (REPLACE)
+import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/db/mongodb";
 import User from "@/lib/db/models/User";
+import { isPublicRoleId as isPublicRole, isRoleId } from "@/lib/auth/role-config";
 import AuditLog from "@/lib/db/models/AuditLog";
 import { requireRole } from "@/lib/auth/session";
 import { apiSuccess, apiError, apiServerError } from "@/lib/utils/api-response";
 import { verificationReviewSchema } from "@/lib/validations/verification.schema";
+import { adminUserEditSchema, checkRoleProfile } from "@/lib/validations/auth.schema";
+import { profileSet } from "@/lib/auth/profile-fields";
+import { documentViewUrl } from "@/lib/uploads/user-documents";
+
+const SIX_MONTHS_MS = 183 * 24 * 60 * 60 * 1000;
 
 /**
  * GET /api/admin/users/[id]
@@ -32,7 +39,18 @@ export async function GET(
 
     if (!user) return apiError("User not found", 404);
 
-    return apiSuccess({ user });
+    // Private documents (CNIC, licence) ka signed link sirf admin ko
+    const documents = (user.verificationDocuments ?? []).map((d) => ({
+      id: d.publicId ?? d.url ?? "",
+      kind: d.type,
+      fileName: d.fileName ?? "",
+      private: !!d.private,
+      isPdf: d.resourceType === "raw" || /\.pdf($|\?)/i.test(d.url ?? ""),
+      viewUrl: documentViewUrl(d),
+      uploadedAt: d.uploadedAt ?? null,
+    }));
+
+    return apiSuccess({ user: { ...user, verificationDocuments: undefined }, documents });
   } catch (err) {
     return apiServerError(err, "GET_ADMIN_USER");
   }
@@ -45,6 +63,9 @@ export async function GET(
  *   { action: "status", status: "active" | "suspended" | "blocked" }
  *   { action: "role", role: "agent" | "agency_admin" | "developer" | ... }
  *   { action: "verify", status: "verified" | "rejected", rejectionReason?: string }
+ *   { action: "approve" }                       -> account active + verified (free plan ho to 6 mahine trial)
+ *   { action: "reject", reason: string }        -> verification rejected (user ko wajah dikhti hai)
+ *   { action: "edit", data: { ...fields } }     -> admin user ki info badle (role rules apply)
  */
 
 export async function PATCH(
@@ -127,19 +148,8 @@ export async function PATCH(
       }
 
       const newRole = body.role as string;
-      const validRoles = [
-        "buyer_tenant",
-        "owner",
-        "agent",
-        "agency_admin",
-        "developer",
-        "content_editor",
-        "moderator",
-        "support_officer",
-        "finance_operator",
-        "super_admin",
-      ];
-      if (!validRoles.includes(newRole)) {
+      // Sab 17 roles (12 public + staff) lib/auth/role-config.ts se
+      if (!isRoleId(newRole)) {
         return apiError("Invalid role", 400);
       }
 
@@ -175,6 +185,8 @@ export async function PATCH(
 
       user.verificationStatus = parsed.data.status;
       if (parsed.data.status === "verified") {
+        // Pehle sirf badge lagta tha, account "pending" hi rehta tha. Ab active bhi hota hai.
+        if (user.status === "pending_verification") user.status = "active";
         user.verifiedAt = new Date();
         user.verifiedBy = new mongoose.Types.ObjectId(actor.id);
         user.verificationRejectionReason = undefined;
@@ -196,7 +208,128 @@ export async function PATCH(
       return apiSuccess({ user: { _id: user._id, verificationStatus: user.verificationStatus } });
     }
 
-    return apiError("Invalid action. Use: status, role, verify", 400);
+    /* ============================================
+       ACTION: approve (ek click: active + verified)
+       ============================================ */
+    if (action === "approve") {
+      if (user.role === "super_admin" && actor.role !== "super_admin") {
+        return apiError("Only super admin can modify another super admin.", 403);
+      }
+      const now = new Date();
+      user.status = "active";
+      user.verificationStatus = "verified";
+      user.verifiedAt = now;
+      user.verifiedBy = new mongoose.Types.ObjectId(actor.id);
+      user.verificationRejectionReason = undefined;
+      if (user.profile?.plan === "free_6m" && !user.profile.trialEndsAt) {
+        user.set("profile.trialEndsAt", new Date(now.getTime() + SIX_MONTHS_MS));
+      }
+      await user.save();
+
+      try {
+        await AuditLog.create({ actorId: actor.id, action: "user_verify", targetType: "user", targetId: user._id });
+      } catch {}
+
+      return apiSuccess({ user: { _id: user._id, status: user.status, verificationStatus: user.verificationStatus } });
+    }
+
+    /* ============================================
+       ACTION: reject (wajah lazmi)
+       ============================================ */
+    if (action === "reject") {
+      const reason = typeof body.reason === "string" ? body.reason.trim().slice(0, 1000) : "";
+      if (reason.length < 5) {
+        return NextResponse.json(
+          { success: false, error: "Please write the reason (the user will see it).", code: "VALIDATION_ERROR", fieldErrors: { reason: "Please write the reason." } },
+          { status: 400 }
+        );
+      }
+      user.verificationStatus = "rejected";
+      user.verificationRejectionReason = reason;
+      if (user.status === "active" && user._id.toString() !== actor.id && user.role !== "super_admin") {
+        user.status = "pending_verification";
+      }
+      await user.save();
+
+      try {
+        await AuditLog.create({ actorId: actor.id, action: "user_reject", targetType: "user", targetId: user._id, reason });
+      } catch {}
+
+      return apiSuccess({ user: { _id: user._id, status: user.status, verificationStatus: user.verificationStatus } });
+    }
+
+    /* ============================================
+       ACTION: edit (admin user ki info badle)
+       ============================================ */
+    if (action === "edit") {
+      if (user.role === "super_admin" && actor.role !== "super_admin") {
+        return apiError("Only super admin can modify another super admin.", 403);
+      }
+
+      const data = body.data;
+      const role = user.role;
+      const schema = adminUserEditSchema.superRefine((v, ctx) => {
+        if (isPublicRole(role)) checkRoleProfile(role, v, ctx, false);
+      });
+      const parsed = schema.safeParse(data);
+      if (!parsed.success) {
+        const fieldErrors: Record<string, string> = {};
+        for (const issue of parsed.error.issues) {
+          const key = issue.path.join(".") || "form";
+          if (!fieldErrors[key]) fieldErrors[key] = issue.message;
+        }
+        return NextResponse.json(
+          { success: false, error: parsed.error.issues[0].message, code: "VALIDATION_ERROR", fieldErrors },
+          { status: 400 }
+        );
+      }
+      const d = parsed.data;
+      const others = { _id: { $ne: user._id } };
+
+      // Duplicate checks (email, mobile, WhatsApp, CNIC)
+      if (d.email && d.email !== user.email && (await User.exists({ ...others, email: d.email }))) {
+        return NextResponse.json({ success: false, error: "This email is used by another account.", code: "EMAIL_EXISTS", fieldErrors: { email: "Used by another account." } }, { status: 409 });
+      }
+      if (d.phone && d.phone !== user.phone && (await User.exists({ ...others, phone: d.phone }))) {
+        return NextResponse.json({ success: false, error: "This mobile number is used by another account.", code: "PHONE_EXISTS", fieldErrors: { phone: "Used by another account." } }, { status: 409 });
+      }
+      if (d.whatsapp && d.whatsapp !== user.profile?.whatsapp && (await User.exists({ ...others, $or: [{ phone: d.whatsapp }, { "profile.whatsapp": d.whatsapp }] }))) {
+        return NextResponse.json({ success: false, error: "This WhatsApp number is used by another account.", code: "PHONE_EXISTS", fieldErrors: { whatsapp: "Used by another account." } }, { status: 409 });
+      }
+      if (d.cnic && d.cnic !== user.cnic && (await User.exists({ ...others, cnic: d.cnic }))) {
+        return NextResponse.json({ success: false, error: "This CNIC is used by another account.", code: "CNIC_EXISTS", fieldErrors: { cnic: "Used by another account." } }, { status: 409 });
+      }
+
+      const set: Record<string, unknown> = {};
+      if (d.name) set.name = d.name;
+      if (d.email) set.email = d.email;
+      if (d.phone) set.phone = d.phone;
+      if (d.cnic !== undefined) set.cnic = d.cnic;
+      else if (data && typeof data === "object" && "cnic" in data) set.cnic = "";
+      Object.assign(set, profileSet(role, d, data, { extras: true }));
+      if (d.source) set["profile.source"] = d.source;
+      if (data && typeof data === "object" && "referralCode" in data) set["profile.referralCode"] = d.referralCode ?? "";
+
+      if (Object.keys(set).length === 0) return apiSuccess({ updated: false });
+
+      // Purane users ke paas profile object nahi hota: pehle khali object bana do
+      if (!user.profile) await User.updateOne({ _id: user._id }, { $set: { profile: {} } });
+      await User.updateOne({ _id: user._id }, { $set: set }, { runValidators: true });
+
+      try {
+        await AuditLog.create({
+          actorId: actor.id,
+          action: "user_verify",
+          targetType: "user",
+          targetId: user._id,
+          metadata: { edited: Object.keys(set) },
+        });
+      } catch {}
+
+      return apiSuccess({ updated: true });
+    }
+
+    return apiError("Invalid action. Use: status, role, verify, approve, reject, edit", 400);
   } catch (err) {
     return apiServerError(err, "UPDATE_ADMIN_USER");
   }

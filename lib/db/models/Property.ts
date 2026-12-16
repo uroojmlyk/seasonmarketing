@@ -1,3 +1,4 @@
+// FILE PATH: lib/db/models/Property.ts   (REPLACE)
 import mongoose, { Schema, model, models, type Document, type Model } from "mongoose";
 
 export const PROPERTY_STATUSES = ["pending", "approved", "rejected", "sold", "rented", "paused", "expired"] as const;
@@ -50,6 +51,22 @@ export interface IProperty extends Document {
 
   amenities: string[];
   images: string[];
+
+  // Professional listing fields (listing form)
+  ownershipType?: "owner" | "authorized";
+  block?: string; // Block / Phase / Sector
+  unitNumber?: string; // House / plot / unit no. (sirf admin ko, public par nahi)
+  kitchens?: number;
+  floors?: number;
+  yearBuilt?: number;
+  priceNegotiable?: boolean;
+  installmentAvailable?: boolean;
+  advanceAmount?: number;
+  monthlyInstallment?: number;
+  installmentMonths?: number;
+  securityDeposit?: number;
+  availableFrom?: Date;
+  videoUrl?: string;
 
   // Listing source & linkage
   listingSource: PropertyListingSource;
@@ -117,6 +134,21 @@ const PropertySchema = new Schema<IProperty>(
 
     amenities: [{ type: String }],
     images: { type: [String], default: [] },
+
+    ownershipType: { type: String, enum: ["owner", "authorized"] },
+    block: { type: String, trim: true, maxlength: 80 },
+    unitNumber: { type: String, trim: true, maxlength: 40 },
+    kitchens: { type: Number, min: 0, max: 20 },
+    floors: { type: Number, min: 0, max: 100 },
+    yearBuilt: { type: Number, min: 1900, max: 2100 },
+    priceNegotiable: { type: Boolean },
+    installmentAvailable: { type: Boolean },
+    advanceAmount: { type: Number, min: 0 },
+    monthlyInstallment: { type: Number, min: 0 },
+    installmentMonths: { type: Number, min: 0, max: 600 },
+    securityDeposit: { type: Number, min: 0 },
+    availableFrom: { type: Date },
+    videoUrl: { type: String, trim: true, maxlength: 300 },
 
     listingSource: {
       type: String,

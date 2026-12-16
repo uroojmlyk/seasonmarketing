@@ -1,3 +1,4 @@
+// FILE PATH: app/api/properties/route.ts   (REPLACE)
 import { NextRequest } from "next/server";
 import { connectDB } from "@/lib/db/mongodb";
 import Property, { type PropertyPurpose } from "@/lib/db/models/Property";
@@ -10,8 +11,19 @@ import { cacheGet, cacheSet, cacheClearPrefix } from "@/lib/utils/memory-cache";
 import { ensureUniqueSlug } from "@/lib/utils/slug";
 import type { PropertyListingSource } from "@/lib/db/models/Property";
 import type { Role } from "@/lib/db/models/User";
+import { LISTING_ROLE_IDS, OWN_LISTING_ROLE_IDS, ROLE_META } from "@/lib/auth/role-config";
+import { missingListingDocs } from "@/lib/constants/listing-docs";
 
 const PUBLIC_CACHE_TTL_MS = 30_000; // 30 sec
+
+/** Documents sirf apne Cloudinary account ke hon (koi bahar ka link CNIC bana kar na bheje) */
+function foreignDocUrl(docs: readonly { url: string }[]): boolean {
+  const cloud = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
+  if (!cloud) return false;
+  const prefix = `https://res.cloudinary.com/${cloud}/`;
+  return docs.some((d) => !d.url.startsWith(prefix));
+}
+
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 100;
 
@@ -20,21 +32,8 @@ const MAX_LIMIT = 100;
    ============================================ */
 
 function listingSourceForRole(role: Role): PropertyListingSource {
-  switch (role) {
-    case "owner":
-      return "owner";
-    case "agent":
-      return "agent";
-    case "agency_admin":
-      return "agency";
-    case "developer":
-      return "developer";
-    case "super_admin":
-    case "moderator":
-      return "admin";
-    default:
-      return "owner";
-  }
+  // lib/auth/role-config.ts se (12 roles + admin ek jagah)
+  return ROLE_META[role]?.listingSource ?? "owner";
 }
 
 /* ============================================
@@ -92,8 +91,8 @@ export async function GET(req: NextRequest) {
       if (status && status !== "all") query.status = status;
       // admin ke liye default: deleted exclude (already upar)
     }
-    /* ---- 3. OWNER/AGENT/DEVELOPER: apni listings ---- */
-    else if (user && ["owner", "agent", "developer"].includes(user.role)) {
+    /* ---- 3. LISTING ROLES (owner, agent, developer, marketing, online seller, property manager): apni listings ---- */
+    else if (user && (OWN_LISTING_ROLE_IDS as readonly string[]).includes(user.role)) {
       query.ownerId = user.id;
       if (status && status !== "all") query.status = status;
     }
@@ -119,12 +118,18 @@ export async function GET(req: NextRequest) {
     // Owner info populate (email sirf logged-in users ko)
     const ownerFields = user ? "name email phone role" : "name phone role";
 
+    // Verification documents (CNIC waghera) aur house / plot number sirf admin ko.
+    // Pehle ye public list me bhi ja rahe the.
+    const canSeePrivate = !!user && (user.role === "super_admin" || user.role === "moderator");
+    const hiddenFields = canSeePrivate ? "" : "-verificationDocuments -unitNumber";
+
     /* ---- Query with sorting: real pehle (isDummy false), phir dummy ---- */
     const [properties, total] = await Promise.all([
       Property.find(query)
         .sort({ isDummy: 1, createdAt: -1 }) // isDummy: false < true → real pehle
         .skip(skip)
         .limit(limit)
+        .select(hiddenFields)
         .populate("ownerId", ownerFields)
         .lean(),
       Property.countDocuments(query),
@@ -158,6 +163,11 @@ export async function POST(req: NextRequest) {
   try {
     const user = await requireAuth();
 
+    // Sirf woh roles listing post kar sakte hain jin ka kaam property bechna / kiraye par dena hai
+    if (!(LISTING_ROLE_IDS as readonly string[]).includes(user.role)) {
+      return apiError("Your account type cannot post property listings.", 403, "FORBIDDEN");
+    }
+
     // Rate limit: 20 listings / hour per user
     const limited = enforceRateLimit(req, "property-create", 20, 60 * 60 * 1000, user.id);
     if (limited) return limited;
@@ -180,6 +190,17 @@ export async function POST(req: NextRequest) {
     const source = listingSourceForRole(user.role);
     const isAdmin = user.role === "super_admin" || user.role === "moderator";
     const initialStatus = isAdmin ? "approved" : "pending";
+
+    /* ---- Verification documents ke baghair listing admin tak nahi jati ---- */
+    if (!isAdmin) {
+      const missing = missingListingDocs(parsed.data.verificationDocuments, parsed.data.ownershipType);
+      if (missing.length) {
+        return apiError(`Please upload the required documents: ${missing.join(", ")}.`, 400, "DOCS_REQUIRED");
+      }
+      if (foreignDocUrl(parsed.data.verificationDocuments)) {
+        return apiError("Please upload your documents again from this form.", 400, "INVALID_DOCUMENT");
+      }
+    }
 
     /* ---- Slug generate (user-provided nahi to title se) ---- */
     const slug = parsed.data.slug

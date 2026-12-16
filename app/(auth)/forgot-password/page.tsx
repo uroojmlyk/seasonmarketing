@@ -1,3 +1,4 @@
+// FILE PATH: app/(auth)/forgot-password/page.tsx   (REPLACE)
 import type { Metadata } from "next";
 import ForgotPasswordForm from "@/features/auth/components/ForgotPasswordForm";
 

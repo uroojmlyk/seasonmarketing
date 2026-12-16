@@ -99,13 +99,13 @@ export function StatCard({
   hint?: string;
 }) {
   const body = (
-    <div className="flex h-full items-center gap-4 rounded-xl border border-neutral-200 bg-white p-4 transition-colors hover:border-neutral-400">
-      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
+    <div className="flex h-full items-center gap-3 rounded-xl border border-neutral-200 bg-white p-3.5 transition-colors sm:gap-4 sm:p-4 hover:border-neutral-400">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600 sm:h-11 sm:w-11">
         <FontAwesomeIcon icon={icon} className="h-5 w-5" />
       </span>
       <div className="min-w-0">
-        <p className="text-2xl font-extrabold leading-none text-ink">{value}</p>
-        <p className="mt-1 truncate text-sm font-semibold text-neutral-600">{label}</p>
+        <p className="truncate text-xl font-extrabold leading-none text-ink sm:text-2xl">{value}</p>
+        <p className="mt-1 text-sm font-semibold leading-snug text-neutral-600">{label}</p>
         {hint && <p className="truncate text-xs font-medium text-neutral-500">{hint}</p>}
       </div>
     </div>
@@ -120,7 +120,8 @@ export function StatCard({
 }
 
 export function StatGrid({ children }: { children: ReactNode }) {
-  return <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">{children}</div>;
+  // Mobile par bhi 2 column (pehle 1 column me 4 lambe cards scroll khatam nahi hone dete the)
+  return <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">{children}</div>;
 }
 
 /* ---------- Status pill ---------- */

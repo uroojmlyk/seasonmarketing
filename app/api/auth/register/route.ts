@@ -1,42 +1,45 @@
-import { NextRequest } from "next/server";
+// FILE PATH: app/api/auth/register/route.ts   (REPLACE)
+import { NextRequest, NextResponse } from "next/server";
+import crypto from "crypto";
 import { connectDB } from "@/lib/db/mongodb";
 import User from "@/lib/db/models/User";
 import Session from "@/lib/db/models/Session";
 import { hashPassword } from "@/lib/auth/password";
-import {
-  signAccessToken,
-  signRefreshToken,
-  ACCESS_TOKEN_TTL,
-  REFRESH_TOKEN_TTL,
-} from "@/lib/auth/jwt";
+import { signAccessToken, signRefreshToken } from "@/lib/auth/jwt";
 import { setAccessCookie, setRefreshCookie } from "@/lib/auth/cookie";
-import { registerSchema } from "@/lib/validations/auth.schema";
-import {
-  apiSuccess,
-  apiError,
-  apiServerError,
-} from "@/lib/utils/api-response";
+import { cleanDetails, registerSchema } from "@/lib/validations/auth.schema";
+import { ROLE_META, roleHomePath } from "@/lib/auth/role-config";
+import { ROLE_FORMS } from "@/lib/auth/role-fields";
+import { apiSuccess, apiError, apiServerError } from "@/lib/utils/api-response";
 import { enforceRateLimit } from "@/lib/utils/rate-limit";
+import { nestProfile, profileSet } from "@/lib/auth/profile-fields";
 
 /**
  * POST /api/auth/register
- * Naya account create karo + auto sign-in.
+ * Naya account (12 public roles me se koi ek) + auto sign-in.
  *
  * Security:
- * - Zod validation (server-side, client bypass nahi)
- * - Email uniqueness check (duplicate accounts block)
- * - bcrypt hash (raw password never stored)
- * - Session document created with hashed refresh token
- * - HTTP-only cookies set (XSS protection)
+ * - Zod validation server par (client par bharosa nahi)
+ * - Sirf public roles; staff / super_admin kabhi sign up se nahi ban sakta
+ * - Role details sirf allowlist keys (Mongo key injection nahi)
+ * - Enrolment form ke sab fields (office, social, plan, team, 3 agreements)
+ * - Documents (photo, CNIC waghera) account banne ke baad /api/account/documents par aate hain
+ * - Email, mobile aur CNIC duplicate check
+ * - WhatsApp number kisi aur account par pehle se na ho
+ * - bcrypt hash, refresh token DB me sha256 hash
+ * - HTTP-only cookies
+ * - Rate limit: IP par 5 sign ups / ghanta
  */
+
+function fieldError(message: string, field: string, status = 400, code = "VALIDATION_ERROR") {
+  return NextResponse.json({ success: false, error: message, code, fieldErrors: { [field]: message } }, { status });
+}
 
 export async function POST(req: NextRequest) {
   try {
-    // Rate limit: IP par 5 registrations / ghanta (fake account spam rokne ke liye)
     const limited = enforceRateLimit(req, "register", 5, 60 * 60 * 1000);
     if (limited) return limited;
 
-    // 1. Body parse
     let body: unknown;
     try {
       body = await req.json();
@@ -44,86 +47,81 @@ export async function POST(req: NextRequest) {
       return apiError("Invalid request body", 400, "INVALID_JSON");
     }
 
-    // 2. Validate with Zod
     const parsed = registerSchema.safeParse(body);
     if (!parsed.success) {
-      const firstError = parsed.error.issues[0];
-      return apiError(firstError.message, 400, "VALIDATION_ERROR");
-    }
-
-    const { name, email, password, phone, role } = parsed.data;
-
-    await connectDB();
-
-    // 3. Check email already exists
-    const existing = await User.findOne({ email }).lean();
-    if (existing) {
-      // Generic message - attacker ko pata na chale ke email exist karti hai ya nahi
-      return apiError(
-        "This email is already registered. Try signing in instead.",
-        409,
-        "EMAIL_EXISTS"
+      const fieldErrors: Record<string, string> = {};
+      for (const issue of parsed.error.issues) {
+        const key = issue.path.join(".") || "form";
+        if (!fieldErrors[key]) fieldErrors[key] = issue.message;
+      }
+      return NextResponse.json(
+        { success: false, error: parsed.error.issues[0].message, code: "VALIDATION_ERROR", fieldErrors },
+        { status: 400 }
       );
     }
 
-    // 4. Hash password
-    const passwordHash = await hashPassword(password);
+    const d = parsed.data;
 
-    // 5. Create user
-    // - Agar agent/agency_admin/developer role hai to status pending_verification
-    //   (admin approval chahiye)
-    // - Buyer/owner auto-active
-    const needsReview =
-      role === "agent" || role === "agency_admin" || role === "developer";
+    const cfg = ROLE_FORMS[d.role];
+    const meta = ROLE_META[d.role];
+
+    await connectDB();
+
+    // Duplicate checks (enrolment guide: mobile aur CNIC dobara register na ho)
+    if (await User.exists({ email: d.email })) {
+      return fieldError("This email is already registered. Try signing in instead.", "email", 409, "EMAIL_EXISTS");
+    }
+    if (await User.exists({ phone: d.phone })) {
+      return fieldError("This mobile number is already registered with another account.", "phone", 409, "PHONE_EXISTS");
+    }
+    if (d.whatsapp !== d.phone && (await User.exists({ $or: [{ phone: d.whatsapp }, { "profile.whatsapp": d.whatsapp }] }))) {
+      return fieldError("This WhatsApp number is already linked to another account.", "whatsapp", 409, "PHONE_EXISTS");
+    }
+    if (d.cnic && cfg.cnicRequired && (await User.exists({ cnic: d.cnic }))) {
+      return fieldError("This CNIC is already registered with another account.", "cnic", 409, "CNIC_EXISTS");
+    }
+
+    const passwordHash = await hashPassword(d.password);
 
     const user = await User.create({
-      name,
-      email,
-      phone: phone || undefined,
+      name: d.name,
+      email: d.email,
+      phone: d.phone,
       passwordHash,
-      role,
-      status: needsReview ? "pending_verification" : "active",
-      emailVerified: false, // Email verification later add karenge
+      role: d.role,
+      status: meta.needsReview ? "pending_verification" : "active",
+      emailVerified: false,
+      cnic: cfg.cnicRequired ? d.cnic : undefined,
+      profile: {
+        ...nestProfile(profileSet(d.role, d, {}, { extras: true })),
+        details: cleanDetails(d.details),
+        source: d.source,
+        referralCode: d.referralCode || undefined,
+        whatsappUpdates: d.whatsappUpdates ?? false,
+        truthAcceptedAt: new Date(),
+        conductAcceptedAt: new Date(),
+        termsAcceptedAt: new Date(),
+      },
     });
 
-    // 6. Create session (refresh token)
     const session = await Session.create({
       userId: user._id,
-      refreshTokenHash: "pending", // Temporary, next step me actual
+      refreshTokenHash: "pending",
       userAgent: req.headers.get("user-agent")?.slice(0, 500) || undefined,
       ipAddress:
-        req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-        req.headers.get("x-real-ip") ||
-        undefined,
+        req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || undefined,
       expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     });
 
-    // 7. Generate tokens
-    const accessToken = signAccessToken({
-      sub: user._id.toString(),
-      role: user.role,
-      email: user.email,
-    });
+    const accessToken = signAccessToken({ sub: user._id.toString(), role: user.role, email: user.email });
+    const refreshToken = signRefreshToken({ sub: user._id.toString(), jti: session._id.toString() });
 
-    const refreshToken = signRefreshToken({
-      sub: user._id.toString(),
-      jti: session._id.toString(),
-    });
-
-    // 8. Update session with actual hashed refresh token
-    // Security: hum raw token ko hash karke store karte hain (DB leak ho to token safe)
-    const crypto = await import("crypto");
-    session.refreshTokenHash = crypto
-      .createHash("sha256")
-      .update(refreshToken)
-      .digest("hex");
+    session.refreshTokenHash = crypto.createHash("sha256").update(refreshToken).digest("hex");
     await session.save();
 
-    // 9. Set HTTP-only cookies
     await setAccessCookie(accessToken);
     await setRefreshCookie(refreshToken);
 
-    // 10. Return success (no sensitive data)
     return apiSuccess(
       {
         user: {
@@ -133,26 +131,16 @@ export async function POST(req: NextRequest) {
           role: user.role,
           status: user.status,
         },
-        redirectTo: needsReview
-          ? "/dashboard/" + roleMap[role]
-          : "/dashboard/" + roleMap[role],
-        pendingReview: needsReview,
+        redirectTo: roleHomePath(user.role),
+        pendingReview: meta.needsReview,
       },
       201
     );
   } catch (err) {
+    // Race condition me unique index (email) fail ho to saaf message
+    if (typeof err === "object" && err && (err as { code?: number }).code === 11000) {
+      return apiError("This account already exists. Try signing in instead.", 409, "DUPLICATE");
+    }
     return apiServerError(err, "REGISTER");
   }
 }
-
-/**
- * Role → dashboard path mapping.
- * Fe-side constants ke saath match karta hai.
- */
-const roleMap: Record<string, string> = {
-  buyer_tenant: "buyer",
-  owner: "owner",
-  agent: "agent",
-  agency_admin: "agency",
-  developer: "developer",
-};

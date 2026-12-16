@@ -1,21 +1,14 @@
-"use client";
+// FILE PATH: app/(dashboard)/dashboard/page.tsx   (REPLACE)
+// /dashboard khulne par user ko uske role ke dashboard par bhejo.
+// Server par session se role aata hai (pehle localStorage se aata tha, jo ghalat dashboard khol deta tha).
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/auth/session";
+import { roleHome } from "@/lib/auth/roles";
 
-import { useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { ROLE_HOME, type UserRole } from "@/lib/constants/auth";
+export const dynamic = "force-dynamic";
 
-export default function DashboardRedirect() {
-  const router = useRouter();
-
-  useEffect(() => {
-    const savedRole = localStorage.getItem("userRole") as UserRole;
-    const role = savedRole && ROLE_HOME[savedRole] ? savedRole : "buyer_tenant";
-    router.replace(ROLE_HOME[role]);
-  }, [router]);
-
-  return (
-    <div className="flex h-screen items-center justify-center bg-neutral-50">
-      <p className="text-sm font-medium text-neutral-500">Redirecting to your dashboard...</p>
-    </div>
-  );
+export default async function DashboardIndexPage() {
+  const user = await getSession();
+  if (!user) redirect("/sign-in?redirect=/dashboard");
+  redirect(roleHome(user.role));
 }

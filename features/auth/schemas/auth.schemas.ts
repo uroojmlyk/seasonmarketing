@@ -1,3 +1,4 @@
+// FILE PATH: features/auth/schemas/auth.schemas.ts   (REPLACE)
 import type { FieldErrors, PublicRole, RegisterValues } from "@/features/auth/types/auth.types";
 import { OTP_LENGTH } from "@/lib/constants/auth";
 
@@ -53,7 +54,8 @@ export interface RoleFieldRules {
   website: boolean;
 }
 
-export const ROLE_FIELDS: Record<PublicRole, RoleFieldRules> = {
+// Naye roles ke rules lib/auth/role-fields.ts me hain; ye purana helper sirf in 5 roles ke liye hai.
+export const ROLE_FIELDS: Partial<Record<PublicRole, RoleFieldRules>> = {
   buyer_tenant: { organisation: "none", organisationLabel: "", city: false, cityLabel: "", experience: false, website: false },
   owner: { organisation: "none", organisationLabel: "", city: false, cityLabel: "", experience: false, website: false },
   agent: { organisation: "optional", organisationLabel: "Agency or company name", city: true, cityLabel: "Main city you work in", experience: true, website: false },
@@ -63,7 +65,14 @@ export const ROLE_FIELDS: Record<PublicRole, RoleFieldRules> = {
 
 export function validateRegister(v: RegisterValues): FieldErrors<RegisterValues> {
   const e: FieldErrors<RegisterValues> = {};
-  const rules = ROLE_FIELDS[v.role];
+  const rules: RoleFieldRules = ROLE_FIELDS[v.role] ?? {
+    organisation: "none",
+    organisationLabel: "",
+    city: false,
+    cityLabel: "",
+    experience: false,
+    website: false,
+  };
 
   if (v.fullName.trim().length < 3) e.fullName = "Please enter your full name.";
 

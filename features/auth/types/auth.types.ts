@@ -1,15 +1,10 @@
-// Roles come from the specification (section 3).
-// Public roles can self-register. Staff roles are created internally by a Super Administrator (ADM-01).
+// FILE PATH: features/auth/types/auth.types.ts   (REPLACE)
+// Roles ab lib/auth/role-config.ts se aate hain (12 public + staff).
 
-export type PublicRole = "buyer_tenant" | "owner" | "agent" | "agency_admin" | "developer";
+import type { PublicRoleId, StaffRoleId } from "@/lib/auth/role-config";
 
-export type StaffRole =
-  | "content_editor"
-  | "moderator"
-  | "support_officer"
-  | "finance_operator"
-  | "super_admin";
-
+export type PublicRole = PublicRoleId;
+export type StaffRole = StaffRoleId;
 export type UserRole = PublicRole | StaffRole;
 
 export interface RegisterValues {

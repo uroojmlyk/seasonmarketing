@@ -1,3 +1,4 @@
+// FILE PATH: features/properties/components/VerificationUpload.tsx   (REPLACE)
 "use client";
 
 import { useState } from "react";
@@ -90,7 +91,7 @@ export default function VerificationUpload({
       <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
         <p className="font-medium">Verification required</p>
         <p className="mt-1">
-          Apni listing verify karwane ke liye CNIC aur ownership documents upload karo. Ye documents sirf admin ko dikhenge.
+          Upload your CNIC and ownership documents to verify this listing. Only our admin team can see them.
         </p>
       </div>
 

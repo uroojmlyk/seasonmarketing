@@ -1,4 +1,6 @@
+// FILE PATH: lib/validations/property.schema.ts   (REPLACE)
 import { z } from "zod";
+import { LISTING_DOC_TYPES } from "@/lib/constants/listing-docs";
 import {
   PROPERTY_PURPOSES,
   PROPERTY_AREA_UNITS,
@@ -99,16 +101,8 @@ export const PROPERTY_TYPES_BY_CATEGORY: Record<
    VERIFICATION DOCUMENT SCHEMA (nested)
    ============================================ */
 
-export const VERIFICATION_DOC_TYPES = [
-  "cnic_front",
-  "cnic_back",
-  "ownership_proof",
-  "allotment_letter",
-  "authority_letter",
-  "agency_license",
-  "company_registration",
-  "ntn_certificate",
-] as const;
+// lib/constants/listing-docs.ts se (form aur server ek hi list use karte hain)
+export const VERIFICATION_DOC_TYPES = LISTING_DOC_TYPES;
 
 export type VerificationDocType = (typeof VERIFICATION_DOC_TYPES)[number];
 
@@ -209,6 +203,27 @@ const propertyBaseSchema = z
         "newly_built",
         "old",
       ])
+      .optional(),
+
+    /* -------- Professional fields -------- */
+    ownershipType: z.enum(["owner", "authorized"]).optional(),
+    block: z.string().trim().max(80).optional(),
+    unitNumber: z.string().trim().max(40).optional(),
+    kitchens: z.number().int().min(0).max(20).optional(),
+    floors: z.number().int().min(0).max(100).optional(),
+    yearBuilt: z.number().int().min(1900).max(2100).optional(),
+    priceNegotiable: z.boolean().optional(),
+    installmentAvailable: z.boolean().optional(),
+    advanceAmount: z.number().min(0).max(100_000_000_000).optional(),
+    monthlyInstallment: z.number().min(0).max(100_000_000_000).optional(),
+    installmentMonths: z.number().int().min(0).max(600).optional(),
+    securityDeposit: z.number().min(0).max(100_000_000_000).optional(),
+    availableFrom: z.coerce.date().optional(),
+    videoUrl: z
+      .string()
+      .trim()
+      .max(300)
+      .refine((u) => /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be|facebook\.com|fb\.watch|instagram\.com|tiktok\.com|vimeo\.com)\//i.test(u), "Video must be a YouTube, Facebook, Instagram, TikTok or Vimeo link")
       .optional(),
 
     /* -------- Amenities / Media -------- */

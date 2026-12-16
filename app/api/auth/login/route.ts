@@ -1,3 +1,4 @@
+// FILE PATH: app/api/auth/login/route.ts   (REPLACE)
 import { NextRequest } from "next/server";
 import { connectDB } from "@/lib/db/mongodb";
 import User from "@/lib/db/models/User";
@@ -9,6 +10,7 @@ import {
 } from "@/lib/auth/jwt";
 import { setAccessCookie, setRefreshCookie } from "@/lib/auth/cookie";
 import { loginSchema } from "@/lib/validations/auth.schema";
+import { roleHome } from "@/lib/auth/roles";
 import {
   apiSuccess,
   apiError,
@@ -192,29 +194,10 @@ export async function POST(req: NextRequest) {
         role: user.role,
         status: user.status,
       },
-      redirectTo: roleToDashboard(user.role),
+      redirectTo: roleHome(user.role),
       pendingReview: user.status === "pending_verification",
     });
   } catch (err) {
     return apiServerError(err, "LOGIN");
   }
-}
-
-/**
- * Role → dashboard path.
- */
-function roleToDashboard(role: string): string {
-  const map: Record<string, string> = {
-    buyer_tenant: "/dashboard/buyer",
-    owner: "/dashboard/owner",
-    agent: "/dashboard/agent",
-    agency_admin: "/dashboard/agency",
-    developer: "/dashboard/developer",
-    content_editor: "/dashboard/admin/content",
-    moderator: "/dashboard/admin/verification",
-    support_officer: "/dashboard/admin/support",
-    finance_operator: "/dashboard/admin/billing",
-    super_admin: "/dashboard/admin",
-  };
-  return map[role] || "/dashboard";
 }

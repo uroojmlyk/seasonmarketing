@@ -2,6 +2,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Alert } from "@/features/auth/components/AuthUI";
 import Link from "next/link";
 import { faBan, faCircleCheck, faClock, faHouse, faPlus } from "@fortawesome/free-solid-svg-icons";
 import { formatPkr } from "@/lib/formatters/currency";
@@ -25,6 +26,17 @@ export default function OwnerDashboardPage() {
   const [items, setItems] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+
+  // Listing form se wapas aaye (?submitted=1) to confirmation dikhao, phir URL saaf
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("submitted") === "1") {
+      setSubmitted(true);
+      url.searchParams.delete("submitted");
+      window.history.replaceState(null, "", url.pathname + url.search);
+    }
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -69,6 +81,12 @@ export default function OwnerDashboardPage() {
           </>
         }
       />
+
+      {submitted && (
+        <Alert tone="success">
+          <span className="font-semibold">Listing sent for review.</span> Our team usually checks new listings within 24 hours. You will see it as Live here once approved.
+        </Alert>
+      )}
 
       <StatGrid>
         <StatCard label="Total listings" value={counts.total} icon={faHouse} />

@@ -1,3 +1,4 @@
+// FILE PATH: app/api/properties/[id]/route.ts   (REPLACE)
 import { NextRequest } from "next/server";
 import mongoose from "mongoose";
 import { connectDB } from "@/lib/db/mongodb";
@@ -12,6 +13,7 @@ import {
 import { enforceRateLimit } from "@/lib/utils/rate-limit";
 import { cacheClearPrefix } from "@/lib/utils/memory-cache";
 import { ensureUniqueSlug } from "@/lib/utils/slug";
+import { missingListingDocs } from "@/lib/constants/listing-docs";
 
 /* ============================================
    GET /api/properties/[id]
@@ -191,6 +193,20 @@ export async function PATCH(
         parsed.data.slug,
         property._id.toString()
       );
+    }
+
+    /* ---- Owner edit: documents ab bhi poore hon, warna review ke liye nahi jati ---- */
+    if (!isAdmin) {
+      const finalDocs = parsed.data.verificationDocuments ?? property.verificationDocuments ?? [];
+      const finalOwnership = parsed.data.ownershipType ?? property.ownershipType;
+      const missing = missingListingDocs(finalDocs, finalOwnership);
+      if (missing.length) {
+        return apiError(`Please upload the required documents: ${missing.join(", ")}.`, 400, "DOCS_REQUIRED");
+      }
+      const cloud = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
+      if (cloud && parsed.data.verificationDocuments?.some((d) => !d.url.startsWith(`https://res.cloudinary.com/${cloud}/`))) {
+        return apiError("Please upload your documents again from this form.", 400, "INVALID_DOCUMENT");
+      }
     }
 
     property.set(parsed.data);

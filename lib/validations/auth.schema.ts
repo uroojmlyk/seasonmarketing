@@ -1,5 +1,26 @@
+// FILE PATH: lib/validations/auth.schema.ts   (REPLACE)
 import { z } from "zod";
 import { ROLES } from "@/lib/db/models/User";
+import { PUBLIC_ROLE_IDS, type PublicRoleId } from "@/lib/auth/role-config";
+import {
+  DEALS_IN,
+  DEALS_IN_VALUES,
+  INTEREST_VALUES,
+  JOB_ROLES,
+  LANGUAGE_VALUES,
+  PLAN_VALUES,
+  PROVINCE_VALUES,
+  ROLE_FORMS,
+  SOURCE_OPTIONS,
+  TEAM_MAX,
+  TEAM_ROLE_VALUES,
+  YEARS_OPTIONS,
+  showsPlan,
+} from "@/lib/auth/role-fields";
+
+export const CNIC_REGEX = /^\d{5}-\d{7}-\d$/;
+export const NTN_REGEX = /^\d{7}-\d$/;
+export const PHONE_REGEX = /^\+?[0-9\s-]{10,15}$/;
 
 /**
  * Server-side auth validation schemas.
@@ -20,61 +41,218 @@ const passwordSchema = z
   .regex(/[0-9]/, "Password must contain at least one number");
 
 /* ============================================
-   PUBLIC ROLES (self sign-up only)
+   SIGN UP (12 public roles)
+   Common fields + role-specific "details".
+   details ki keys aur select options lib/auth/role-fields.ts ki allowlist se check hote hain,
+   is liye koi extra / ajeeb key (jaise "$where") database tak nahi pohanchti.
    ============================================ */
 
-const publicRoles = [
-  "buyer_tenant",
-  "owner",
-  "agent",
-  "agency_admin",
-  "developer",
-] as const;
+/** Pakistani mobile: 03XXXXXXXXX (spaces / dash allowed, save hote waqt saaf ho jate hain) */
+export const PK_MOBILE_REGEX = /^03\d{9}$/;
 
-/* ============================================
-   REGISTER
-   Role-specific optional fields included.
-   Server route decides if they're required (agency_admin needs agencyName, etc.)
-   ============================================ */
+export function normalizePkMobile(value: string): string {
+  let v = value.replace(/[\s-]/g, "");
+  if (v.startsWith("+92")) v = "0" + v.slice(3);
+  else if (v.startsWith("92") && v.length === 12) v = "0" + v.slice(2);
+  return v;
+}
 
-export const registerSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, "Name must be at least 2 characters")
-    .max(100, "Name is too long"),
-  email: z
-    .string()
-    .trim()
-    .toLowerCase()
-    .email("Please enter a valid email address"),
-  phone: z
-    .string()
-    .trim()
-    .regex(/^\+?[0-9\s-]{10,15}$/, "Please enter a valid phone number")
+const pkMobile = z
+  .string()
+  .trim()
+  .transform(normalizePkMobile)
+  .refine((v) => PK_MOBILE_REGEX.test(v), "Enter a valid mobile number, for example 0300 1234567");
+
+const shortText = (max: number) => z.string().trim().max(max, `Maximum ${max} characters`);
+
+const optionalText = (max: number) =>
+  shortText(max)
     .optional()
-    .or(z.literal("")),
-  password: passwordSchema,
-  role: z.enum(publicRoles, {
-    message: "Please choose a valid role",
-  }),
+    .transform((v) => (v ? v : undefined));
 
-  /* ---- Role-specific optional fields ---- */
-  agencyName: z
+/** Link field: khali = undefined, warna https:// se shuru */
+const optionalUrl = (max: number) =>
+  z
     .string()
     .trim()
-    .min(2, "Agency name must be at least 2 characters")
-    .max(150)
-    .optional(),
-  companyName: z
-    .string()
-    .trim()
-    .min(2, "Company name must be at least 2 characters")
-    .max(150)
-    .optional(),
+    .max(max, `Maximum ${max} characters`)
+    .optional()
+    .transform((v) => (v ? v : undefined))
+    .refine((v) => !v || /^https?:\/\/[^\s]+\.[^\s]+$/i.test(v), "Link must start with https://");
+
+/** Team member (agency, marketing company, builder, contractor, property manager) */
+export const teamMemberSchema = z.object({
+  name: z.string().trim().min(2, "Enter the team member's name").max(100),
+  mobile: pkMobile,
+  role: z.enum(TEAM_ROLE_VALUES, { message: "Choose a role" }),
 });
 
+/** Profile ke common fields (sign up aur profile edit dono me) */
+const profileShape = {
+  businessName: optionalText(150),
+  whatsapp: pkMobile.optional().or(z.literal("").transform(() => undefined)),
+  province: z.enum(PROVINCE_VALUES, { message: "Please choose a province" }).optional(),
+  city: z
+    .string()
+    .trim()
+    .min(2, "Please enter your city")
+    .max(60)
+    .regex(/^[A-Za-z .'-]+$/, "City can only contain letters")
+    .optional(),
+  areas: optionalText(300),
+  yearsExperience: z.enum(YEARS_OPTIONS).optional(),
+  dealsIn: z.array(z.enum(DEALS_IN_VALUES)).max(DEALS_IN.length).optional(),
+  about: optionalText(600),
+  details: z.record(z.string().max(40), z.string().trim().max(300)).optional(),
+
+  /* Enrolment form ke baqi fields */
+  jobRole: z.enum(JOB_ROLES).optional().or(z.literal("").transform(() => undefined)),
+  officeAddress: optionalText(200),
+  mapLink: optionalUrl(500),
+  officeHours: optionalText(100),
+  specialities: optionalText(200),
+  languages: z.array(z.enum(LANGUAGE_VALUES)).max(10).optional(),
+  facebook: optionalUrl(300),
+  instagramTiktok: optionalUrl(300),
+  youtube: optionalUrl(300),
+  website: optionalUrl(300),
+  praNo: optionalText(60),
+  reraNo: optionalText(60),
+  interests: z.array(z.enum(INTEREST_VALUES)).max(10).optional(),
+};
+
+/** Sirf sign up aur admin edit me (user khud profile se nahi badalta) */
+const accountExtras = {
+  plan: z.enum(PLAN_VALUES).optional().or(z.literal("").transform(() => undefined)),
+  team: z.array(teamMemberSchema).max(TEAM_MAX, `Maximum ${TEAM_MAX} team members`).optional(),
+  teamShareLeads: z.boolean().optional(),
+};
+
+export const registerSchema = z
+  .object({
+    role: z.enum(PUBLIC_ROLE_IDS, { message: "Please choose your account type" }),
+    name: z.string().trim().min(2, "Please enter your full name").max(100, "Name is too long"),
+    email: z.string().trim().toLowerCase().max(254).email("Please enter a valid email address"),
+    phone: pkMobile,
+    password: passwordSchema,
+    cnic: z
+      .string()
+      .trim()
+      .regex(CNIC_REGEX, "CNIC must be in format 00000-0000000-0")
+      .optional()
+      .or(z.literal("").transform(() => undefined)),
+    ...profileShape,
+    whatsapp: pkMobile,
+    source: z.enum(SOURCE_OPTIONS).optional(),
+    referralCode: z
+      .string()
+      .trim()
+      .max(40)
+      .regex(/^[A-Za-z0-9-]*$/, "Referral code can only contain letters, numbers and dashes")
+      .optional(),
+    whatsappUpdates: z.boolean().optional(),
+    ...accountExtras,
+    agreeTruth: z.literal(true, { message: "Please confirm your information is true" }),
+    agreeConduct: z.literal(true, { message: "Please accept the Code of Conduct" }),
+    acceptTerms: z.literal(true, { message: "Please accept the terms to continue" }),
+  })
+  .superRefine((data, ctx) => {
+    checkRoleProfile(data.role, data, ctx, true);
+    if (showsPlan(data.role) && !data.plan) {
+      ctx.addIssue({ code: "custom", path: ["plan"], message: "Please choose a plan" });
+    }
+  });
+
 export type RegisterInput = z.infer<typeof registerSchema>;
+
+/** Dashboard se profile edit (sab optional, phir bhi role rules apply) */
+export const profileUpdateSchema = z.object({
+  name: z.string().trim().min(2).max(100).optional(),
+  ...profileShape,
+});
+
+export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;
+
+/** Admin edit: profile ke sab fields + email, mobile, CNIC, plan, team */
+export const adminUserEditSchema = z.object({
+  name: z.string().trim().min(2, "Name is too short").max(100).optional(),
+  email: z.string().trim().toLowerCase().max(254).email("Enter a valid email address").optional(),
+  phone: pkMobile.optional(),
+  cnic: z
+    .string()
+    .trim()
+    .regex(CNIC_REGEX, "CNIC must be in format 00000-0000000-0")
+    .optional()
+    .or(z.literal("").transform(() => undefined)),
+  ...profileShape,
+  ...accountExtras,
+  source: z.enum(SOURCE_OPTIONS).optional().or(z.literal("").transform(() => undefined)),
+  referralCode: optionalText(40),
+});
+
+export type AdminUserEditInput = z.infer<typeof adminUserEditSchema>;
+
+/**
+ * Role ke hisab se required fields aur details allowlist check.
+ * `requireAll` = sign up (required fields lazmi); profile edit par sirf jo bheja wo check hota hai.
+ */
+export function checkRoleProfile(
+  role: PublicRoleId,
+  data: {
+    businessName?: string;
+    province?: string;
+    city?: string;
+    areas?: string;
+    cnic?: string;
+    details?: Record<string, string>;
+  },
+  ctx: z.RefinementCtx,
+  requireAll: boolean
+) {
+  const cfg = ROLE_FORMS[role];
+  const issue = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
+
+  if (requireAll) {
+    if (cfg.businessName?.required && !data.businessName) issue("businessName", `Please enter your ${cfg.businessName.label.toLowerCase()}`);
+    if (!data.province) issue("province", "Please choose a province");
+    if (!data.city) issue("city", "Please enter your city");
+    if (cfg.areas?.required && !data.areas) issue("areas", `Please fill: ${cfg.areas.label.toLowerCase()}`);
+    if (cfg.cnicRequired && !data.cnic) issue("cnic", "CNIC is required to verify this account type");
+  }
+
+  const details = data.details ?? {};
+  const allowed = new Map(cfg.fields.map((f) => [f.name, f]));
+
+  for (const [key, value] of Object.entries(details)) {
+    const field = allowed.get(key);
+    if (!field) {
+      issue("details", "Unknown field in business details");
+      continue;
+    }
+    if (!value) continue;
+    if (value.length > (field.max ?? 120)) issue(`details.${key}`, `${field.label} is too long`);
+    if (field.type === "select" && field.options && !field.options.includes(value)) {
+      issue(`details.${key}`, `Please choose a valid option for ${field.label.toLowerCase()}`);
+    }
+    if (field.type === "url" && !/^https:\/\/[^\s]+\.[^\s]+$/.test(value)) {
+      issue(`details.${key}`, `${field.label} must start with https://`);
+    }
+  }
+
+  if (requireAll) {
+    for (const f of cfg.fields) {
+      if (f.required && !details[f.name]) issue(`details.${f.name}`, `Please fill: ${f.label.toLowerCase()}`);
+    }
+  }
+}
+
+/** Khali details values hata do (DB me saaf data) */
+export function cleanDetails(details?: Record<string, string>): Record<string, string> | undefined {
+  if (!details) return undefined;
+  const out: Record<string, string> = {};
+  for (const [k, v] of Object.entries(details)) if (v) out[k] = v;
+  return Object.keys(out).length ? out : undefined;
+}
 
 /* ============================================
    LOGIN
@@ -97,9 +275,6 @@ export type LoginInput = z.infer<typeof loginSchema>;
    Buyers/Owners ke liye optional (sirf profileCompleted flip karna).
    ============================================ */
 
-export const CNIC_REGEX = /^\d{5}-\d{7}-\d$/;
-export const NTN_REGEX = /^\d{7}-\d$/;
-export const PHONE_REGEX = /^\+?[0-9\s-]{10,15}$/;
 
 export const profileCompletionSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),

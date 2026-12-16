@@ -1,17 +1,9 @@
+// FILE PATH: lib/db/models/User.ts   (REPLACE)
 import mongoose, { Schema, model, models, type Document, type Model } from "mongoose";
+import { ALL_ROLE_IDS } from "@/lib/auth/role-config";
 
-export const ROLES = [
-  "buyer_tenant",
-  "owner",
-  "agent",
-  "agency_admin",
-  "developer",
-  "content_editor",
-  "moderator",
-  "support_officer",
-  "finance_operator",
-  "super_admin",
-] as const;
+// Saare roles lib/auth/role-config.ts se (12 public + staff + super admin)
+export const ROLES = ALL_ROLE_IDS;
 
 export type Role = (typeof ROLES)[number];
 
@@ -28,9 +20,61 @@ export const VERIFICATION_STATUSES = ["unverified", "pending", "verified", "reje
 export type VerificationStatus = (typeof VERIFICATION_STATUSES)[number];
 
 export interface IVerificationDocument {
-  type: string; // cnic, ntn, license, ownership, etc.
-  url: string;
+  type: string; // cnic, ntn, license, ownership, profile_photo, logo, visiting_card, licence_doc
+  /** Public file ka URL. Private (CNIC, licence) me khali: admin ko signed link milta hai */
+  url?: string;
+  /** Cloudinary public id (private files ke liye zaroori) */
+  publicId?: string;
+  resourceType?: "image" | "raw";
+  private?: boolean;
+  fileName?: string;
   uploadedAt: Date;
+}
+
+export interface ITeamMember {
+  name: string;
+  mobile: string;
+  role: string; // admin / agent / viewer
+}
+
+/** Sign up par li gayi business / profile details (enrolment form ke mutabiq) */
+export interface IUserProfile {
+  businessName?: string;
+  whatsapp?: string;
+  province?: string;
+  city?: string;
+  areas?: string;
+  yearsExperience?: string;
+  dealsIn?: string[];
+  about?: string;
+  /** Role-specific jawab. Keys lib/auth/role-fields.ts ki allowlist se validate hoti hain. */
+  details?: Record<string, string>;
+  source?: string;
+  referralCode?: string;
+  whatsappUpdates?: boolean;
+  termsAcceptedAt?: Date;
+
+  /* Enrolment form ke baqi fields */
+  jobRole?: string;
+  officeAddress?: string;
+  mapLink?: string;
+  officeHours?: string;
+  specialities?: string;
+  languages?: string[];
+  facebook?: string;
+  instagramTiktok?: string;
+  youtube?: string;
+  website?: string;
+  praNo?: string;
+  reraNo?: string;
+  plan?: string;
+  interests?: string[];
+  team?: ITeamMember[];
+  teamShareLeads?: boolean;
+  truthAcceptedAt?: Date;
+  conductAcceptedAt?: Date;
+  /** Free 6 months plan: approval ki tareekh + 6 mahine */
+  trialEndsAt?: Date;
 }
 
 export interface IUser extends Document {
@@ -58,6 +102,7 @@ export interface IUser extends Document {
   licenseNumber?: string;
 
   profileCompleted: boolean;
+  profile?: IUserProfile;
 
   lastLoginAt?: Date;
   failedLoginAttempts: number;
@@ -70,8 +115,60 @@ export interface IUser extends Document {
 const VerificationDocumentSchema = new Schema<IVerificationDocument>(
   {
     type: { type: String, required: true },
-    url: { type: String, required: true },
+    url: { type: String },
+    publicId: { type: String },
+    resourceType: { type: String, enum: ["image", "raw"] },
+    private: { type: Boolean },
+    fileName: { type: String, maxlength: 200 },
     uploadedAt: { type: Date, default: Date.now },
+  },
+  { _id: false }
+);
+
+const TeamMemberSchema = new Schema<ITeamMember>(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 100 },
+    mobile: { type: String, required: true, trim: true, maxlength: 20 },
+    role: { type: String, required: true, trim: true, maxlength: 20 },
+  },
+  { _id: false }
+);
+
+const UserProfileSchema = new Schema<IUserProfile>(
+  {
+    businessName: { type: String, trim: true, maxlength: 150 },
+    whatsapp: { type: String, trim: true, maxlength: 20 },
+    province: { type: String, trim: true, maxlength: 60 },
+    city: { type: String, trim: true, maxlength: 60, index: true },
+    areas: { type: String, trim: true, maxlength: 300 },
+    yearsExperience: { type: String, trim: true, maxlength: 40 },
+    dealsIn: { type: [String], default: undefined },
+    about: { type: String, trim: true, maxlength: 600 },
+    details: { type: Schema.Types.Mixed },
+    source: { type: String, trim: true, maxlength: 60 },
+    referralCode: { type: String, trim: true, maxlength: 40 },
+    whatsappUpdates: { type: Boolean },
+    termsAcceptedAt: { type: Date },
+
+    jobRole: { type: String, trim: true, maxlength: 60 },
+    officeAddress: { type: String, trim: true, maxlength: 200 },
+    mapLink: { type: String, trim: true, maxlength: 500 },
+    officeHours: { type: String, trim: true, maxlength: 100 },
+    specialities: { type: String, trim: true, maxlength: 200 },
+    languages: { type: [String], default: undefined },
+    facebook: { type: String, trim: true, maxlength: 300 },
+    instagramTiktok: { type: String, trim: true, maxlength: 300 },
+    youtube: { type: String, trim: true, maxlength: 300 },
+    website: { type: String, trim: true, maxlength: 300 },
+    praNo: { type: String, trim: true, maxlength: 60 },
+    reraNo: { type: String, trim: true, maxlength: 60 },
+    plan: { type: String, trim: true, maxlength: 30 },
+    interests: { type: [String], default: undefined },
+    team: { type: [TeamMemberSchema], default: undefined },
+    teamShareLeads: { type: Boolean },
+    truthAcceptedAt: { type: Date },
+    conductAcceptedAt: { type: Date },
+    trialEndsAt: { type: Date },
   },
   { _id: false }
 );
@@ -116,6 +213,7 @@ const UserSchema = new Schema<IUser>(
     licenseNumber: { type: String, trim: true },
 
     profileCompleted: { type: Boolean, default: false, index: true },
+    profile: { type: UserProfileSchema, default: undefined },
 
     lastLoginAt: { type: Date },
     failedLoginAttempts: { type: Number, default: 0, select: false },
@@ -126,6 +224,9 @@ const UserSchema = new Schema<IUser>(
 
 UserSchema.index({ role: 1, status: 1 });
 UserSchema.index({ verificationStatus: 1, role: 1 });
+// Duplicate mobile / CNIC check fast rahe (unique nahi: purane data me duplicates ho sakte hain)
+UserSchema.index({ phone: 1 }, { sparse: true });
+UserSchema.index({ cnic: 1 }, { sparse: true });
 
 const User: Model<IUser> =
   models.User || model<IUser>("User", UserSchema);
