@@ -376,7 +376,7 @@ function ProfileView({ profile, reload }: { profile: AccountProfile; reload: () 
     ? []
     : business
       ? ["profile_photo", "logo", ...(needCnic ? (["cnic"] as DocKind[]) : []), "visiting_card", "licence_doc"]
-      : ["profile_photo", ...(needCnic ? (["cnic"] as DocKind[]) : [])];
+      : ["profile_photo", ...(needCnic ? (["cnic"] as DocKind[]) : []), ...(profile.business.enrolment ? (["licence_doc"] as DocKind[]) : [])];
 
   const enr = profile.business.enrolment ?? null;
   const [editing, setEditing] = useState<ProfileSectionId | null>(null);

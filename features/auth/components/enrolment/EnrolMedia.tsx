@@ -4,7 +4,17 @@
 
 import { useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCamera, faCircleCheck, faIdCard, faRotate, faTrashCan, faWandMagicSparkles } from "@fortawesome/free-solid-svg-icons";
+import {
+  faCamera,
+  faCircleCheck,
+  faFileArrowUp,
+  faFileImage,
+  faFilePdf,
+  faIdCard,
+  faRotate,
+  faTrashCan,
+  faWandMagicSparkles,
+} from "@fortawesome/free-solid-svg-icons";
 import { compressImage, passportPhoto, readCnic, type CnicData } from "./imageTools";
 
 const MAX_BYTES = 12 * 1024 * 1024;
@@ -240,6 +250,93 @@ export function CnicPhotos({
         }}
       />
       <CnicSlot side="Back" value={back} error={errors.back} onChange={(v) => onBack(v)} />
+    </div>
+  );
+}
+
+/* ---------- Business registration documents (optional, sirf registered business ke liye) ---------- */
+
+const DOC_MAX = 3;
+const DOC_MAX_MB = 4;
+const DOC_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
+
+export function BusinessDocsField({ files, onChange }: { files: File[]; onChange: (f: File[]) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [err, setErr] = useState("");
+
+  const add = (list: FileList | null) => {
+    if (!list?.length) return;
+    const next = [...files];
+    let msg = "";
+    for (const f of Array.from(list)) {
+      if (next.length >= DOC_MAX) {
+        msg = `You can add up to ${DOC_MAX} files.`;
+        break;
+      }
+      if (!DOC_TYPES.includes(f.type)) {
+        msg = "Only JPG, PNG, WebP or PDF files are allowed.";
+        continue;
+      }
+      if (f.size > DOC_MAX_MB * 1024 * 1024) {
+        msg = `Each file must be under ${DOC_MAX_MB} MB.`;
+        continue;
+      }
+      if (!next.some((x) => x.name === f.name && x.size === f.size)) next.push(f);
+    }
+    setErr(msg);
+    onChange(next);
+    if (ref.current) ref.current.value = "";
+  };
+
+  const size = (b: number) => (b > 1024 * 1024 ? `${(b / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1024))} KB`);
+
+  return (
+    <div>
+      <input ref={ref} type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" multiple className="sr-only" onChange={(e) => add(e.target.files)} tabIndex={-1} />
+      {files.length < DOC_MAX && (
+        <button
+          type="button"
+          onClick={() => ref.current?.click()}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            add(e.dataTransfer.files);
+          }}
+          className="flex w-full items-center gap-3 rounded-xl border-2 border-dashed border-neutral-300 bg-white px-4 py-3.5 text-left transition-colors hover:border-brand-400 hover:bg-brand-50/40"
+        >
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-ink text-brand-400">
+            <FontAwesomeIcon icon={faFileArrowUp} className="h-4 w-4" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[14px] font-semibold text-ink">{files.length ? "Add another document" : "Upload registration documents"}</span>
+            <span className="block text-[12.5px] text-neutral-500">JPG, PNG or PDF, up to {DOC_MAX_MB} MB each, max {DOC_MAX} files</span>
+          </span>
+        </button>
+      )}
+      {files.length > 0 && (
+        <ul className="mt-2 space-y-1.5">
+          {files.map((f, i) => (
+            <li key={f.name + f.size} className="flex items-center gap-3 rounded-xl bg-white px-3 py-2.5 ring-1 ring-black/[0.06]">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+                <FontAwesomeIcon icon={f.type === "application/pdf" ? faFilePdf : faFileImage} className="h-3.5 w-3.5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[13.5px] font-semibold text-ink">{f.name}</span>
+                <span className="block text-[12px] text-neutral-500">{size(f.size)}</span>
+              </span>
+              <button
+                type="button"
+                aria-label={`Remove ${f.name}`}
+                onClick={() => onChange(files.filter((_, j) => j !== i))}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-neutral-500 hover:bg-red-50 hover:text-red-600"
+              >
+                <FontAwesomeIcon icon={faTrashCan} className="h-3.5 w-3.5" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {err && <p className="mt-1.5 text-[12.5px] font-medium text-red-600">{err}</p>}
     </div>
   );
 }

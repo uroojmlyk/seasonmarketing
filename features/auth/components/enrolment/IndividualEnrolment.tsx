@@ -63,7 +63,7 @@ import {
   type DealKey,
 } from "@/lib/constants/enrolment-options";
 import { Dropdown, F, Group, In, MultiSelect, OTHER, OptionCard, Pill } from "./EnrolUI";
-import { CnicPhotos, PassportPhotoField } from "./EnrolMedia";
+import { BusinessDocsField, CnicPhotos, PassportPhotoField } from "./EnrolMedia";
 import EnrolPreview, { PreviewStrip } from "./EnrolPreview";
 import { SocialBadge } from "./SocialIcons";
 import { ENROL_STEPS } from "./CategoryPicker";
@@ -122,6 +122,8 @@ export default function IndividualEnrolment({
   const topRef = useRef<HTMLDivElement>(null);
   const [d, setD] = useState<EnrolDraft>(initial ?? EMPTY_DRAFT);
   const [step, setStep] = useState(initialStep);
+  /** Business registration documents (optional). Files draft me save nahi hoteen, account banne ke baad upload hoti hain. */
+  const [bizDocs, setBizDocs] = useState<File[]>([]);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState<Errors>({});
@@ -218,7 +220,6 @@ export default function IndividualEnrolment({
     }
     if (s === 1) {
       if (d.bEmail.trim() && !EMAIL_RE.test(d.bEmail.trim())) e.bEmail = "Enter a valid email or leave it empty.";
-      if (d.bPhone.trim() && !MOBILE_RE.test(normMobile(d.bPhone))) e.bPhone = "Enter a valid number or leave it empty.";
       if (!bizOptional) {
         if (!d.bRole) e.bRole = "Choose your role.";
         if (!Object.keys(d.deals).length) e.deals = "Choose at least one: Buying, Selling, Rent or Construction.";
@@ -286,10 +287,11 @@ export default function IndividualEnrolment({
 
   /* ---------- submit ---------- */
   async function uploadAll(redirectTo: string) {
-    const queue: { kind: "profile_photo" | "cnic"; file: File; label: string }[] = [];
+    const queue: { kind: "profile_photo" | "cnic" | "licence_doc"; file: File; label: string }[] = [];
     if (d.photo) queue.push({ kind: "profile_photo", file: dataUrlToFile(d.photo, "passport-photo.jpg"), label: "Profile picture" });
     if (d.cnicFront) queue.push({ kind: "cnic", file: dataUrlToFile(d.cnicFront, "cnic-front.jpg"), label: "CNIC front" });
     if (d.cnicBack) queue.push({ kind: "cnic", file: dataUrlToFile(d.cnicBack, "cnic-back.jpg"), label: "CNIC back" });
+    bizDocs.forEach((f, i) => queue.push({ kind: "licence_doc", file: f, label: `Registration document ${i + 1}` }));
     const failed: string[] = [];
     setUpload({ done: 0, total: queue.length, failed, redirectTo });
     for (let i = 0; i < queue.length; i++) {
@@ -361,7 +363,6 @@ export default function IndividualEnrolment({
           email: t(d.bEmail.toLowerCase()),
           role: t(d.bRole),
           address: t(d.bAddress),
-          phone: d.bPhone.trim() ? normMobile(d.bPhone) : undefined,
           officeAddress: t(d.bOffice),
           societies: d.bSocieties.length ? d.bSocieties : undefined,
         },
@@ -770,25 +771,21 @@ export default function IndividualEnrolment({
                   <F id="bAddress" label="Business address">
                     <In id="bAddress" placeholder="Building, street, area, city" value={d.bAddress} onValue={txt("bAddress")} ok maxLength={250} />
                   </F>
-                  <F id="bPhone" label="Business contact number" error={errors.bPhone}>
-                    <In
-                      id="bPhone"
-                      type="tel"
-                      inputMode="tel"
-                      placeholder={d.businessPhone || "0300 1234567"}
-                      value={d.bPhone}
-                      onValue={(v) => set("bPhone", fmtMobile(v))}
-                      error={errors.bPhone}
-                      ok={MOBILE_RE.test(normMobile(d.bPhone))}
-                      icon={faPhone}
-                    />
-                  </F>
                   <F id="bOffice" label="Business area / office location">
                     <In id="bOffice" placeholder="e.g. Office 12, Block B, Gulberg Greens" value={d.bOffice} onValue={txt("bOffice")} ok maxLength={250} />
                   </F>
                   <F id="bSocieties" label="Societies you work in">
                     <MultiSelect id="bSocieties" values={d.bSocieties} onChange={(v) => set("bSocieties", v)} options={[]} groups={allSocieties} placeholder="Select societies" allowOther />
                   </F>
+                  <div id="bDocsBox" className="sm:col-span-2">
+                    <p className="mb-1.5 px-1 text-[13px] font-bold text-ink">
+                      Business registration documents <span className="font-normal text-neutral-400">(optional)</span>
+                    </p>
+                    <p className="mb-2 px-1 text-[12.5px] leading-snug text-neutral-600">
+                      If your business is registered, kindly upload your registration certificate (SECP, NTN, chamber of commerce or society licence).
+                    </p>
+                    <BusinessDocsField files={bizDocs} onChange={setBizDocs} />
+                  </div>
                 </Group>
 
                 <Group icon={faHandshake} title="What do you deal in?" text="Select all that apply. Options open for what you pick.">

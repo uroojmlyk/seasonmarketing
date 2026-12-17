@@ -126,7 +126,7 @@ export const DOC_KINDS = {
   cnic: { label: "CNIC (front and back)", hint: "Two clear photos or one PDF", private: true, pdf: true, max: 2 },
   visiting_card: { label: "Visiting card / office photo", hint: "Helps us confirm your office", private: true, pdf: true, max: 1 },
   logo: { label: "Logo", hint: "Square image works best", private: false, pdf: false, max: 1 },
-  licence_doc: { label: "Registration / licence document", hint: "Society, SECP, PEC or bar council", private: true, pdf: true, max: 1 },
+  licence_doc: { label: "Business registration documents", hint: "SECP, NTN, chamber of commerce or society licence", private: true, pdf: true, max: 3 },
 } as const;
 export type DocKind = keyof typeof DOC_KINDS;
 export const DOC_KIND_IDS = Object.keys(DOC_KINDS) as DocKind[];

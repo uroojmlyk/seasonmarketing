@@ -416,7 +416,7 @@ export default function EnrolmentProfile({
                 email: t(d.bEmail).toLowerCase(),
                 role: d.bRole,
                 address: t(d.bAddress),
-                phone: d.bPhone.trim() ? norm(d.bPhone) : "",
+                phone: b.phone ?? "",
                 officeAddress: t(d.bOffice),
                 societies: d.bSocieties,
               },
@@ -435,7 +435,6 @@ export default function EnrolmentProfile({
           return run(body, () => {
             const v: Record<string, string> = {
               bEmail: d.bEmail.trim() && !EMAIL_RE.test(d.bEmail.trim()) ? "Enter a valid email." : "",
-              bPhone: d.bPhone.trim() && !MOBILE_RE.test(norm(d.bPhone)) ? "Enter a valid number." : "",
               bRole: !bizOptional && !d.bRole ? "Choose your role." : "",
               deals: !bizOptional && !Object.keys(d.deals).length ? "Choose at least one." : "",
             };
@@ -452,7 +451,6 @@ export default function EnrolmentProfile({
               <V label="Established">{b.establishedOn ? new Date(b.establishedOn).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : ""}</V>
               <V label="Your role">{b.role}</V>
               <V label="Business email">{b.email}</V>
-              <V label="Business contact">{b.phone ? formatPkMobile(b.phone) : ""}</V>
               <V label="Office location">{b.officeAddress || b.address}</V>
               <V label="Societies" wide>
                 {b.societies?.length ? <Chips list={b.societies} /> : ""}
@@ -504,9 +502,6 @@ export default function EnrolmentProfile({
               </F>
               <F id="ep-baddr" label="Business address">
                 <In id="ep-baddr" value={d.bAddress} onValue={(v) => set("bAddress", v)} maxLength={250} />
-              </F>
-              <F id="ep-bphone2" label="Business contact number" error={errs.bPhone}>
-                <In id="ep-bphone2" type="tel" value={d.bPhone} onValue={(v) => set("bPhone", fmtMobile(v))} error={errs.bPhone} icon={faPhone} />
               </F>
               <F id="ep-boffice" label="Business area / office location">
                 <In id="ep-boffice" value={d.bOffice} onValue={(v) => set("bOffice", v)} maxLength={250} />
