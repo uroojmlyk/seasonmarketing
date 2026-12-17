@@ -224,8 +224,10 @@ export default function Navbar() {
       : "grid-cols-1";
 
   const isHome = pathname === "/";
-  // light = home hero ke upar (white text). Warna white glass + dark text.
-  const light = isHome && !scrolled && !menuOpen && !isMobileOpen;
+  // Navbar hamesha transparent black + white text.
+  // onHero = home hero ke upar (halka black); scroll / baqi pages par thora gehra black taake text saaf parha jaye.
+  const onHero = isHome && !scrolled && !menuOpen && !isMobileOpen;
+  const light = true;
 
   return (
     <>
@@ -235,9 +237,9 @@ export default function Navbar() {
           onMouseEnter={() => closeTimer.current && clearTimeout(closeTimer.current)}
           onMouseLeave={() => canHover() && scheduleClose()}
           className={`pointer-events-auto relative mx-auto max-w-7xl rounded-2xl px-3 transition-[background-color,box-shadow] duration-300 sm:px-5 ${
-            light
-              ? "bg-black/25 ring-1 ring-white/15 backdrop-blur-md"
-              : "bg-white/85 shadow-[0_14px_40px_-18px_rgba(0,0,0,0.35)] ring-1 ring-black/[0.06] backdrop-blur-xl backdrop-saturate-150"
+            onHero
+              ? "bg-black/45 ring-1 ring-white/10 backdrop-blur-md"
+              : "bg-[#0a0a0a]/85 shadow-[0_14px_40px_-18px_rgba(0,0,0,0.55)] ring-1 ring-white/10 backdrop-blur-xl"
           }`}
         >
           <div className="flex h-14 items-center justify-between gap-3 sm:h-16">
@@ -319,12 +321,12 @@ export default function Navbar() {
               menuOpen ? "visible translate-y-0 opacity-100" : "pointer-events-none invisible -translate-y-1 opacity-0"
             }`}
           >
-            <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-[0_30px_60px_-30px_rgba(0,0,0,0.35)]">
+            <div className="overflow-hidden rounded-2xl bg-ink shadow-[0_30px_60px_-24px_rgba(0,0,0,0.7)] ring-1 ring-white/10 backdrop-blur-xl">
               <div className="max-h-[70vh] overflow-y-auto p-8">
                 <div className={`grid gap-x-8 gap-y-8 ${gridClass}`}>
                   {menu.columns.map((col) => (
                     <div key={col.title}>
-                      <h4 className="mb-3 text-xs font-bold uppercase tracking-[0.12em] text-brand-600">{col.title}</h4>
+                      <h4 className="mb-3 text-xs font-bold uppercase tracking-[0.12em] text-brand-400">{col.title}</h4>
                       <ul className="space-y-0.5">
                         {col.links.map((link, idx) => (
                           <li key={link.label}>
@@ -332,8 +334,8 @@ export default function Navbar() {
                               href={link.href}
                               tabIndex={menuOpen ? 0 : -1}
                               onClick={() => setActiveMenu(null)}
-                              className={`group -mx-2 flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[14px] transition-colors hover:bg-neutral-50 ${
-                                idx === 0 ? "font-semibold text-ink" : "font-medium text-neutral-700 hover:text-ink"
+                              className={`group -mx-2 flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[14px] transition-colors hover:bg-white/10 ${
+                                idx === 0 ? "font-semibold text-white" : "font-medium text-white/75 hover:text-white"
                               }`}
                             >
                               <span className="truncate">{link.label}</span>
@@ -346,13 +348,13 @@ export default function Navbar() {
                   ))}
                 </div>
               </div>
-              <div className="flex items-center justify-between gap-4 border-t border-neutral-100 bg-[#f6f4f0] px-8 py-4">
-                <p className="text-sm text-neutral-600">{menu.cta.text}</p>
+              <div className="flex items-center justify-between gap-4 border-t border-white/10 bg-white/[0.04] px-8 py-4">
+                <p className="text-sm text-white/70">{menu.cta.text}</p>
                 <Link
                   href={menu.cta.href}
                   tabIndex={menuOpen ? 0 : -1}
                   onClick={() => setActiveMenu(null)}
-                  className="group inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-neutral-800"
+                  className="group inline-flex h-10 items-center gap-2 rounded-full bg-brand-500 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-600"
                 >
                   {menu.cta.label}
                   <FontAwesomeIcon icon={faArrowRight} className="!h-3 transition-transform group-hover:translate-x-0.5" />
