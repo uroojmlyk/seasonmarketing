@@ -306,7 +306,7 @@ export async function PATCH(
       if (d.phone) set.phone = d.phone;
       if (d.cnic !== undefined) set.cnic = d.cnic;
       else if (data && typeof data === "object" && "cnic" in data) set.cnic = "";
-      Object.assign(set, profileSet(role, d, data, { extras: true }));
+      Object.assign(set, profileSet(role, d, data, { extras: true, enrolment: true }));
       if (d.source) set["profile.source"] = d.source;
       if (data && typeof data === "object" && "referralCode" in data) set["profile.referralCode"] = d.referralCode ?? "";
 

@@ -1,3 +1,6 @@
+// FILE PATH: features/properties/components/MapSearch.tsx   (REPLACE)
+// Map search. Naya: zoom ke hisab se step guide (1 city, 2 area, 3 price), map legend / help,
+// English text, filters ke labels.
 "use client";
 
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
@@ -9,7 +12,7 @@ import type { Property } from "@/lib/constants/data";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faLocationDot, faXmark, faBed, faBath, faRulerCombined,
-  faMagnifyingGlass, faList, faMap, faRotateLeft, faChevronDown,
+  faMagnifyingGlass, faList, faMap, faRotateLeft, faChevronDown, faCircleInfo,
 } from "@fortawesome/free-solid-svg-icons";
 
 // Pakistan Center
@@ -156,6 +159,8 @@ export default function MapSearch() {
   const searchParams = useSearchParams();
 
   const [isReady, setIsReady] = useState(false);
+  const [zoomLevel, setZoomLevel] = useState(5);
+  const [showHelp, setShowHelp] = useState(true);
   const [intent, setIntent] = useState<"buy" | "rent">(
     searchParams.get("intent") === "rent" ? "rent" : "buy"
   );
@@ -428,6 +433,7 @@ export default function MapSearch() {
 
       const sync = () => {
         setBounds(map.getBounds());
+        setZoomLevel(map.getZoom());
         drawMarkers();
       };
       map.on("moveend", sync);
@@ -550,8 +556,9 @@ export default function MapSearch() {
     flyToCity("");
   };
 
+  // Floating navbar (fixed) ke neeche se shuru, warna filters us ke peeche chhup jate the
   return (
-    <div className="flex h-[calc(100dvh-6rem)] flex-col overflow-hidden bg-white">
+    <div className="flex h-[100dvh] flex-col overflow-hidden bg-white pt-[76px] sm:pt-[88px]">
       <style>{`
         .re-pin-wrap { background: transparent !important; border: none !important; }
         .re-pin {
@@ -610,12 +617,14 @@ export default function MapSearch() {
       {/* Filter Bar */}
       <div className="z-30 border-b border-neutral-200 bg-white px-3 py-3 shadow-sm sm:px-4">
         <div className="re-scroll flex items-center gap-2 overflow-x-auto">
+          <span className="hidden shrink-0 pr-1 text-xs font-semibold uppercase tracking-[0.12em] text-neutral-500 xl:inline">Filters</span>
           <div className="relative min-w-[220px] flex-1 lg:max-w-sm">
             <FontAwesomeIcon icon={faMagnifyingGlass} className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search area, city or type"
+              aria-label="Search area, city or type"
               className="h-10 w-full rounded-lg border border-neutral-200 bg-neutral-50 pl-9 pr-9 text-sm outline-none transition focus:border-brand-500 focus:bg-white"
             />
             {query && (
@@ -638,7 +647,7 @@ export default function MapSearch() {
           </div>
 
           <div className="relative shrink-0">
-            <select value={city} onChange={(e) => handleCity(e.target.value)} className={selectCls}>
+            <select aria-label="City" value={city} onChange={(e) => handleCity(e.target.value)} className={selectCls}>
               <option value="">All Cities</option>
               {cities.map((c) => (
                 <option key={c.slug} value={c.slug}>{c.name}</option>
@@ -648,7 +657,7 @@ export default function MapSearch() {
           </div>
 
           <div className="relative shrink-0">
-            <select value={area} onChange={(e) => handleArea(e.target.value)} className={selectCls}>
+            <select aria-label="Area" value={area} onChange={(e) => handleArea(e.target.value)} className={selectCls}>
               <option value="">All Areas</option>
               {areas.filter((a) => !city || a.city === city).map((a) => (
                 <option key={a.location} value={a.location}>{city ? areaName(a.location) : a.location}</option>
@@ -658,7 +667,7 @@ export default function MapSearch() {
           </div>
 
           <div className="relative shrink-0">
-            <select value={type} onChange={(e) => { setType(e.target.value); setActiveProperty(null); }} className={selectCls}>
+            <select aria-label="Property type" value={type} onChange={(e) => { setType(e.target.value); setActiveProperty(null); }} className={selectCls}>
               {TYPE_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>
               ))}
@@ -667,7 +676,7 @@ export default function MapSearch() {
           </div>
 
           <div className="relative shrink-0">
-            <select value={maxPrice} onChange={(e) => { setMaxPrice(Number(e.target.value)); setActiveProperty(null); }} className={selectCls}>
+            <select aria-label="Maximum price" value={maxPrice} onChange={(e) => { setMaxPrice(Number(e.target.value)); setActiveProperty(null); }} className={selectCls}>
               {PRICE_OPTIONS[intent].map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>
               ))}
@@ -743,7 +752,7 @@ export default function MapSearch() {
               {visibleProperties.length === 0 && (
                 <div className="flex flex-col items-center rounded-xl border border-dashed border-neutral-300 bg-white p-8 text-center">
                   <p className="text-sm font-bold text-ink">No properties here</p>
-                  <p className="mt-1 text-xs text-neutral-500">Map ko zoom out karo ya filters change karo.</p>
+                  <p className="mt-1 text-xs text-neutral-500">Zoom out on the map or change the filters.</p>
                   {hasFilters && (
                     <button onClick={resetAll} className="mt-4 rounded-lg bg-ink px-4 py-2 text-xs font-bold text-white transition hover:bg-brand-500">
                       Reset filters
@@ -767,6 +776,68 @@ export default function MapSearch() {
           {isReady && (
             <div className="pointer-events-none absolute left-3 top-3 z-[500] rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-ink shadow-md backdrop-blur">
               {filtered.length} {intent === "buy" ? "for sale" : "for rent"}
+            </div>
+          )}
+
+          {/* Step guide: zoom level ke hisab se agla kadam batata hai */}
+          {isReady && !activeProperty && (
+            <div className="pointer-events-none absolute inset-x-0 top-14 z-[500] flex justify-center px-3 sm:top-3">
+              <div className="pointer-events-auto flex items-center gap-3 rounded-full bg-ink py-1.5 pl-1.5 pr-4 text-sm font-semibold text-white shadow-xl shadow-black/25">
+                <span className="flex items-center gap-1">
+                  {[0, 1, 2].map((i) => {
+                    const step = zoomLevel < 10 ? 0 : zoomLevel < 14 ? 1 : 2;
+                    return (
+                      <span
+                        key={i}
+                        className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${i === step ? "bg-brand-500 text-white" : i < step ? "bg-white text-ink" : "bg-white/15 text-white/60"}`}
+                      >
+                        {i + 1}
+                      </span>
+                    );
+                  })}
+                </span>
+                <span className="whitespace-nowrap">
+                  {zoomLevel < 10 ? "Click a city to zoom in" : zoomLevel < 14 ? "Click an area to see its homes" : "Click a price to open the home"}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {/* Legend + first-time help */}
+          {isReady && (
+            <div className="absolute bottom-5 left-3 z-[500] hidden lg:block">
+              {showHelp ? (
+                <div className="w-64 rounded-2xl bg-white p-4 text-ink shadow-xl ring-1 ring-black/5">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-sm font-bold">How to read the map</p>
+                    <button onClick={() => setShowHelp(false)} aria-label="Hide help" className="-mr-1 -mt-1 flex h-7 w-7 items-center justify-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-ink">
+                      <FontAwesomeIcon icon={faXmark} className="h-3 w-3" />
+                    </button>
+                  </div>
+                  <ul className="mt-3 space-y-2.5 text-[13px] text-neutral-700">
+                    <li className="flex items-center gap-3">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-white bg-brand-500 text-[11px] font-bold text-white shadow ring-2 ring-brand-500/25">12</span>
+                      City: number of homes
+                    </li>
+                    <li className="flex items-center gap-3">
+                      <span className="flex h-7 shrink-0 items-center gap-1 rounded-full bg-ink py-0.5 pl-0.5 pr-2 text-[11px] font-bold text-white">
+                        <span className="rounded-full bg-brand-500 px-1.5">4</span>Area
+                      </span>
+                      Area or society
+                    </li>
+                    <li className="flex items-center gap-3">
+                      <span className="shrink-0 rounded-full border-[1.5px] border-ink bg-white px-2 py-0.5 text-[11px] font-extrabold">2.1 Cr</span>
+                      One home and its price
+                    </li>
+                  </ul>
+                  <p className="mt-3 border-t border-neutral-100 pt-3 text-xs text-neutral-500">The list on the left shows only the homes you can see on the map.</p>
+                </div>
+              ) : (
+                <button onClick={() => setShowHelp(true)} className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-ink shadow-xl ring-1 ring-black/5 hover:bg-neutral-50">
+                  <FontAwesomeIcon icon={faCircleInfo} className="h-3.5 w-3.5 text-brand-500" />
+                  Map help
+                </button>
+              )}
             </div>
           )}
 

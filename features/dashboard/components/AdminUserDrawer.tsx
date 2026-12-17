@@ -1,4 +1,4 @@
-// FILE PATH: features/dashboard/components/AdminUserDrawer.tsx   (NEW)
+// FILE PATH: features/dashboard/components/AdminUserDrawer.tsx   (REPLACE)
 // Admin > Users > kisi user par "Review" dabane se khulta hai (right side panel).
 // - Sign up ki saari info (enrolment form ke sab fields) aur documents
 // - Approve (active + verified), Reject (wajah ke sath), Edit (har field)
@@ -105,7 +105,77 @@ interface AdminUser {
     team?: TeamMember[];
     teamShareLeads?: boolean;
     trialEndsAt?: string;
+    /** Naye individual sign up form ki detail */
+    enrolment?: IEnrolment;
   };
+}
+
+type IEnrolment = {
+  fatherName?: string;
+  district?: string;
+  address?: string;
+  businessPhone?: string;
+  qualification?: { level: string; subject?: string };
+  business?: { name?: string; establishedOn?: string; email?: string; role?: string; address?: string; phone?: string; officeAddress?: string; societies?: string[] };
+  deals?: Partial<Record<"buying" | "selling" | "rent" | "construction", string[]>>;
+  social?: { platform: string; url: string }[];
+  interest?: { cities?: string[]; propertyTypes?: string[]; societies?: string[]; budget?: string };
+};
+
+const DEAL_LABELS: Record<string, string> = { buying: "Buying", selling: "Selling", rent: "Rent", construction: "Construction" };
+
+/** Naye sign up form ki poori detail (read only) */
+function EnrolmentBlocks({ e }: { e: IEnrolment }) {
+  const b = e.business ?? {};
+  const deals = Object.entries(e.deals ?? {});
+  const list = (x?: string[]) => (x && x.length ? x.join(", ") : "");
+  return (
+    <>
+      <Block title="Personal (sign up form)">
+        <dl>
+          <Row label="Father's name">{e.fatherName}</Row>
+          <Row label="District">{e.district}</Row>
+          <Row label="Address">{e.address}</Row>
+          <Row label="Business number">{e.businessPhone ? formatPkMobile(e.businessPhone) : ""}</Row>
+          <Row label="Qualification">{e.qualification ? [e.qualification.level, e.qualification.subject].filter(Boolean).join(", ") : ""}</Row>
+        </dl>
+      </Block>
+      <Block title="Business experience">
+        <dl>
+          <Row label="Business name">{b.name}</Row>
+          <Row label="Established">{fmtDate(b.establishedOn)}</Row>
+          <Row label="Business email">{b.email}</Row>
+          <Row label="Role">{b.role}</Row>
+          <Row label="Business address">{b.address}</Row>
+          <Row label="Business contact">{b.phone ? formatPkMobile(b.phone) : ""}</Row>
+          <Row label="Office location">{b.officeAddress}</Row>
+          <Row label="Societies">{list(b.societies)}</Row>
+          {deals.length === 0 ? (
+            <Row label="Deals in">{""}</Row>
+          ) : (
+            deals.map(([k, v]) => (
+              <Row key={k} label={DEAL_LABELS[k] ?? k}>
+                {v && v.length ? v.join(", ") : "Yes (no types chosen)"}
+              </Row>
+            ))
+          )}
+          {(e.social ?? []).map((s) => (
+            <Row key={s.platform} label={s.platform.charAt(0).toUpperCase() + s.platform.slice(1)} link>
+              {s.url}
+            </Row>
+          ))}
+        </dl>
+      </Block>
+      <Block title="Interests">
+        <dl>
+          <Row label="Cities">{list(e.interest?.cities)}</Row>
+          <Row label="Societies">{list(e.interest?.societies)}</Row>
+          <Row label="Property types">{list(e.interest?.propertyTypes)}</Row>
+          <Row label="Budget">{e.interest?.budget}</Row>
+        </dl>
+      </Block>
+    </>
+  );
 }
 
 interface AdminDoc {
@@ -621,7 +691,9 @@ export default function AdminUserDrawer({ userId, onClose, onChanged }: { userId
                 </dl>
               </Block>
 
-              {cfg && (
+              {p.enrolment && <EnrolmentBlocks e={p.enrolment} />}
+
+              {cfg && !p.enrolment && (
                 <Block title={cfg.businessName ? "Business" : "Profile"}>
                   <dl>
                     {cfg.businessName && <Row label={cfg.businessName.label}>{p.businessName}</Row>}
@@ -638,7 +710,7 @@ export default function AdminUserDrawer({ userId, onClose, onChanged }: { userId
                 </Block>
               )}
 
-              {role && isBusinessRole(role) && (
+              {role && isBusinessRole(role) && !p.enrolment && (
                 <Block title="Office and social">
                   <dl>
                     <Row label="Specialities">{p.specialities}</Row>

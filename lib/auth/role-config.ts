@@ -1,4 +1,4 @@
-// FILE PATH: lib/auth/role-config.ts   (NEW)
+// FILE PATH: lib/auth/role-config.ts   (REPLACE)
 //
 // Saare roles ka EK source of truth. Edge-safe: koi Node / DB import nahi,
 // is liye proxy.ts, API routes, mongoose model aur client components sab yahin se lete hain.
@@ -148,7 +148,7 @@ export const ROLE_META: Record<RoleId, RoleMeta> = {
   },
   owner: {
     id: "owner",
-    label: "Property Owner",
+    label: "Property / Direct Owner",
     urdu: "پراپرٹی کا مالک",
     examples: "Sell or rent your own plot, file, house, shop or land directly",
     home: "/dashboard/owner",

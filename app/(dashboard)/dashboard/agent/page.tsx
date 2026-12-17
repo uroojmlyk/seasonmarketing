@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import MemberSummary from "@/features/dashboard/components/MemberSummary";
 import { faBan, faCircleCheck, faClock, faHouse, faPlus } from "@fortawesome/free-solid-svg-icons";
 import { formatPkr } from "@/lib/formatters/currency";
 import {
@@ -69,6 +70,8 @@ export default function AgentDashboardPage() {
           </>
         }
       />
+
+      <MemberSummary />
 
       <StatGrid>
         <StatCard label="Total listings" value={counts.total} icon={faHouse} />

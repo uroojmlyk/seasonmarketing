@@ -75,6 +75,31 @@ export interface IUserProfile {
   conductAcceptedAt?: Date;
   /** Free 6 months plan: approval ki tareekh + 6 mahine */
   trialEndsAt?: Date;
+  /** Individual enrolment form (3 steps) ki poori detail: father name, district, address,
+   *  qualification, business experience, deals, social links, interests. */
+  enrolment?: IEnrolment;
+}
+
+export interface IEnrolment {
+  version: number;
+  fatherName?: string;
+  district?: string;
+  address?: string;
+  businessPhone?: string;
+  qualification?: { level: string; subject?: string };
+  business?: {
+    name?: string;
+    establishedOn?: string;
+    email?: string;
+    role?: string;
+    address?: string;
+    phone?: string;
+    officeAddress?: string;
+    societies?: string[];
+  };
+  deals?: Partial<Record<"buying" | "selling" | "rent" | "construction", string[]>>;
+  social?: { platform: string; url: string }[];
+  interest?: { cities?: string[]; propertyTypes?: string[]; societies?: string[]; budget?: string };
 }
 
 export interface IUser extends Document {
@@ -169,6 +194,8 @@ const UserProfileSchema = new Schema<IUserProfile>(
     truthAcceptedAt: { type: Date },
     conductAcceptedAt: { type: Date },
     trialEndsAt: { type: Date },
+    // Zod se pehle hi check ho chuka hota hai (lib/validations/auth.schema.ts enrolmentSchema)
+    enrolment: { type: Schema.Types.Mixed, default: undefined },
   },
   { _id: false }
 );

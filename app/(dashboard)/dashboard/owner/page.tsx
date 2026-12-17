@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert } from "@/features/auth/components/AuthUI";
 import Link from "next/link";
+import MemberSummary from "@/features/dashboard/components/MemberSummary";
 import { faBan, faCircleCheck, faClock, faHouse, faPlus } from "@fortawesome/free-solid-svg-icons";
 import { formatPkr } from "@/lib/formatters/currency";
 import {
@@ -81,6 +82,8 @@ export default function OwnerDashboardPage() {
           </>
         }
       />
+
+      <MemberSummary />
 
       {submitted && (
         <Alert tone="success">

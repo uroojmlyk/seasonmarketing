@@ -29,6 +29,8 @@ import { nestProfile, profileSet } from "@/lib/auth/profile-fields";
  * - bcrypt hash, refresh token DB me sha256 hash
  * - HTTP-only cookies
  * - Rate limit: IP par 5 sign ups / ghanta
+ * - Naya individual form "enrolment" object bhejta hai: wo profile.enrolment me save hota hai,
+ *   aur CNIC sab individuals ke liye lazmi hai.
  */
 
 function fieldError(message: string, field: string, status = 400, code = "VALIDATION_ERROR") {
@@ -77,7 +79,8 @@ export async function POST(req: NextRequest) {
     if (d.whatsapp !== d.phone && (await User.exists({ $or: [{ phone: d.whatsapp }, { "profile.whatsapp": d.whatsapp }] }))) {
       return fieldError("This WhatsApp number is already linked to another account.", "whatsapp", 409, "PHONE_EXISTS");
     }
-    if (d.cnic && cfg.cnicRequired && (await User.exists({ cnic: d.cnic }))) {
+    const keepCnic = cfg.cnicRequired || !!d.enrolment;
+    if (d.cnic && keepCnic && (await User.exists({ cnic: d.cnic }))) {
       return fieldError("This CNIC is already registered with another account.", "cnic", 409, "CNIC_EXISTS");
     }
 
@@ -91,10 +94,11 @@ export async function POST(req: NextRequest) {
       role: d.role,
       status: meta.needsReview ? "pending_verification" : "active",
       emailVerified: false,
-      cnic: cfg.cnicRequired ? d.cnic : undefined,
+      cnic: keepCnic ? d.cnic : undefined,
       profile: {
         ...nestProfile(profileSet(d.role, d, {}, { extras: true })),
         details: cleanDetails(d.details),
+        enrolment: d.enrolment,
         source: d.source,
         referralCode: d.referralCode || undefined,
         whatsappUpdates: d.whatsappUpdates ?? false,

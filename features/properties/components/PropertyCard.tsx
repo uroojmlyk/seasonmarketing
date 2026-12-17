@@ -1,3 +1,12 @@
+// FILE PATH: features/properties/components/PropertyCard.tsx   (REPLACE)
+// Property card (home, search results, buy / rent pages).
+// - Price sab se upar aur sab se bara (log pehle price dekhte hain)
+// - Badges saaf: Sale/Rent, Verified, Featured. Pehle "map" button aur "Sale" pill
+//   ek hi jagah (top right) par the aur ek doosre ke upar aa jate the.
+// - Compact: chhoti image (16:11), beds / baths / size ek patli line me, kam padding.
+//   Desktop grid me 4 card ek row me aate hain.
+// - "Map" button: /map-search par isi property par focus
+// Purani (constants) shape aur DB shape dono chalti hain, jaise pehle.
 "use client";
 
 import Link from "next/link";
@@ -5,25 +14,24 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faBed,
   faBath,
-  faRulerCombined,
+  faBed,
+  faCircleCheck,
   faLocationDot,
-  faCheckCircle,
-  faStar,
   faMapLocationDot,
+  faRulerCombined,
+  faStar,
 } from "@fortawesome/free-solid-svg-icons";
 import { getTypeLabel } from "@/lib/constants/dropdowns";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyProperty = any;
 
-function formatPrice(price: number, purpose?: string): string {
-  if (!price) return "—";
-  const unit = purpose === "For Rent" ? "/month" : "";
-  if (price >= 10000000) return `${(price / 10000000).toFixed(2)} Crore${unit}`;
-  if (price >= 100000) return `${(price / 100000).toFixed(2)} Lakh${unit}`;
-  return `${price.toLocaleString("en-PK")}${unit}`;
+function formatPrice(price: number): string {
+  if (!price) return "Price on request";
+  if (price >= 10000000) return `${Number((price / 10000000).toFixed(2))} Crore`;
+  if (price >= 100000) return `${Number((price / 100000).toFixed(2))} Lakh`;
+  return price.toLocaleString("en-PK");
 }
 
 export default function PropertyCard({ property: raw }: { property: AnyProperty }) {
@@ -39,140 +47,133 @@ export default function PropertyCard({ property: raw }: { property: AnyProperty 
           _isReal: raw._isReal ?? false,
         };
 
-  const image =
-    property?.images?.[0] ??
-    "https://placehold.co/600x400/e5e7eb/9ca3af?text=No+Image";
+  const image = property?.images?.[0] ?? "https://placehold.co/600x400/e5e7eb/9ca3af?text=No+Image";
+  const photoCount = Array.isArray(property?.images) ? property.images.length : 0;
 
-  const isVerified =
-    property?.verified || property?.verificationStatus === "verified";
+  const isVerified = property?.verified || property?.verificationStatus === "verified";
   const isFeatured = property?.featured;
-  const isReal = property?._isReal ?? true;
+  const isRent = property?.purpose === "For Rent";
+  const price = Number(property?.price) || 0;
 
   const beds = Number(property?.beds) || 0;
   const baths = Number(property?.baths) || 0;
-  const areaStr =
-    property?.areaValue && property?.areaUnit
-      ? `${property.areaValue} ${property.areaUnit}`
-      : property?.area ?? "";
+  const areaStr = property?.areaValue && property?.areaUnit ? `${property.areaValue} ${property.areaUnit}` : property?.area ?? "";
 
   const typeLabel = getTypeLabel(property?.category, property?.type);
+  const place =
+    [property?.society || property?.locality, property?.city ? String(property.city).replace(/^\w/, (c: string) => c.toUpperCase()) : ""]
+      .filter(Boolean)
+      .join(", ") ||
+    property?.location ||
+    "Location not specified";
 
-  // Map icon: /map-search par isi property par focus karke kholta hai
   const router = useRouter();
   const mapKey = String(property?._id ?? property?.id ?? property?.slug ?? "");
-  const mapHref =
-    "/map-search?" +
-    new URLSearchParams({
-      focus: mapKey,
-      intent: property?.purpose === "For Rent" ? "rent" : "buy",
-    }).toString();
+  const mapHref = "/map-search?" + new URLSearchParams({ focus: mapKey, intent: isRent ? "rent" : "buy" }).toString();
+  const href = `/properties/${property?._id ?? property?.id}`;
 
   return (
-    <Link
-      href={`/properties/${property?._id ?? property?.id}`}
-      className="group relative flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white transition hover:-translate-y-1 hover:border-brand-300 hover:shadow-lg"
-    >
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-black/[0.07] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_20px_40px_-24px_rgba(0,0,0,0.35)] hover:ring-black/15">
       {/* Image */}
-      <div className="relative aspect-[4/3] overflow-hidden bg-neutral-100">
+      <div className="relative aspect-[16/11] overflow-hidden bg-neutral-100">
         <Image
           src={image}
           alt={property?.title ?? "Property"}
           fill
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-          className="object-cover transition duration-500 group-hover:scale-105"
+          sizes="(max-width: 640px) 80vw, (max-width: 1024px) 50vw, 25vw"
+          className="object-cover transition duration-700 group-hover:scale-[1.04]"
           unoptimized={image.startsWith("data:") || image.includes("placehold.co")}
         />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
 
-        {/* Map icon (card ek Link hai, isliye nested <a> ki jagah button + router) */}
+        {/* Top left: badges */}
+        <div className="absolute left-2.5 top-2.5 flex flex-wrap gap-1.5">
+          {property?.purpose && (
+            <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide shadow-sm ${isRent ? "bg-white text-ink" : "bg-ink text-white"}`}>
+              {isRent ? "For rent" : "For sale"}
+            </span>
+          )}
+          {isFeatured && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-brand-500 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white shadow-sm">
+              <FontAwesomeIcon icon={faStar} className="h-2 w-2" /> Featured
+            </span>
+          )}
+        </div>
+
+        {/* Bottom: verified + photos */}
+        <div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2">
+          {isVerified ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 shadow-sm">
+              <FontAwesomeIcon icon={faCircleCheck} className="h-2.5 w-2.5" /> Verified
+            </span>
+          ) : (
+            <span />
+          )}
+          {photoCount > 1 && <span className="rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-semibold text-white backdrop-blur">{photoCount} photos</span>}
+        </div>
+
+        {/* Top right: map */}
         <button
           type="button"
-          aria-label="View on map"
-          title="View on map"
+          aria-label="Show on map"
+          title="Show on map"
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
             router.push(mapHref);
           }}
-          className="absolute right-2 top-2 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/95 text-brand-600 shadow ring-1 ring-black/5 transition hover:bg-brand-500 hover:text-white"
+          className="absolute right-2.5 top-2.5 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/95 text-ink shadow-sm transition hover:bg-brand-500 hover:text-white"
         >
-          <FontAwesomeIcon icon={faMapLocationDot} className="h-4 w-4" />
+          <FontAwesomeIcon icon={faMapLocationDot} className="h-3 w-3" />
         </button>
-
-        {/* Badges */}
-        <div className="absolute left-2 top-2 flex flex-col gap-1.5">
-          {isFeatured && (
-            <span className="flex items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-black uppercase text-amber-950 shadow">
-              <FontAwesomeIcon icon={faStar} className="h-2.5 w-2.5" /> Featured
-            </span>
-          )}
-          {isVerified && (
-            <span className="flex items-center gap-1 rounded-full bg-green-500 px-2 py-0.5 text-[10px] font-black uppercase text-white shadow">
-              <FontAwesomeIcon icon={faCheckCircle} className="h-2.5 w-2.5" /> Verified
-            </span>
-          )}
-       
-        </div>
-
-        {/* Purpose pill */}
-        {property?.purpose && (
-          <span className="absolute right-2 top-2 rounded-full bg-brand-500 px-2.5 py-1 text-[10px] font-black uppercase text-white shadow">
-            {property.purpose === "For Rent" ? "Rent" : "Sale"}
-          </span>
-        )}
-
-        {/* Price overlay */}
-        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-3 pt-8">
-          <p className="text-lg font-black text-white drop-shadow">
-            PKR {formatPrice(Number(property?.price), property?.purpose)}
-          </p>
-        </div>
       </div>
 
       {/* Body */}
-      <div className="flex flex-1 flex-col p-4">
-        <p className="text-[11px] font-black uppercase tracking-wider text-brand-600">
-          {typeLabel}
-        </p>
-        <h3 className="mt-1 line-clamp-2 text-sm font-bold text-ink group-hover:text-brand-600">
-          {property?.title ?? "Untitled Property"}
+      <div className="flex flex-1 flex-col p-3.5 sm:p-4">
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="font-display text-lg font-bold leading-none tracking-tight text-ink">
+            {price ? <span className="mr-1 text-xs font-semibold text-neutral-600">PKR</span> : null}
+            {formatPrice(price)}
+            {isRent && price ? <span className="ml-1 text-xs font-medium text-neutral-600">/ month</span> : null}
+          </p>
+          <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.08em] text-brand-600">{typeLabel}</span>
+        </div>
+
+        <h3 className="mt-2 line-clamp-1 text-sm font-semibold text-ink">
+          {/* Poora card clickable (stretched link) */}
+          <Link href={href} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">
+            {property?.title ?? "Untitled property"}
+          </Link>
         </h3>
-        <p className="mt-1.5 flex items-center gap-1 text-xs text-neutral-500">
-          <FontAwesomeIcon
-            icon={faLocationDot}
-            className="h-3 w-3 shrink-0 text-neutral-400"
-          />
-          <span className="truncate">
-            {[property?.locality, property?.city]
-              .filter(Boolean)
-              .join(", ") || property?.location || "Location not specified"}
-          </span>
+        <p className="mt-1 flex items-center gap-1.5 text-[13px] text-neutral-600">
+          <FontAwesomeIcon icon={faLocationDot} className="h-3 w-3 shrink-0 text-brand-500" />
+          <span className="truncate">{place}</span>
         </p>
 
-        {/* Specs */}
-        <div className="mt-auto flex flex-wrap items-center gap-3 border-t border-neutral-100 pt-3 text-xs text-neutral-600">
+        {/* Specs: ek line */}
+        <div className="mt-auto pt-3">
+        <div className="flex items-center gap-3 border-t border-neutral-100 pt-3 text-[13px] font-medium text-neutral-700 [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1.5">
           {beds > 0 && (
-            <span className="flex items-center gap-1">
+            <span title="Bedrooms">
               <FontAwesomeIcon icon={faBed} className="h-3 w-3 text-neutral-400" />
-              {beds} bed{beds !== 1 ? "s" : ""}
+              {beds} <span className="sr-only">beds</span>
             </span>
           )}
           {baths > 0 && (
-            <span className="flex items-center gap-1">
+            <span title="Bathrooms">
               <FontAwesomeIcon icon={faBath} className="h-3 w-3 text-neutral-400" />
-              {baths} bath{baths !== 1 ? "s" : ""}
+              {baths} <span className="sr-only">baths</span>
             </span>
           )}
           {areaStr && (
-            <span className="flex items-center gap-1">
-              <FontAwesomeIcon
-                icon={faRulerCombined}
-                className="h-3 w-3 text-neutral-400"
-              />
-              {areaStr}
+            <span title="Size" className="min-w-0">
+              <FontAwesomeIcon icon={faRulerCombined} className="h-3 w-3 text-neutral-400" />
+              <span className="truncate">{areaStr}</span>
             </span>
           )}
         </div>
+        </div>
       </div>
-    </Link>
+    </article>
   );
 }

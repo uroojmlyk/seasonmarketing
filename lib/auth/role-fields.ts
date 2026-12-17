@@ -81,7 +81,7 @@ const COMMISSION = ["50 / 50 split", "Negotiable per deal", "Do not share"] as c
 /* ---------- Enrolment form ki baqi lists (sab roles ke liye) ---------- */
 
 /** "Your role" (business ke andar aapka kaam) */
-export const JOB_ROLES = ["Owner / CEO", "Partner", "Agent / Sales staff", "Freelancer"] as const;
+export const JOB_ROLES = ["Owner / CEO", "Partner", "Manager", "Agent / Sales staff", "Consultant", "Freelancer", "Individual (self)"] as const;
 
 export const LANGUAGES = [
   { value: "urdu", label: "Urdu" },

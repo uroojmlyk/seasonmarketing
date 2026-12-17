@@ -1,0 +1,348 @@
+// FILE PATH: features/search/components/filters/FilterUI.tsx   (NEW)
+// Professional custom dropdowns (native <select> ki jagah), poori website ke filters ke liye.
+// - Desktop / tablet: field ke neeche saaf popover (portal me, is liye kisi section ke overflow se nahi katta).
+// - Mobile: neeche se khulne wali "bottom sheet" (bari, ungli se asaan), "Done" button ke saath.
+// - Esc se band, bahar click se band, focus wapas field par, ek waqt me ek hi dropdown khula.
+"use client";
+
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faChevronDown, faXmark } from "@fortawesome/free-solid-svg-icons";
+
+/* ---------------- ek waqt me ek dropdown ---------------- */
+export function useFilterMenus() {
+  const [openId, setOpenId] = useState<string | null>(null);
+  const bind = useCallback(
+    (id: string) => ({
+      open: openId === id,
+      onOpenChange: (v: boolean) => setOpenId(v ? id : null),
+    }),
+    [openId]
+  );
+  return { openId, setOpenId, bind };
+}
+
+const useIsMobile = () => {
+  const [mobile, setMobile] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 639px)");
+    const on = () => setMobile(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  return mobile;
+};
+
+/* ---------------- Popover / bottom sheet ---------------- */
+export interface FilterPopoverProps {
+  label: string;
+  /** Chuni hui value ka text (khali ho to placeholder) */
+  value?: string;
+  placeholder: string;
+  icon?: IconDefinition;
+  title?: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onClear?: () => void;
+  children: ReactNode;
+  /** Popover ki chaurai (desktop) */
+  width?: number;
+  /** Trigger ka look: "search" (bara location field), "field" (label + value) ya "pill" (chhota filter button) */
+  variant?: "search" | "field" | "pill";
+  className?: string;
+  badge?: number;
+  /** Mobile par chhota naam (pill variant) */
+  shortLabel?: string;
+  /** Wrapper div ki class (jaise mobile par chhupana) */
+  wrapperClassName?: string;
+}
+
+export function FilterPopover({
+  label,
+  value,
+  placeholder,
+  icon,
+  title,
+  open,
+  onOpenChange,
+  onClear,
+  children,
+  width = 380,
+  variant = "field",
+  className = "",
+  badge,
+  shortLabel,
+  wrapperClassName = "",
+}: FilterPopoverProps) {
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number; maxH: number } | null>(null);
+  const mobile = useIsMobile();
+
+  useEffect(() => setMounted(true), []);
+
+  const place = useCallback(() => {
+    const t = triggerRef.current;
+    if (!t) return;
+    const r = t.getBoundingClientRect();
+    const w = Math.min(width, window.innerWidth - 24);
+    const left = Math.max(12, Math.min(r.left, window.innerWidth - w - 12));
+    const below = window.innerHeight - r.bottom - 16;
+    const above = r.top - 16;
+    // Neeche jagah kam ho to dropdown upar khule
+    if (below < 420 && above > below) setPos({ bottom: window.innerHeight - r.top + 8, left, maxH: above - 8 });
+    else setPos({ top: r.bottom + 8, left, maxH: Math.max(260, below - 8) });
+  }, [width]);
+
+  useLayoutEffect(() => {
+    if (!open || mobile) return;
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open, mobile, place]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onOpenChange(false);
+        triggerRef.current?.focus();
+      }
+    };
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (panelRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
+      onOpenChange(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown);
+    // Mobile sheet khuli ho to peeche ka page scroll na ho
+    if (mobile) document.body.style.overflow = "hidden";
+    // Pehla focusable element
+    const f = panelRef.current?.querySelector<HTMLElement>("input, button[data-autofocus]");
+    if (f && !mobile) setTimeout(() => f.focus(), 30);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown);
+      document.body.style.overflow = "";
+    };
+  }, [open, mobile, onOpenChange]);
+
+  const filled = !!value;
+
+  const trigger =
+    variant === "search" ? (
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => onOpenChange(!open)}
+        className={`flex h-14 w-full min-w-0 items-center gap-3 rounded-xl bg-neutral-100 px-4 text-left ring-1 ring-transparent transition hover:bg-neutral-200/70 ${open ? "bg-white ring-brand-500" : ""} ${className}`}
+      >
+        {icon && <FontAwesomeIcon icon={icon} className="h-4 w-4 shrink-0 text-brand-500" />}
+        <span className="min-w-0 flex-1">
+          <span className="block text-[11px] font-bold uppercase leading-none tracking-[0.08em] text-neutral-600">{label}</span>
+          <span className={`mt-1 block truncate text-base leading-tight ${filled ? "font-semibold text-ink" : "font-medium text-neutral-500"}`}>{value || placeholder}</span>
+        </span>
+        {filled && onClear && (
+          <span
+            role="button"
+            tabIndex={0}
+            aria-label={`Clear ${label}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onClear();
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                e.stopPropagation();
+                onClear();
+              }
+            }}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-neutral-600 hover:text-ink"
+          >
+            <FontAwesomeIcon icon={faXmark} className="h-3 w-3" />
+          </span>
+        )}
+      </button>
+    ) : variant === "field" ? (
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => onOpenChange(!open)}
+        className={`group flex w-full min-w-0 items-center gap-2 rounded-xl px-3 py-2.5 text-left sm:gap-3 sm:px-3.5 transition-colors hover:bg-neutral-100 ${open ? "bg-neutral-100" : ""} ${className}`}
+      >
+        {icon && (
+          <span className={`hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors sm:flex ${filled ? "bg-brand-500 text-white" : "bg-neutral-100 text-neutral-700 group-hover:bg-white"}`}>
+            <FontAwesomeIcon icon={icon} className="h-3.5 w-3.5" />
+          </span>
+        )}
+        <span className="min-w-0 flex-1">
+          <span className="block text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-500">{label}</span>
+          <span className={`block truncate text-[15px] font-semibold ${filled ? "text-ink" : "text-neutral-500"}`}>{value || placeholder}</span>
+        </span>
+        <FontAwesomeIcon icon={faChevronDown} className={`h-3 w-3 shrink-0 text-neutral-500 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+    ) : (
+      <button
+        ref={triggerRef}
+        type="button"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        onClick={() => onOpenChange(!open)}
+        className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-colors sm:h-11 sm:px-4 ${
+          filled || badge ? "border-ink bg-ink text-white" : "border-neutral-300 bg-white text-ink hover:border-ink"
+        } ${className}`}
+      >
+        {icon && <FontAwesomeIcon icon={icon} className={`h-3.5 w-3.5 ${filled || badge ? "text-brand-400" : "text-neutral-500"}`} />}
+        {value ? (
+          <span className="max-w-[180px] truncate">{value}</span>
+        ) : shortLabel ? (
+          <>
+            <span className="sm:hidden">{shortLabel}</span>
+            <span className="hidden sm:inline">{label}</span>
+          </>
+        ) : (
+          <span>{label}</span>
+        )}
+        {!!badge && <span className="rounded-full bg-brand-500 px-1.5 py-0.5 text-[11px] font-bold leading-none text-white">{badge}</span>}
+        <FontAwesomeIcon icon={faChevronDown} className={`h-2.5 w-2.5 opacity-70 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+    );
+
+  const panel = open && mounted && (mobile || pos)
+    ? createPortal(
+        <>
+          {mobile && <div aria-hidden="true" className="fixed inset-0 z-[140] bg-black/55 backdrop-blur-[2px]" />}
+          <div
+            ref={panelRef}
+            role="dialog"
+            aria-label={title ?? label}
+            style={mobile ? undefined : { top: pos!.top, bottom: pos!.bottom, left: pos!.left, width: Math.min(width, window.innerWidth - 24), maxHeight: pos!.maxH }}
+            className={
+              mobile
+                ? "fixed inset-x-0 bottom-0 z-[150] flex max-h-[88dvh] flex-col rounded-t-3xl bg-white text-ink shadow-2xl"
+                : "fixed z-[150] flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white text-ink shadow-[0_24px_60px_-20px_rgba(0,0,0,0.35)]"
+            }
+          >
+            <div className="flex items-center justify-between gap-3 border-b border-neutral-100 px-5 py-3.5">
+              {mobile && <span aria-hidden="true" className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-neutral-300" />}
+              <p className="text-base font-bold text-ink">{title ?? label}</p>
+              {mobile ? (
+                <button type="button" onClick={() => onOpenChange(false)} aria-label="Close" className="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-100 text-ink">
+                  <FontAwesomeIcon icon={faXmark} className="h-4 w-4" />
+                </button>
+              ) : (
+                onClear &&
+                filled && (
+                  <button type="button" onClick={onClear} className="text-sm font-semibold text-brand-600 hover:underline">
+                    Clear
+                  </button>
+                )
+              )}
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
+            <div className="flex items-center justify-between gap-3 border-t border-neutral-100 px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <button
+                type="button"
+                onClick={onClear}
+                disabled={!onClear || !filled}
+                className="h-11 rounded-full px-3 text-sm font-semibold text-neutral-700 underline-offset-4 hover:underline disabled:opacity-40"
+              >
+                Clear
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onOpenChange(false);
+                  triggerRef.current?.focus();
+                }}
+                className="h-11 rounded-full bg-ink px-7 text-sm font-semibold text-white hover:bg-neutral-800"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </>,
+        document.body
+      )
+    : null;
+
+  return (
+    <div className={`${variant === "pill" ? "relative shrink-0" : "relative min-w-0"} ${wrapperClassName}`}>
+      {trigger}
+      {panel}
+    </div>
+  );
+}
+
+/* ---------------- chhote building blocks ---------------- */
+
+export function Chip({ selected, onClick, children, className = "" }: { selected: boolean; onClick: () => void; children: ReactNode; className?: string }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors ${
+        selected ? "border-ink bg-ink text-white" : "border-neutral-300 bg-white text-ink hover:border-ink"
+      } ${className}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+export function FieldLabel({ children }: { children: ReactNode }) {
+  return <p className="mb-2.5 text-[13px] font-bold uppercase tracking-[0.06em] text-neutral-600">{children}</p>;
+}
+
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+  dark = false,
+}: {
+  value: T;
+  options: { value: T; label: string; icon?: IconDefinition }[];
+  onChange: (v: T) => void;
+  dark?: boolean;
+}) {
+  return (
+    <div role="tablist" className={`inline-flex shrink-0 rounded-full p-1 ${dark ? "bg-white/10" : "bg-neutral-100"}`}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            onClick={() => onChange(o.value)}
+            className={`inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold transition-colors sm:px-5 ${
+              on ? "bg-ink text-white shadow-sm" : dark ? "text-white/80 hover:text-white" : "text-neutral-700 hover:text-ink"
+            }`}
+          >
+            {o.icon && <FontAwesomeIcon icon={o.icon} className={`h-3 w-3 ${on ? "text-brand-400" : ""}`} />}
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+export const inputCls =
+  "h-11 w-full min-w-0 rounded-xl border border-neutral-300 bg-white px-3.5 text-[15px] font-medium text-ink outline-none placeholder:text-neutral-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15";

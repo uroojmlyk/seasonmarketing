@@ -6,7 +6,7 @@
 
 import { ROLE_META, isPublicRoleId } from "@/lib/auth/role-config";
 import { ROLE_FORMS, isBusinessRole, showsPlan } from "@/lib/auth/role-fields";
-import { cleanDetails } from "@/lib/validations/auth.schema";
+import { ENROLMENT_KEYS, cleanDetails } from "@/lib/validations/auth.schema";
 
 /** Sirf business roles ke text fields (owner / buyer ke liye nahi) */
 export const BUSINESS_TEXT_KEYS = [
@@ -38,6 +38,7 @@ type Input = Record<string, unknown> & {
   plan?: string;
   team?: { name: string; mobile: string; role: string }[];
   teamShareLeads?: boolean;
+  enrolment?: Record<string, unknown>;
 };
 
 function hasKey(body: unknown, key: string): boolean {
@@ -50,8 +51,10 @@ function hasKey(body: unknown, key: string): boolean {
  * - Jo key bheji lekin khali thi, wo "" ho jati hai (field clear)
  * - Role ke hisab se jo field us role ki nahi, wo ignore
  * `extras` = plan / team (sirf sign up aur admin)
+ * `enrolment` = naye sign up form ki details tukron me (dashboard / admin edit). Jo hissa bheja
+ *   wahi badalta hai; khali bheja to saaf ho jata hai.
  */
-export function profileSet(role: string, d: Input, body: unknown, opts: { extras?: boolean } = {}): Record<string, unknown> {
+export function profileSet(role: string, d: Input, body: unknown, opts: { extras?: boolean; enrolment?: boolean } = {}): Record<string, unknown> {
   const set: Record<string, unknown> = {};
   if (!isPublicRoleId(role)) return set;
 
@@ -77,6 +80,20 @@ export function profileSet(role: string, d: Input, body: unknown, opts: { extras
   if (business) {
     for (const key of BUSINESS_TEXT_KEYS) put(key, d[key]);
     if (d.languages) set["profile.languages"] = d.languages;
+  }
+
+  if (opts.enrolment && typeof body === "object" && body !== null && hasKey(body, "enrolment")) {
+    const raw = (body as { enrolment?: unknown }).enrolment;
+    if (raw && typeof raw === "object") {
+      const parsed = d.enrolment ?? {};
+      let any = false;
+      for (const key of ENROLMENT_KEYS) {
+        if (!hasKey(raw, key)) continue;
+        set[`profile.enrolment.${key}`] = parsed[key] ?? null;
+        any = true;
+      }
+      if (any) set["profile.enrolment.version"] = 1;
+    }
   }
 
   if (opts.extras) {

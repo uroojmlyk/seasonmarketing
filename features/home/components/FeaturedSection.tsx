@@ -1,12 +1,11 @@
+// FILE PATH: features/home/components/FeaturedSection.tsx   (REPLACE)
+// Featured listings. Data logic pehle jaisa (DB ki approved listings pehle, phir promoted).
+// Design: sand background, Buy/Rent tabs, 8 chhote cards (desktop 4 column, tablet 3 column me 6 card).
+// Mobile par cards ek line me swipe hote hain (page bohat lamba nahi hota).
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
-import Link from "next/link";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowRight, faLocationDot, faClock } from "@fortawesome/free-solid-svg-icons";
-import Reveal from "@/components/ui/Reveal";
-import SectionHeading from "@/components/ui/SectionHeading";
+import { BODY_GAP, FadeIn, Section, SectionHeader } from "./HomeUI";
 import PropertyCard from "@/features/properties/components/PropertyCard";
 import { allProperties } from "@/lib/constants/data";
 import type { Property } from "@/lib/constants/data";
@@ -67,127 +66,57 @@ export default function FeaturedSection() {
   const dummyFiltered = allProperties.filter((p) => p.intent === tab);
   const realFiltered = realProperties.filter((p) => p.intent === tab);
   
-  // We want 6 real + 6 dummy on home page for the featured section
-  const featuredReal = realFiltered.slice(0, 6);
-  const featuredDummy = pickDiverse(dummyFiltered.filter((p) => p.promoted), 6);
+  // Real (approved) pehle, phir promoted dummy. Kul 8 cards.
+  const featuredReal = realFiltered.slice(0, 8);
+  const featuredDummy = pickDiverse(dummyFiltered.filter((p) => p.promoted), 8);
   
-  const combinedFeatured = [...featuredReal, ...featuredDummy];
-
-  // Fresh properties (recently added)
-  // If we have real properties, they are already the freshest. 
-  // Then we append dummy ones.
-  const freshReal = realFiltered.slice(6, 12); // Next 6 real
-  const freshDummy = pickDiverse(
-    dummyFiltered.filter((p) => !combinedFeatured.some(c => c.slug === p.slug)).sort((a, b) => Number(a.updated.match(/\d+/)?.[0] ?? 9) - Number(b.updated.match(/\d+/)?.[0] ?? 9)),
-    6
-  );
-  const combinedFresh = [...freshReal, ...freshDummy];
+  // Promoted listings na hon to aam listings se bhar do, warna section khali dikhta tha
+  const combinedFeatured =
+    featuredReal.length + featuredDummy.length > 0 ? [...featuredReal, ...featuredDummy] : pickDiverse(dummyFiltered, 8);
 
   return (
-    <>
-      {/* Featured (Top) Section */}
-      <section className="bg-white py-20 sm:py-28">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <SectionHeading
-              eyebrow="Featured"
-              title="Featured properties"
-              subtitle="Our latest approved listings and top promoted properties from across Pakistan."
-              href={`/properties?intent=${tab}&promoted=1`}
-              hrefLabel="View all"
-            />
-          </Reveal>
+    <Section tone="sand">
+      <SectionHeader
+        eyebrow="Featured this week"
+        title={
+          <>
+            Homes people are <span className="text-brand-600">asking about</span>
+          </>
+        }
+        text="Newly approved listings and promoted properties from across Pakistan."
+        action={{ label: "View all", href: `/properties?intent=${tab}` }}
+      />
 
-          <div role="tablist" aria-label="Buy or rent" className="mb-8 inline-flex rounded-full bg-neutral-100 p-1">
-            {(["buy", "rent"] as const).map((t) => (
-              <button
-                key={t}
-                role="tab"
-                aria-selected={tab === t}
-                onClick={() => setTab(t)}
-                className={`rounded-full px-6 py-2 text-sm font-bold transition ${
-                  tab === t ? "bg-ink text-white shadow" : "text-neutral-600 hover:text-ink"
-                }`}
-              >
-                {t === "buy" ? "For Sale" : "For Rent"}
-              </button>
-            ))}
-          </div>
+      <div role="tablist" aria-label="For sale or for rent" className={`${BODY_GAP} inline-flex rounded-full bg-white p-1 ring-1 ring-black/5`}>
+        {(["buy", "rent"] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            role="tab"
+            aria-selected={tab === t}
+            onClick={() => setTab(t)}
+            className={`h-9 rounded-full px-5 text-sm font-semibold transition-colors ${tab === t ? "bg-ink text-white" : "text-neutral-700 hover:text-ink"}`}
+          >
+            {t === "buy" ? "For sale" : "For rent"}
+          </button>
+        ))}
+      </div>
 
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {combinedFeatured.map((p, idx) => (
-              <div key={`${p.slug}-${idx}`} className="relative">
-                {/* Badge for Real Listings */}
+      {/* Mobile: swipe row. sm+: grid (2 / 4 column) */}
+      <div className="-mx-4 mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 md:grid-cols-3 lg:grid-cols-4 lg:gap-5 [&::-webkit-scrollbar]:hidden">
+        {isLoading && combinedFeatured.length === 0
+          ? Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-[330px] w-[78%] shrink-0 animate-pulse rounded-2xl bg-white sm:w-auto" />)
+          : combinedFeatured.slice(0, 8).map((p, idx) => (
+              <FadeIn key={`${p.slug}-${idx}`} delay={(idx % 4) * 60} className={`relative w-[78%] shrink-0 snap-start sm:w-auto ${idx >= 6 ? "md:hidden lg:block" : ""}`}>
                 {idx < featuredReal.length && (
-                  <div className="absolute -top-3 -right-2 z-10 rotate-3 rounded-md bg-brand-500 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-white shadow-lg">
-                    Newly Approved
-                  </div>
+                  <span className="absolute -top-2 left-3 z-20 rounded-full bg-brand-500 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white shadow">
+                    Newly approved
+                  </span>
                 )}
                 <PropertyCard property={p} />
-              </div>
+              </FadeIn>
             ))}
-          </div>
-
-          <div className="mt-10 flex justify-center">
-            <Link
-              href={`/properties?intent=${tab}`}
-              className="group inline-flex h-12 items-center gap-2 rounded-full border border-neutral-300 px-7 text-sm font-bold text-ink transition hover:border-ink hover:bg-ink hover:text-white"
-            >
-              Browse all properties
-              <FontAwesomeIcon icon={faArrowRight} className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Recently added Section */}
-      <section className="bg-neutral-50 py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <Reveal>
-            <SectionHeading
-              eyebrow="Recently added"
-              title="New on Season Marketing"
-              subtitle="The freshest listings from every city. Tap one to see it on the map."
-              href={`/properties?intent=${tab}&sort=newest`}
-              hrefLabel="View all new listings"
-            />
-          </Reveal>
-
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {combinedFresh.map((p, idx) => (
-              <Link
-                key={`${p.slug}-fresh-${idx}`}
-                href={`/map-search?property=${p.slug}`}
-                className="group flex gap-4 rounded-2xl border border-neutral-200 bg-white p-3 transition-all duration-300 hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lg"
-              >
-                <div className="relative h-24 w-28 shrink-0 overflow-hidden rounded-xl bg-neutral-200 sm:h-28 sm:w-32">
-                  <Image
-                    src={p.image}
-                    alt={p.title}
-                    fill
-                    sizes="128px"
-                    className="object-cover transition-transform duration-500 group-hover:scale-110"
-                  />
-                </div>
-                <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
-                  <div>
-                    <p className="font-display text-base font-extrabold text-brand-600">{p.price}</p>
-                    <h3 className="mt-0.5 line-clamp-1 text-sm font-bold text-ink group-hover:text-brand-600">{p.title}</h3>
-                    <p className="mt-1 flex items-center gap-1 text-xs text-neutral-500">
-                      <FontAwesomeIcon icon={faLocationDot} className="h-3 w-3 shrink-0 text-brand-500" />
-                      <span className="line-clamp-1">{p.location}</span>
-                    </p>
-                  </div>
-                  <p className="flex items-center gap-1 text-[11px] font-semibold text-neutral-400">
-                    <FontAwesomeIcon icon={faClock} className="h-2.5 w-2.5" />
-                    {p.updated}
-                  </p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </div>
-      </section>
-    </>
+      </div>
+    </Section>
   );
 }

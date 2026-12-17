@@ -1,6 +1,8 @@
 // FILE PATH: features/dashboard/components/ProfileManager.tsx   (NEW)
 // Dashboard > My Profile. Upar profile header, neeche alag alag sections (har section ka apna Edit),
 // side me profile completeness, verification aur password change.
+// Naye sign up form wale users: upar "member card" + naye form ke sections (Identity, Education,
+// Business experience, Interests) edit ke saath; purane business / office / role sections un ke liye chhupe.
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
@@ -52,6 +54,9 @@ import {
 } from "@/features/auth/components/AuthUI";
 import { ErrorBlock, LoadingBlock, Panel } from "@/features/dashboard/components/DashUI";
 import { profileCompleteness, useAccountProfile, type AccountProfile, type ProfileSectionId } from "./BusinessProfile";
+import EnrolmentProfile from "./EnrolmentProfile";
+import EnrolPreview from "@/features/auth/components/enrolment/EnrolPreview";
+import { draftFromProfile } from "@/features/auth/components/enrolment/mapping";
 
 const MOBILE_RE = /^03\d{9}$/;
 
@@ -365,12 +370,15 @@ function ProfileView({ profile, reload }: { profile: AccountProfile; reload: () 
   const role = isPublicRoleId(profile.role) ? profile.role : null;
   const cfg = role ? ROLE_FORMS[role] : null;
   const business = role ? isBusinessRole(role) : false;
+  // Naye form wale sab users ka CNIC lazmi hai (owner / buyer bhi)
+  const needCnic = !!cfg && (cfg.cnicRequired || !!profile.business.enrolment);
   const docKinds: DocKind[] = !cfg
     ? []
     : business
-      ? ["profile_photo", "logo", ...(cfg.cnicRequired ? (["cnic"] as DocKind[]) : []), "visiting_card", "licence_doc"]
-      : ["profile_photo", ...(cfg.cnicRequired ? (["cnic"] as DocKind[]) : [])];
+      ? ["profile_photo", "logo", ...(needCnic ? (["cnic"] as DocKind[]) : []), "visiting_card", "licence_doc"]
+      : ["profile_photo", ...(needCnic ? (["cnic"] as DocKind[]) : [])];
 
+  const enr = profile.business.enrolment ?? null;
   const [editing, setEditing] = useState<ProfileSectionId | null>(null);
   const [draft, setDraft] = useState<Draft>(() => toDraft(profile));
   const [saving, setSaving] = useState(false);
@@ -436,6 +444,21 @@ function ProfileView({ profile, reload }: { profile: AccountProfile; reload: () 
       setError("Network error. Please try again.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  /** Naye form ke sections ka save (EnrolmentProfile) */
+  async function saveEnrol(body: Record<string, unknown>): Promise<{ ok: boolean; error?: string }> {
+    try {
+      const res = await fetch("/api/account/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.success) return { ok: false, error: json?.error ?? "Could not save your changes." };
+      setNotice("Your changes have been saved.");
+      setTimeout(() => setNotice(""), 4000);
+      reload();
+      return { ok: true };
+    } catch {
+      return { ok: false, error: "Network error. Please try again." };
     }
   }
 
@@ -590,7 +613,15 @@ function ProfileView({ profile, reload }: { profile: AccountProfile; reload: () 
             />
           )}
 
-          {cfg && (
+          {cfg && enr && (
+            <EnrolmentProfile
+              key={JSON.stringify(enr) + profile.business.city}
+              data={{ role: profile.role, province: profile.business.province, city: profile.business.city, interests: profile.business.interests ?? [], enrolment: enr }}
+              onSave={saveEnrol}
+            />
+          )}
+
+          {cfg && !enr && (
             <Section
               {...sectionProps("business")}
               title={cfg.businessName ? "Business details" : "Location"}
@@ -684,7 +715,7 @@ function ProfileView({ profile, reload }: { profile: AccountProfile; reload: () 
             />
           )}
 
-          {cfg && business && (
+          {cfg && business && !enr && (
             <Section
               {...sectionProps("office")}
               title="Office, social and licences"
@@ -745,7 +776,7 @@ function ProfileView({ profile, reload }: { profile: AccountProfile; reload: () 
             />
           )}
 
-          {cfg && cfg.fields.length > 0 && (
+          {cfg && cfg.fields.length > 0 && !enr && (
             <Section
               {...sectionProps("role")}
               title={cfg.profileTitle}
@@ -807,6 +838,13 @@ function ProfileView({ profile, reload }: { profile: AccountProfile; reload: () 
 
         {/* Side column */}
         <aside className="space-y-6">
+          {cfg && enr && role && (
+            <div>
+              <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-neutral-500">Your member card</p>
+              <EnrolPreview d={draftFromProfile(profile)} role={role} pct={profileCompleteness(profile).pct} />
+            </div>
+          )}
+
           {cfg && (
             <Panel title="Profile strength">
               <div className="flex items-center gap-4">

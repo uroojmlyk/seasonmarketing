@@ -2,7 +2,7 @@
 // Sign in / Sign up / Reset password ka layout.
 // Poore page ke peeche ghar ki photo (halki kaali), beech me card:
 // card ka left hissa transparent black (photo nazar aati hai), right hissa white form.
-// Neeche bari tagline aur dark footer.
+// Neeche bari tagline (sirf tablet / desktop, mobile par jagah bachane ke liye nahi) aur dark footer.
 import Image from "next/image";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -47,7 +47,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/35 to-black/75" />
       </div>
 
-      <header className="mx-auto flex h-16 max-w-[1140px] items-center justify-between px-4 sm:h-20 sm:px-6">
+      <header className="mx-auto flex h-14 max-w-[1180px] items-center justify-between px-4 sm:h-20 sm:px-6">
         <Brand />
         <Link
           href="/"
@@ -59,9 +59,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </Link>
       </header>
 
-      <main className="px-3 pb-10 pt-2 sm:px-6 sm:pb-14 sm:pt-4">{children}</main>
+      <main className="px-2.5 pb-6 pt-1 sm:px-6 sm:pb-14 sm:pt-4">{children}</main>
 
-      <section aria-hidden="true" className="px-4 pb-12 text-center sm:pb-16">
+      <section aria-hidden="true" className="hidden px-4 pb-12 text-center sm:block sm:pb-16">
         <p className="font-display text-[2.4rem] font-bold leading-none tracking-tight text-white sm:text-[4rem] lg:text-[5.25rem]">
           Let&apos;s find your <em className="font-serif font-normal italic text-brand-500">perfect</em> home
         </p>

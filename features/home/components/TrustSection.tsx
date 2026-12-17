@@ -1,180 +1,72 @@
-// import Link from "next/link";
-// import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-// import {
-//   faEnvelopeCircleCheck,
-//   faIdCard,
-//   faMagnifyingGlassChart,
-//   faFlag,
-//   faTriangleExclamation,
-// } from "@fortawesome/free-solid-svg-icons";
-// import Reveal from "@/components/ui/Reveal";
-// import SectionHeading from "@/components/ui/SectionHeading";
-
-// // Each check is explained on its own, so people know exactly what was checked.
-// const items = [
-//   {
-//     icon: faEnvelopeCircleCheck,
-//     title: "Phone and email checked",
-//     text: "The mobile number and email belong to the person who created the account.",
-//   },
-//   {
-//     icon: faIdCard,
-//     title: "Identity and authority review",
-//     text: "Agents, agencies and developers can send documents. Our team reviews them and records the result.",
-//   },
-//   {
-//     icon: faMagnifyingGlassChart,
-//     title: "Listing review",
-//     text: "New listings go through automated checks. Our team looks at the ones that seem risky.",
-//   },
-//   {
-//     icon: faFlag,
-//     title: "Report and appeal",
-//     text: "Report scams, wrong prices, copied ads or impersonation. Every decision has a reason and can be appealed.",
-//   },
-// ];
-
-// export default function TrustSection() {
-//   return (
-//     <section id="trust" className="relative overflow-hidden bg-ink py-20">
-//       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-//         <Reveal>
-//           <SectionHeading
-//             light
-//             eyebrow="Trust and safety"
-//             title="Clear labels. No misleading badges."
-//             subtitle="We keep each type of check separate, so you always know what has and has not been checked."
-//             href="/help#verification"
-//             hrefLabel="What each label means"
-//           />
-//         </Reveal>
-
-//         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-//           {items.map((it, i) => (
-//             <Reveal key={it.title} delay={i * 80}>
-//               <div className="h-full rounded-xl border border-white/10 bg-white/5 p-6 transition hover:border-brand-500/50 hover:bg-white/[0.08]">
-//                 <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-brand-500 text-white">
-//                   <FontAwesomeIcon icon={it.icon} className="h-4 w-4" />
-//                 </span>
-//                 <h3 className="mt-4 text-base font-bold text-white">{it.title}</h3>
-//                 <p className="mt-2 text-sm leading-relaxed text-neutral-400">{it.text}</p>
-//               </div>
-//             </Reveal>
-//           ))}
-//         </div>
-
-//         {/* What we do NOT verify */}
-//         <Reveal delay={120}>
-//           <div className="mt-6 flex gap-4 rounded-xl border border-brand-500/40 bg-brand-500/10 p-5">
-//             <FontAwesomeIcon icon={faTriangleExclamation} className="mt-0.5 h-5 w-5 shrink-0 text-brand-400" />
-//             <div className="text-sm leading-relaxed text-neutral-200">
-//               <p>
-//                 <span className="font-bold text-white">We do not verify ownership or legal title.</span> A listing on
-//                 this website is not government approval and not a guarantee. Never pay money before you see the
-//                 property, and always check the ownership papers yourself.
-//               </p>
-//               <p className="mt-2 text-neutral-400">
-//                 Every listing shows when it was last updated and whether the advertiser confirmed it is still
-//                 available.{" "}
-//                 <Link href="/help" className="font-semibold text-brand-400 underline underline-offset-2">
-//                   Read our safety tips
-//                 </Link>
-//               </p>
-//             </div>
-//           </div>
-//         </Reveal>
-//       </div>
-//     </section>
-//   );
-// }
-
-
-
+// FILE PATH: features/home/components/TrustSection.tsx   (REPLACE)
+// "Why you can trust a listing here". Pakistan me sab se bara dar: fake file / fake owner.
+// Pehle dar ka naam, phir hum kya check karte hain, phir 3 aasaan steps.
+// (Ye sab asli features hain: listing ke saath CNIC + ownership documents lazmi, admin review.)
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faEnvelopeCircleCheck,
-  faIdCard,
-  faMagnifyingGlassChart,
-  faFlag,
-  faTriangleExclamation,
-} from "@fortawesome/free-solid-svg-icons";
-import Reveal from "@/components/ui/Reveal";
-import SectionHeading from "@/components/ui/SectionHeading";
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
+import { faCamera, faFileShield, faFlag, faIdCard } from "@fortawesome/free-solid-svg-icons";
+import { BODY_GAP, FadeIn, Section, SectionHeader } from "./HomeUI";
 
-const items = [
-  {
-    icon: faEnvelopeCircleCheck,
-    title: "Phone and email checked",
-    text: "The mobile number and email belong to the person who created the account.",
-  },
-  {
-    icon: faIdCard,
-    title: "Identity and authority review",
-    text: "Agents, agencies and developers can send documents. Our team reviews them and records the result.",
-  },
-  {
-    icon: faMagnifyingGlassChart,
-    title: "Listing review",
-    text: "New listings go through automated checks. Our team looks at the ones that seem risky.",
-  },
-  {
-    icon: faFlag,
-    title: "Report and appeal",
-    text: "Report scams, wrong prices, copied ads or impersonation. Every decision has a reason and can be appealed.",
-  },
+const CHECKS: { icon: IconDefinition; title: string; text: string }[] = [
+  { icon: faIdCard, title: "Owner identity", text: "We check the CNIC of whoever posts the listing, front and back." },
+  { icon: faFileShield, title: "Ownership papers", text: "Registry, transfer letter or allotment letter, or a signed authority letter from the owner." },
+  { icon: faCamera, title: "Real details", text: "Our team reviews photos, price and location before anything goes live." },
+  { icon: faFlag, title: "Report anything", text: "See something wrong? Report it and we look into it. Fake listings are removed." },
+];
+
+const STEPS: { title: string; text: string }[] = [
+  { title: "Search", text: "Use the search box or the map. Only City is needed to start." },
+  { title: "Visit", text: "Call or WhatsApp the owner and see the property in person." },
+  { title: "Deal safely", text: "Check the papers yourself before you pay anything. Our guides show how." },
 ];
 
 export default function TrustSection() {
   return (
-    <section id="trust" className="relative overflow-hidden bg-ink py-16 sm:py-20 lg:py-24">
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <Reveal>
-          <SectionHeading
-            light
-            eyebrow="Trust and safety"
-            title="Clear labels. No misleading badges."
-            subtitle="We keep each type of check separate, so you always know what has and has not been checked."
-            href="/help#verification"
-            hrefLabel="What each label means"
+    <Section tone="peach">
+      <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-14">
+        {/* Left: dar ka naam + 3 steps */}
+        <div>
+          <SectionHeader
+            eyebrow="Your safety first"
+            title={
+              <>
+                Fake files and fake owners stop <span className="text-brand-600">here.</span>
+              </>
+            }
+            text="Property fraud is a real risk in Pakistan. No listing goes live on Season Marketing until our team has checked it."
           />
-        </Reveal>
-
-        <div className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
-          {items.map((it, i) => (
-            <Reveal key={it.title} delay={i * 70}>
-              <div className="h-full rounded-2xl border border-white/10 bg-white/5 p-6 transition-colors duration-300 hover:border-brand-500/50 hover:bg-white/[0.08]">
-                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-500 text-white">
-                  <FontAwesomeIcon icon={it.icon} className="h-4 w-4" />
+          <ol className={`${BODY_GAP} space-y-4`}>
+            {STEPS.map((s, i) => (
+              <li key={s.title} className="flex gap-4">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-bold text-white">{i + 1}</span>
+                <span>
+                  <span className="block text-[15px] font-semibold text-ink">{s.title}</span>
+                  <span className="mt-0.5 block text-sm leading-relaxed text-neutral-700">{s.text}</span>
                 </span>
-                <h3 className="mt-5 text-base font-bold text-white">{it.title}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-neutral-400">{it.text}</p>
-              </div>
-            </Reveal>
-          ))}
+              </li>
+            ))}
+          </ol>
+          <Link href="/help" className="mt-8 inline-flex h-10 items-center rounded-full bg-ink px-5 text-sm font-semibold text-white hover:bg-neutral-800">
+            Read the buyer safety guide
+          </Link>
         </div>
 
-        {/* What we do NOT verify */}
-        <Reveal delay={100}>
-          <div className="mt-5 flex gap-4 rounded-2xl border border-brand-500/40 bg-brand-500/10 p-5 sm:mt-6 sm:p-6">
-            <FontAwesomeIcon icon={faTriangleExclamation} className="mt-0.5 h-5 w-5 shrink-0 text-brand-400" />
-            <div className="text-sm leading-relaxed text-neutral-200">
-              <p>
-                <span className="font-bold text-white">We do not verify ownership or legal title.</span> A listing on
-                this website is not government approval and not a guarantee. Never pay money before you see the
-                property, and always check the ownership papers yourself.
-              </p>
-              <p className="mt-2 text-neutral-400">
-                Every listing shows when it was last updated and whether the advertiser confirmed it is still
-                available.{" "}
-                <Link href="/help" className="font-semibold text-brand-400 underline underline-offset-2 hover:text-brand-300">
-                  Read our safety tips
-                </Link>
-              </p>
-            </div>
-          </div>
-        </Reveal>
+        {/* Right: hum kya check karte hain */}
+        <div className="grid content-start grid-cols-2 gap-3 sm:gap-4">
+          {CHECKS.map((c, i) => (
+            <FadeIn key={c.title} delay={i * 60} className="h-full">
+              <div className="h-full rounded-2xl bg-white p-4 ring-1 ring-brand-200/60 sm:p-6">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500 text-white sm:h-10 sm:w-10">
+                  <FontAwesomeIcon icon={c.icon} className="h-4 w-4" />
+                </span>
+                <h3 className="mt-3 text-[15px] font-semibold text-ink sm:mt-4 sm:text-base">{c.title}</h3>
+                <p className="mt-1 text-[13px] leading-relaxed text-neutral-700 sm:mt-1.5 sm:text-sm">{c.text}</p>
+              </div>
+            </FadeIn>
+          ))}
+        </div>
       </div>
-    </section>
+    </Section>
   );
 }

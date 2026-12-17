@@ -1,4 +1,9 @@
-// FILE PATH: components/layout/Navbar.tsx (FINAL)
+// FILE PATH: components/layout/Navbar.tsx   (REPLACE)
+// Floating "glass" navbar (upar se thori jagah chhod kar, gol kinare, peeche ka page blur me nazar aata hai).
+// - Home ke 3D hero ke upar: halka kala transparent shisha + white text.
+// - Scroll karne par / baqi sab pages par: white transparent shisha + dark text (mega menu aur mobile menu bhi white).
+// Navbar ka neeche wala kinara: mobile 68px, desktop 80px (pages ki top spacing isi hisab se).
+// Menus, links aur mobile drawer ka logic pehle jaisa.
 "use client";
 
 import Link from "next/link";
@@ -218,45 +223,38 @@ export default function Navbar() {
       ? "grid-cols-2"
       : "grid-cols-1";
 
+  const isHome = pathname === "/";
+  // light = home hero ke upar (white text). Warna white glass + dark text.
+  const light = isHome && !scrolled && !menuOpen && !isMobileOpen;
+
   return (
     <>
-      <header className="fixed inset-x-0 top-3 z-50 flex justify-center px-3 sm:top-4 sm:px-6 lg:px-8">
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-4 sm:pt-4">
         <div
           ref={navRef}
           onMouseEnter={() => closeTimer.current && clearTimeout(closeTimer.current)}
           onMouseLeave={() => canHover() && scheduleClose()}
-          className={`relative w-full max-w-7xl rounded-2xl border bg-[#0b0b0b]/95 backdrop-blur-md transition-[box-shadow,border-color] duration-300 sm:px-6 sm:py-2.5 lg:py-2 ${
-            scrolled
-              ? "border-white/20 shadow-2xl shadow-black/80"
-              : "border-white/10 shadow-xl shadow-black/40"
+          className={`pointer-events-auto relative mx-auto max-w-7xl rounded-2xl px-3 transition-[background-color,box-shadow] duration-300 sm:px-5 ${
+            light
+              ? "bg-black/25 ring-1 ring-white/15 backdrop-blur-md"
+              : "bg-white/85 shadow-[0_14px_40px_-18px_rgba(0,0,0,0.35)] ring-1 ring-black/[0.06] backdrop-blur-xl backdrop-saturate-150"
           }`}
         >
-          <div className="flex items-center justify-between gap-1.5 px-3 py-2.5 sm:gap-2 sm:px-0 sm:py-0">
-            
-            {/* LOGO + TEXT (MOBILE + DESKTOP FIX) */}
-            <Link
-              href="/"
-              aria-label="Season Marketing home"
-              className="group flex shrink-0 items-center gap-2 sm:gap-2.5 lg:gap-3"
-            >
-              {/* Logo Container: Fixed sizes for all screens */}
-              <div className="flex h-8 w-8 items-center justify-center sm:h-10 sm:w-10 lg:h-12 lg:w-12">
-                <LogoMark className="h-full w-full shrink-0 text-brand-500 transition-transform duration-300 group-hover:scale-105" />
-              </div>
-              
-              {/* Text: responsive size, leading-none for vertical center */}
-              <span className="whitespace-nowrap font-display text-[16px] font-extrabold leading-none tracking-tight text-white min-[380px]:text-[17px] sm:text-xl lg:text-[26px]">
+          <div className="flex h-14 items-center justify-between gap-3 sm:h-16">
+            {/* Logo */}
+            <Link href="/" aria-label="Season Marketing home" className="group flex shrink-0 items-center gap-2.5">
+              <LogoMark className="h-8 w-8 shrink-0 text-brand-500 transition-transform duration-300 group-hover:scale-105 lg:h-9 lg:w-9" />
+              <span className={`whitespace-nowrap font-display text-[17px] font-extrabold leading-none tracking-tight transition-colors sm:text-xl ${light ? "text-white" : "text-ink"}`}>
                 Season<span className="text-brand-500">Marketing</span>
               </span>
             </Link>
 
-            {/* DESKTOP NAV */}
-            <nav aria-label="Main" className="hidden items-center gap-1 xl:flex">
+            {/* Desktop nav */}
+            <nav aria-label="Main" className="hidden items-center gap-0.5 xl:flex">
               {MENU_KEYS.map((key) => {
                 const m = MENU_DATA[key];
                 const open = activeMenu === key;
                 const current = isActivePath(m);
-
                 return (
                   <button
                     key={key}
@@ -265,73 +263,68 @@ export default function Navbar() {
                     aria-haspopup="true"
                     onClick={() => (open ? setActiveMenu(null) : openMenu(key))}
                     onMouseEnter={() => canHover() && openMenu(key)}
-                    className={`relative flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-semibold transition-all duration-200 ${
-                      open ? "bg-white/15 text-white" : current ? "text-white" : "text-neutral-400 hover:bg-white/5 hover:text-white"
+                    className={`relative flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold transition-colors duration-200 ${
+                      light
+                        ? open
+                          ? "bg-white/15 text-white"
+                          : "text-white hover:bg-white/10"
+                        : open
+                          ? "bg-neutral-100 text-ink"
+                          : current
+                            ? "text-ink"
+                            : "text-neutral-700 hover:bg-neutral-100 hover:text-ink"
                     }`}
                   >
                     {m.label}
-                    <FontAwesomeIcon
-                      icon={faChevronDown}
-                      className={`!h-2.5 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
-                    />
-                    {current && !open && (
-                      <span aria-hidden="true" className="absolute inset-x-5 -bottom-1 h-0.5 rounded-full bg-brand-500" />
-                    )}
+                    <FontAwesomeIcon icon={faChevronDown} className={`!h-2.5 opacity-60 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
+                    {current && !open && <span aria-hidden="true" className="absolute inset-x-4 -bottom-0.5 h-0.5 rounded-full bg-brand-500" />}
                   </button>
                 );
               })}
             </nav>
 
-            {/* ACTIONS */}
-            <div className="hidden items-center gap-4 xl:flex">
-              <Link href="/sign-in" className="text-sm font-bold text-neutral-300 transition-colors hover:text-white">
-                Sign In
+            {/* Actions */}
+            <div className="hidden items-center gap-2 xl:flex">
+              <Link
+                href="/sign-in"
+                className={`inline-flex h-10 items-center rounded-full px-4 text-sm font-semibold transition-colors ${light ? "text-white hover:bg-white/10" : "text-ink hover:bg-neutral-100"}`}
+              >
+                Sign in
               </Link>
               <Link
                 href="/dashboard/listings/new"
-                className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-brand-500/20 transition-all duration-200 hover:-translate-y-0.5 hover:bg-brand-600 hover:shadow-brand-500/40"
+                className="inline-flex h-10 items-center gap-2 rounded-full bg-brand-500 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-600"
               >
-                <FontAwesomeIcon icon={faPlus} className="!h-3.5" />
-                Post Property
+                <FontAwesomeIcon icon={faPlus} className="!h-3" />
+                Post property
               </Link>
             </div>
 
-            {/* MOBILE TOGGLE */}
+            {/* Mobile toggle */}
             <button
               type="button"
               onClick={() => setIsMobileOpen((v) => !v)}
               aria-label={isMobileOpen ? "Close menu" : "Open menu"}
               aria-expanded={isMobileOpen}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/5 text-white transition-colors hover:bg-white/10 sm:h-11 sm:w-11 xl:hidden"
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors xl:hidden ${light ? "bg-white/15 text-white hover:bg-white/25" : "bg-neutral-100 text-ink hover:bg-neutral-200"}`}
             >
-              <FontAwesomeIcon icon={isMobileOpen ? faXmark : faBars} className="!h-4 sm:!h-5" />
+              <FontAwesomeIcon icon={isMobileOpen ? faXmark : faBars} className="!h-4" />
             </button>
           </div>
 
-          {/* DESKTOP MEGA MENU */}
+          {/* Desktop mega menu */}
           <div
             aria-hidden={!menuOpen}
-            className={`absolute left-0 top-full mt-2 hidden w-full transition-all duration-200 ease-out xl:block ${
-              menuOpen ? "visible translate-y-0 opacity-100" : "pointer-events-none invisible -translate-y-2 opacity-0"
+            className={`absolute inset-x-0 top-full mt-2 hidden transition-all duration-200 ease-out xl:block ${
+              menuOpen ? "visible translate-y-0 opacity-100" : "pointer-events-none invisible -translate-y-1 opacity-0"
             }`}
           >
-            <div className="relative overflow-hidden rounded-xl border border-white/10 bg-[#0f0f0f] shadow-2xl shadow-black/80">
-              <button
-                type="button"
-                onClick={() => setActiveMenu(null)}
-                aria-label="Close menu"
-                className="absolute right-4 top-4 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/5 text-neutral-400 transition-colors hover:bg-white/10 hover:text-white"
-              >
-                <FontAwesomeIcon icon={faXmark} className="!h-4" />
-              </button>
-
-              <div className="p-8 pb-7">
+            <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-[0_30px_60px_-30px_rgba(0,0,0,0.35)]">
+              <div className="max-h-[70vh] overflow-y-auto p-8">
                 <div className={`grid gap-x-8 gap-y-8 ${gridClass}`}>
                   {menu.columns.map((col) => (
-                    <div key={col.title} className="border-l border-white/5 pl-4 first:border-0 first:pl-0">
-                      <h4 className="mb-3 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-500">
-                        {col.title}
-                      </h4>
+                    <div key={col.title}>
+                      <h4 className="mb-3 text-xs font-bold uppercase tracking-[0.12em] text-brand-600">{col.title}</h4>
                       <ul className="space-y-0.5">
                         {col.links.map((link, idx) => (
                           <li key={link.label}>
@@ -339,17 +332,12 @@ export default function Navbar() {
                               href={link.href}
                               tabIndex={menuOpen ? 0 : -1}
                               onClick={() => setActiveMenu(null)}
-                              className={`group flex items-center justify-between gap-2 rounded-md px-2 py-1.5 text-[13px] transition-all duration-150 hover:bg-white/5 ${
-                                idx === 0
-                                  ? "font-bold text-white"
-                                  : "font-medium text-neutral-400 hover:text-white"
+                              className={`group -mx-2 flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[14px] transition-colors hover:bg-neutral-50 ${
+                                idx === 0 ? "font-semibold text-ink" : "font-medium text-neutral-700 hover:text-ink"
                               }`}
                             >
                               <span className="truncate">{link.label}</span>
-                              <FontAwesomeIcon
-                                icon={faArrowRight}
-                                className="!h-2.5 shrink-0 opacity-0 transition-all group-hover:-translate-x-1 group-hover:opacity-100 text-brand-400"
-                              />
+                              <FontAwesomeIcon icon={faArrowRight} className="!h-2.5 shrink-0 text-brand-500 opacity-0 transition-opacity group-hover:opacity-100" />
                             </Link>
                           </li>
                         ))}
@@ -358,17 +346,16 @@ export default function Navbar() {
                   ))}
                 </div>
               </div>
-
-              <div className="flex items-center justify-between gap-4 border-t border-white/10 bg-white/[0.02] px-8 py-4">
-                <p className="text-sm font-medium text-neutral-400">{menu.cta.text}</p>
+              <div className="flex items-center justify-between gap-4 border-t border-neutral-100 bg-[#f6f4f0] px-8 py-4">
+                <p className="text-sm text-neutral-600">{menu.cta.text}</p>
                 <Link
                   href={menu.cta.href}
                   tabIndex={menuOpen ? 0 : -1}
                   onClick={() => setActiveMenu(null)}
-                  className="group inline-flex items-center gap-2 rounded-full bg-brand-500 px-5 py-2 text-sm font-bold text-white transition-colors hover:bg-brand-600"
+                  className="group inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-white transition-colors hover:bg-neutral-800"
                 >
                   {menu.cta.label}
-                  <FontAwesomeIcon icon={faArrowRight} className="!h-3 transition-transform group-hover:translate-x-1" />
+                  <FontAwesomeIcon icon={faArrowRight} className="!h-3 transition-transform group-hover:translate-x-0.5" />
                 </Link>
               </div>
             </div>
@@ -376,30 +363,24 @@ export default function Navbar() {
         </div>
       </header>
 
-      {/* MOBILE MENU */}
+      {/* Mobile menu */}
       <div
         aria-hidden={!isMobileOpen}
         onClick={() => setIsMobileOpen(false)}
-        className={`fixed inset-0 z-[100] bg-black/70 backdrop-blur-md transition-[opacity,visibility] duration-300 xl:hidden ${
+        className={`fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm transition-[opacity,visibility] duration-300 xl:hidden ${
           isMobileOpen ? "visible opacity-100" : "pointer-events-none invisible opacity-0"
         }`}
       >
         <div
           onClick={(e) => e.stopPropagation()}
-          className={`absolute right-0 top-0 flex h-dvh w-[90%] max-w-sm flex-col border-l border-white/10 bg-[#0b0b0b] shadow-2xl transition-transform duration-300 ease-out ${
+          className={`absolute right-0 top-0 flex h-dvh w-[90%] max-w-sm flex-col bg-white shadow-2xl transition-transform duration-300 ease-out ${
             isMobileOpen ? "translate-x-0" : "translate-x-full"
           }`}
         >
-          <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-            <Link
-              href="/"
-              onClick={() => setIsMobileOpen(false)}
-              tabIndex={isMobileOpen ? 0 : -1}
-              aria-label="Season Marketing home"
-              className="flex items-center gap-2.5"
-            >
+          <div className="flex h-16 items-center justify-between border-b border-neutral-200 px-5">
+            <Link href="/" onClick={() => setIsMobileOpen(false)} tabIndex={isMobileOpen ? 0 : -1} aria-label="Season Marketing home" className="flex items-center gap-2.5">
               <LogoMark className="h-8 w-8 shrink-0 text-brand-500" />
-              <span className="font-display text-lg font-extrabold tracking-tight text-white">
+              <span className="font-display text-lg font-extrabold tracking-tight text-ink">
                 Season<span className="text-brand-500">Marketing</span>
               </span>
             </Link>
@@ -408,21 +389,21 @@ export default function Navbar() {
               onClick={() => setIsMobileOpen(false)}
               tabIndex={isMobileOpen ? 0 : -1}
               aria-label="Close menu"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/5 text-neutral-400 transition-colors hover:bg-white/10 hover:text-white"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-100 text-ink hover:bg-neutral-200"
             >
-              <FontAwesomeIcon icon={faXmark} className="!h-5" />
+              <FontAwesomeIcon icon={faXmark} className="!h-4" />
             </button>
           </div>
 
           <div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-5">
-            <div className="mb-6 grid grid-cols-4 gap-2">
+            <div className="mb-5 grid grid-cols-4 gap-2">
               {QUICK_LINKS.map((q) => (
                 <Link
                   key={q.label}
                   href={q.href}
                   tabIndex={isMobileOpen ? 0 : -1}
                   onClick={() => setIsMobileOpen(false)}
-                  className="flex flex-col items-center gap-2 rounded-xl border border-white/5 bg-white/[0.02] py-3 text-[11px] font-bold text-neutral-300 transition-all duration-200 hover:border-brand-500/50 hover:bg-brand-500/10 hover:text-white"
+                  className="flex flex-col items-center gap-2 rounded-xl bg-[#f6f4f0] py-3.5 text-xs font-semibold text-ink transition-colors hover:bg-brand-50"
                 >
                   <FontAwesomeIcon icon={q.icon} className="!h-5 text-brand-500" />
                   {q.label}
@@ -430,71 +411,66 @@ export default function Navbar() {
               ))}
             </div>
 
-            <div>
-              {MENU_KEYS.map((key) => {
-                const m = MENU_DATA[key];
-                const open = mobileSection === key;
-
-                return (
-                  <div key={key} className="border-b border-white/5">
-                    <button
-                      type="button"
-                      aria-expanded={open}
-                      onClick={() => setMobileSection(open ? null : key)}
-                      className="flex min-h-[52px] w-full items-center justify-between text-[15px] font-bold text-white transition-colors hover:text-brand-400"
-                    >
-                      {m.label}
-                      <FontAwesomeIcon icon={faChevronDown} className={`!h-3.5 text-neutral-500 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
-                    </button>
-                    <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-                      <div className="overflow-hidden">
-                        <div className="pb-5 pt-1">
-                          {m.columns.map((col) => (
-                            <div key={col.title} className="mb-4 last:mb-0">
-                              <p className="mb-2 text-[10px] font-bold uppercase tracking-wider text-brand-500">{col.title}</p>
-                              <div className="grid grid-cols-2 gap-x-3 gap-y-1">
-                                {col.links.map((link, idx) => (
-                                  <Link
-                                    key={link.label}
-                                    href={link.href}
-                                    tabIndex={open && isMobileOpen ? 0 : -1}
-                                    onClick={() => setIsMobileOpen(false)}
-                                    className={`block truncate rounded-md py-1.5 text-[13px] transition-colors hover:text-white ${
-                                      idx === 0 ? "font-semibold text-white" : "text-neutral-400"
-                                    }`}
-                                  >
-                                    {link.label}
-                                  </Link>
-                                ))}
-                              </div>
+            {MENU_KEYS.map((key) => {
+              const m = MENU_DATA[key];
+              const open = mobileSection === key;
+              return (
+                <div key={key} className="border-b border-neutral-100">
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => setMobileSection(open ? null : key)}
+                    className="flex min-h-[54px] w-full items-center justify-between text-[16px] font-semibold text-ink"
+                  >
+                    {m.label}
+                    <FontAwesomeIcon icon={faChevronDown} className={`!h-3 text-neutral-400 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
+                  </button>
+                  <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+                    <div className="overflow-hidden">
+                      <div className="pb-5 pt-1">
+                        {m.columns.map((col) => (
+                          <div key={col.title} className="mb-4 last:mb-0">
+                            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-600">{col.title}</p>
+                            <div className="grid grid-cols-2 gap-x-3 gap-y-0.5">
+                              {col.links.map((link, idx) => (
+                                <Link
+                                  key={link.label}
+                                  href={link.href}
+                                  tabIndex={open && isMobileOpen ? 0 : -1}
+                                  onClick={() => setIsMobileOpen(false)}
+                                  className={`block truncate rounded-md py-2 text-[14px] ${idx === 0 ? "font-semibold text-ink" : "text-neutral-600"}`}
+                                >
+                                  {link.label}
+                                </Link>
+                              ))}
                             </div>
-                          ))}
-                        </div>
+                          </div>
+                        ))}
                       </div>
                     </div>
                   </div>
-                );
-              })}
-            </div>
+                </div>
+              );
+            })}
           </div>
 
-          <div className="grid grid-cols-2 gap-3 border-t border-white/10 bg-[#0b0b0b] p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+          <div className="grid grid-cols-2 gap-3 border-t border-neutral-200 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
             <Link
               href="/sign-in"
               tabIndex={isMobileOpen ? 0 : -1}
               onClick={() => setIsMobileOpen(false)}
-              className="rounded-xl border border-white/10 py-3.5 text-center text-sm font-bold text-white transition-colors hover:bg-white/5"
+              className="flex h-12 items-center justify-center rounded-full border border-neutral-300 text-sm font-semibold text-ink hover:border-ink"
             >
-              Sign In
+              Sign in
             </Link>
             <Link
               href="/dashboard/listings/new"
               tabIndex={isMobileOpen ? 0 : -1}
               onClick={() => setIsMobileOpen(false)}
-              className="flex items-center justify-center gap-2 rounded-xl bg-brand-500 py-3.5 text-sm font-bold text-white transition-colors hover:bg-brand-600"
+              className="flex h-12 items-center justify-center gap-2 rounded-full bg-brand-500 text-sm font-semibold text-white hover:bg-brand-600"
             >
-              <FontAwesomeIcon icon={faPlus} className="!h-3.5" />
-              Post Property
+              <FontAwesomeIcon icon={faPlus} className="!h-3" />
+              Post property
             </Link>
           </div>
         </div>

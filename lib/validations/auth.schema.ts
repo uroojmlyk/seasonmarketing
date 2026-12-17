@@ -17,6 +17,15 @@ import {
   YEARS_OPTIONS,
   showsPlan,
 } from "@/lib/auth/role-fields";
+import {
+  ALL_DEAL_OPTIONS,
+  BUDGET_RANGES,
+  BUSINESS_ROLES,
+  PROPERTY_TYPES,
+  QUALIFICATION_LEVELS,
+  SOCIAL_VALUES,
+  isIndividualEnrolRole,
+} from "@/lib/constants/enrolment-options";
 
 export const CNIC_REGEX = /^\d{5}-\d{7}-\d$/;
 export const NTN_REGEX = /^\d{7}-\d$/;
@@ -121,6 +130,88 @@ const profileShape = {
   interests: z.array(z.enum(INTEREST_VALUES)).max(10).optional(),
 };
 
+/* ============================================
+   INDIVIDUAL ENROLMENT (naya 3 step form)
+   Buyer, Property / Direct Owner, Agent, Consultant, Online Individual.
+   Sab lists allowlist se check hoti hain (koi ajeeb value DB tak nahi jati).
+   ============================================ */
+
+const placeText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `Maximum ${max} characters`)
+    .regex(/^[\p{L}\p{N} .,'()&/-]*$/u, "Please use letters and numbers only");
+
+const textList = (maxItems: number, maxLen: number) => z.array(placeText(maxLen).min(1)).max(maxItems);
+const dealList = z.array(z.enum(ALL_DEAL_OPTIONS)).max(ALL_DEAL_OPTIONS.length);
+
+export const enrolmentSchema = z.object({
+  version: z.literal(1),
+  fatherName: z.string().trim().min(2, "Please enter your father's name").max(100),
+  district: placeText(60).min(2, "Please choose your district"),
+  address: z.string().trim().min(5, "Please enter your address").max(250),
+  businessPhone: pkMobile.optional().or(z.literal("").transform(() => undefined)),
+  qualification: z
+    .object({
+      level: z.enum(QUALIFICATION_LEVELS),
+      subject: placeText(80).optional().transform((v) => (v ? v : undefined)),
+    })
+    .optional(),
+  business: z
+    .object({
+      name: optionalText(150),
+      establishedOn: z
+        .string()
+        .trim()
+        .regex(/^\d{4}-\d{2}-\d{2}$/, "Please enter a valid date")
+        .optional()
+        .or(z.literal("").transform(() => undefined)),
+      email: z.string().trim().toLowerCase().max(254).email("Please enter a valid business email").optional().or(z.literal("").transform(() => undefined)),
+      role: z.enum(BUSINESS_ROLES).optional().or(z.literal("").transform(() => undefined)),
+      address: optionalText(250),
+      phone: pkMobile.optional().or(z.literal("").transform(() => undefined)),
+      officeAddress: optionalText(250),
+      societies: textList(40, 100).optional(),
+    })
+    .optional(),
+  deals: z
+    .object({
+      buying: dealList.optional(),
+      selling: dealList.optional(),
+      rent: dealList.optional(),
+      construction: dealList.optional(),
+    })
+    .optional(),
+  social: z
+    .array(
+      z.object({
+        platform: z.enum(SOCIAL_VALUES),
+        url: z
+          .string()
+          .trim()
+          .max(300)
+          .regex(/^https?:\/\/[^\s]+\.[^\s]+$/i, "Link must start with https://"),
+      })
+    )
+    .max(10)
+    .optional(),
+  interest: z
+    .object({
+      cities: textList(40, 60).optional(),
+      propertyTypes: z.array(z.enum(PROPERTY_TYPES)).max(PROPERTY_TYPES.length).optional(),
+      societies: textList(80, 100).optional(),
+      budget: z.enum(BUDGET_RANGES).optional().or(z.literal("").transform(() => undefined)),
+    })
+    .optional(),
+});
+
+export type EnrolmentInput = z.infer<typeof enrolmentSchema>;
+
+/** Dashboard se tukron me update (har hissa optional) */
+export const enrolmentPatchSchema = enrolmentSchema.partial();
+export const ENROLMENT_KEYS = ["fatherName", "district", "address", "businessPhone", "qualification", "business", "deals", "social", "interest"] as const;
+
 /** Sirf sign up aur admin edit me (user khud profile se nahi badalta) */
 const accountExtras = {
   plan: z.enum(PLAN_VALUES).optional().or(z.literal("").transform(() => undefined)),
@@ -151,12 +242,25 @@ export const registerSchema = z
       .regex(/^[A-Za-z0-9-]*$/, "Referral code can only contain letters, numbers and dashes")
       .optional(),
     whatsappUpdates: z.boolean().optional(),
+    /** Naya individual form ye bhejta hai (business roles ka purana form nahi) */
+    enrolment: enrolmentSchema.optional(),
     ...accountExtras,
     agreeTruth: z.literal(true, { message: "Please confirm your information is true" }),
     agreeConduct: z.literal(true, { message: "Please accept the Code of Conduct" }),
     acceptTerms: z.literal(true, { message: "Please accept the terms to continue" }),
   })
   .superRefine((data, ctx) => {
+    if (data.enrolment) {
+      // Naya individual form: purane role "details" ke required sawal nahi poochte
+      if (!isIndividualEnrolRole(data.role)) {
+        ctx.addIssue({ code: "custom", path: ["role"], message: "This form is only for individual accounts" });
+      }
+      checkRoleProfile(data.role, data, ctx, false);
+      if (!data.cnic) ctx.addIssue({ code: "custom", path: ["cnic"], message: "Please enter your CNIC number" });
+      if (!data.province) ctx.addIssue({ code: "custom", path: ["province"], message: "Please choose a province" });
+      if (!data.city) ctx.addIssue({ code: "custom", path: ["city"], message: "Please choose your city" });
+      return;
+    }
     checkRoleProfile(data.role, data, ctx, true);
     if (showsPlan(data.role) && !data.plan) {
       ctx.addIssue({ code: "custom", path: ["plan"], message: "Please choose a plan" });
@@ -169,6 +273,8 @@ export type RegisterInput = z.infer<typeof registerSchema>;
 export const profileUpdateSchema = z.object({
   name: z.string().trim().min(2).max(100).optional(),
   ...profileShape,
+  /** Naye sign up form ki details (father name, qualification, business, interests) */
+  enrolment: enrolmentPatchSchema.optional(),
 });
 
 export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>;
@@ -188,6 +294,7 @@ export const adminUserEditSchema = z.object({
   ...accountExtras,
   source: z.enum(SOURCE_OPTIONS).optional().or(z.literal("").transform(() => undefined)),
   referralCode: optionalText(40),
+  enrolment: enrolmentPatchSchema.optional(),
 });
 
 export type AdminUserEditInput = z.infer<typeof adminUserEditSchema>;

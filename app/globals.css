@@ -1,3 +1,5 @@
+
+/* FILE PATH: app/globals.css   (REPLACE) */
 @import "tailwindcss";
 
 @theme {
@@ -14,7 +16,7 @@
   --color-ink-card: #1c1c1c;
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 
   --animate-float: float 6s ease-in-out infinite;
   --animate-float-slow: float 9s ease-in-out infinite;
@@ -54,14 +56,16 @@ html { scroll-behavior: smooth; }
 
 body {
   font-family: var(--font-sans);
-  color: #171717;
+  /* Thora mota (450) taake chhota text bhi saaf parha jaye */
+  font-weight: 450;
+  color: #111111;
   background: #ffffff;
   -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3, h4 {
   font-family: var(--font-display);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.015em;
   text-wrap: balance;
 }
 

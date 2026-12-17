@@ -1,0 +1,245 @@
+// FILE PATH: features/auth/components/enrolment/EnrolMedia.tsx   (REPLACE)
+// Profile picture (khud passport size + blue background) aur CNIC front / back upload (front se auto details).
+"use client";
+
+import { useRef, useState } from "react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faCamera, faCircleCheck, faIdCard, faRotate, faTrashCan, faWandMagicSparkles } from "@fortawesome/free-solid-svg-icons";
+import { compressImage, passportPhoto, readCnic, type CnicData } from "./imageTools";
+
+const MAX_BYTES = 12 * 1024 * 1024;
+
+/* ---------------- Passport photo ---------------- */
+
+export function PassportPhotoField({
+  value,
+  onChange,
+  error,
+}: {
+  /** Passport JPEG dataURL */
+  value: string;
+  onChange: (dataUrl: string) => void;
+  error?: string;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const original = useRef<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [blue, setBlue] = useState(true);
+  const [note, setNote] = useState("");
+
+  const run = async (file: File, useBlue: boolean) => {
+    setBusy(true);
+    setNote("");
+    try {
+      const r = await passportPhoto(file, useBlue);
+      onChange(r.dataUrl);
+      if (!r.faceFound) setNote("We could not find your face clearly. Please use a front facing photo.");
+      else if (r.lowRes) setNote("This photo was taken from far away, so it looks a little soft. A closer photo looks sharper.");
+      else if (useBlue && !r.blueApplied) setNote("We could not change the background on this device. A photo with a plain wall works best.");
+    } catch {
+      setNote("This photo could not be read. Please try another JPG or PNG photo.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onFile = (f?: File) => {
+    if (!f) return;
+    if (!f.type.startsWith("image/")) return setNote("Please choose a photo (JPG or PNG).");
+    if (f.size > MAX_BYTES) return setNote("This photo is too large. Please use one under 12MB.");
+    original.current = f;
+    run(f, blue);
+  };
+
+  return (
+    <div className="flex items-center gap-4">
+      <button
+        type="button"
+        onClick={() => input.current?.click()}
+        aria-label={value ? "Change profile picture" : "Add profile picture"}
+        className={`group relative flex h-[112px] w-[87px] shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed transition-colors ${
+          error ? "border-red-400 bg-red-50/40" : value ? "border-transparent" : "border-neutral-300 bg-white hover:border-brand-500 hover:bg-brand-50/50"
+        }`}
+      >
+        {value ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={value} alt="Your passport photo" className="h-full w-full object-cover" />
+        ) : (
+          <span className="flex flex-col items-center gap-1.5 text-neutral-500 group-hover:text-brand-600">
+            <FontAwesomeIcon icon={faCamera} className="h-5 w-5" />
+            <span className="text-[11px] font-semibold">Add photo</span>
+          </span>
+        )}
+        {busy && (
+          <span className="absolute inset-0 flex items-center justify-center bg-white/80">
+            <span className="h-6 w-6 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
+          </span>
+        )}
+      </button>
+
+      <div className="min-w-0 flex-1">
+        <p className="text-[13px] font-semibold text-neutral-800">Profile picture</p>
+        <p className="mt-0.5 text-[12.5px] leading-snug text-neutral-600">
+          Any clear photo. We find your face, straighten it and make it passport size with a blue background.
+        </p>
+        <div className="mt-2.5 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => input.current?.click()}
+            className="inline-flex h-9 items-center gap-2 rounded-lg bg-ink px-3.5 text-[13px] font-semibold text-white transition-colors hover:bg-neutral-800"
+          >
+            <FontAwesomeIcon icon={value ? faRotate : faCamera} className="h-3 w-3" />
+            {value ? "Change" : "Upload photo"}
+          </button>
+          {value && (
+            <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-neutral-300 px-3 text-[13px] font-semibold text-ink transition-colors hover:border-ink">
+              <input
+                type="checkbox"
+                checked={blue}
+                onChange={(e) => {
+                  setBlue(e.target.checked);
+                  if (original.current) run(original.current, e.target.checked);
+                }}
+                className="h-4 w-4 accent-[#2b67c6]"
+              />
+              <FontAwesomeIcon icon={faWandMagicSparkles} className="h-3 w-3 text-[#2b67c6]" />
+              Blue background
+            </label>
+          )}
+        </div>
+        {busy && <p className="mt-1.5 text-[12.5px] font-medium text-brand-700">Making your passport photo...</p>}
+        {(error || note) && !busy && <p className={`mt-1.5 text-[12.5px] font-medium ${error ? "text-red-600" : "text-amber-700"}`}>{error || note}</p>}
+      </div>
+
+      <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0] ?? undefined)} />
+    </div>
+  );
+}
+
+/* ---------------- CNIC front / back ---------------- */
+
+function CnicSlot({
+  side,
+  value,
+  onChange,
+  error,
+  busy,
+}: {
+  side: "Front" | "Back";
+  value: string;
+  onChange: (dataUrl: string, file?: File) => void;
+  error?: string;
+  busy?: boolean;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const [note, setNote] = useState("");
+  return (
+    <div>
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={() => input.current?.click()}
+        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && input.current?.click()}
+        aria-label={`${value ? "Change" : "Upload"} CNIC ${side.toLowerCase()} photo`}
+        className={`group relative flex h-24 w-full cursor-pointer sm:h-28 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed transition-all duration-200 ${
+          error ? "border-red-400 bg-red-50/40" : value ? "border-transparent" : "border-neutral-300 bg-white hover:border-brand-500 hover:bg-brand-50/50"
+        }`}
+      >
+        {value ? (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={value} alt={`CNIC ${side.toLowerCase()}`} className="h-full w-full object-cover" />
+            <span className="absolute left-2 top-2 inline-flex items-center gap-1 rounded-md bg-black/60 px-2 py-0.5 text-[11px] font-semibold text-white">
+              <FontAwesomeIcon icon={faCircleCheck} className="h-2.5 w-2.5 text-emerald-400" /> {side}
+            </span>
+            <button
+              type="button"
+              aria-label={`Remove CNIC ${side.toLowerCase()}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onChange("");
+              }}
+              className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-md bg-white/90 text-neutral-700 hover:text-red-600"
+            >
+              <FontAwesomeIcon icon={faTrashCan} className="h-3 w-3" />
+            </button>
+          </>
+        ) : (
+          <span className="flex flex-col items-center gap-1.5 text-neutral-500 group-hover:text-brand-600">
+            <FontAwesomeIcon icon={faIdCard} className="h-5 w-5" />
+            <span className="text-[13px] font-semibold">CNIC {side.toLowerCase()}</span>
+            <span className="text-[11px]">Tap to upload</span>
+          </span>
+        )}
+        {busy && (
+          <span className="absolute inset-x-0 bottom-0 flex items-center gap-2 bg-ink/85 px-3 py-1.5 text-[12px] font-semibold text-white">
+            <span className="h-3 w-3 animate-spin rounded-full border-2 border-brand-400 border-t-transparent" />
+            Reading your CNIC...
+          </span>
+        )}
+      </div>
+      {(error || note) && <p className="mt-1.5 text-[12.5px] font-medium text-red-600">{error || note}</p>}
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={async (e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (!f) return;
+          if (!f.type.startsWith("image/")) return setNote("Please choose a photo (JPG or PNG).");
+          if (f.size > MAX_BYTES) return setNote("This photo is too large. Please use one under 12MB.");
+          setNote("");
+          try {
+            onChange(await compressImage(f), f);
+          } catch {
+            setNote("This photo could not be read. Please try another one.");
+          }
+        }}
+      />
+    </div>
+  );
+}
+
+export function CnicPhotos({
+  front,
+  back,
+  onFront,
+  onBack,
+  onDetected,
+  errors,
+}: {
+  front: string;
+  back: string;
+  onFront: (v: string) => void;
+  onBack: (v: string) => void;
+  /** Front se parhi gayi details (sirf khali fields bharti hain) */
+  onDetected: (d: CnicData) => void;
+  errors: { front?: string; back?: string };
+}) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="grid grid-cols-2 gap-3">
+      <CnicSlot
+        side="Front"
+        value={front}
+        busy={busy}
+        error={errors.front}
+        onChange={async (v, file) => {
+          onFront(v);
+          if (!file) return;
+          setBusy(true);
+          try {
+            onDetected(await readCnic(file));
+          } catch {
+            /* OCR na chale to user khud likhe */
+          } finally {
+            setBusy(false);
+          }
+        }}
+      />
+      <CnicSlot side="Back" value={back} error={errors.back} onChange={(v) => onBack(v)} />
+    </div>
+  );
+}

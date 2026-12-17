@@ -1,6 +1,6 @@
-// FILE PATH: features/auth/components/AuthUI.tsx   (NEW)
-// Sign in, sign up aur password reset ke liye ek jaisa design.
-// Card: left side transparent black (peeche photo dikhti hai), right side white form.
+// FILE PATH: features/auth/components/AuthUI.tsx   (REPLACE)
+// Sign in, sign up aur password reset ke liye ek jaisa design (naya sign up form jaisa):
+// Card: left side solid black panel (orange glow), right side halka garam grey (white nahi), white fields.
 // Har form isi file ke inputs / buttons use karta hai, taake spacing aur fonts har jagah same rahein.
 "use client";
 
@@ -64,19 +64,22 @@ export function AuthCard({
 }) {
   return (
     <div
-      className={`mx-auto w-full overflow-hidden rounded-[22px] shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)] ring-1 ring-white/15 lg:grid ${
-        wide ? "max-w-[1140px] lg:grid-cols-[340px_minmax(0,1fr)]" : "max-w-[960px] lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1fr)]"
+      className={`mx-auto w-full overflow-hidden rounded-3xl shadow-[0_30px_80px_-24px_rgba(0,0,0,0.6)] lg:grid ${
+        wide ? "max-w-[1180px] lg:grid-cols-[320px_minmax(0,1fr)]" : "max-w-[980px] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)]"
       }`}
     >
-      <aside className="relative bg-black/55 px-6 py-7 text-white backdrop-blur-[6px] sm:px-8 sm:py-8 lg:px-10 lg:py-11">
-        <div className="lg:sticky lg:top-8">
-          {eyebrow && <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-brand-400">{eyebrow}</p>}
-          <h2 className="mt-3 font-display text-[2rem] font-bold leading-[1.05] tracking-tight sm:text-[2.35rem] lg:text-[2.6rem]">{title}</h2>
-          {text && <p className="mt-4 max-w-sm text-[15px] leading-relaxed text-white/75">{text}</p>}
-          {aside && <div className="mt-8">{aside}</div>}
+      {/* Mobile: chhote cards (sign in, forgot password) me kaala panel nahi, form seedha upar se shuru. Lambe form (wide) me steps ke liye rehta hai. */}
+      <aside className={`relative overflow-hidden bg-ink px-5 py-5 text-white sm:block sm:px-8 sm:py-7 lg:px-10 lg:py-11 ${wide ? "" : "hidden"}`}>
+        <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-brand-500/20 blur-3xl" />
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -left-16 hidden h-56 w-56 rounded-full border-[28px] border-white/[0.04] lg:block" />
+        <div className="relative lg:sticky lg:top-8">
+          {eyebrow && <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-brand-400">{eyebrow}</p>}
+          <h2 className="mt-2 font-display text-[1.6rem] font-extrabold leading-[1.08] tracking-tight sm:text-[2.1rem] lg:mt-3 lg:text-[2.5rem]">{title}</h2>
+          {text && <p className="mt-3 hidden max-w-sm text-[15px] leading-relaxed text-white/75 sm:block">{text}</p>}
+          {aside && <div className="mt-5 lg:mt-8">{aside}</div>}
         </div>
       </aside>
-      <div className="bg-white px-5 py-7 text-ink sm:px-9 sm:py-9 lg:px-11 lg:py-11">{children}</div>
+      <div className="bg-[#eeece7] px-4 py-5 text-ink sm:px-9 sm:py-9 lg:px-11 lg:py-11">{children}</div>
     </div>
   );
 }
@@ -404,10 +407,10 @@ export function Field({
 /* ---------- Inputs ---------- */
 
 export const inputCls = (error?: string | boolean) =>
-  `h-12 w-full rounded-lg border bg-white px-3.5 text-[15px] text-ink outline-none transition-[border-color,box-shadow] placeholder:text-neutral-400 disabled:cursor-not-allowed disabled:bg-neutral-50 disabled:text-neutral-500 ${
+  `h-12 w-full rounded-xl border-0 bg-white px-3.5 text-[15px] font-medium text-ink outline-none ring-1 transition-[box-shadow] duration-200 placeholder:font-normal placeholder:text-neutral-400 disabled:cursor-not-allowed disabled:bg-white/60 disabled:text-neutral-500 sm:h-[52px] ${
     error
-      ? "border-red-500 focus:ring-4 focus:ring-red-500/10"
-      : "border-neutral-300 hover:border-neutral-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"
+      ? "ring-red-400 shadow-[0_0_0_3px_rgba(239,68,68,0.12)]"
+      : "shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-black/[0.08] hover:ring-black/20 focus:ring-2 focus:ring-brand-500 focus:shadow-[0_0_0_4px_rgba(255,106,0,0.12)]"
   }`;
 
 type TextInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "onChange" | "value"> & {
@@ -602,7 +605,7 @@ export function PrimaryButton({
     <button
       {...rest}
       disabled={loading || rest.disabled}
-      className={`inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-brand-500 px-6 text-[15px] font-semibold text-white transition-colors hover:bg-brand-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30 disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
+      className={`inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand-500 px-6 text-[15px] font-bold text-white shadow-lg shadow-brand-500/25 transition-all hover:-translate-y-px hover:bg-brand-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30 disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
     >
       {loading ? (
         <>
@@ -620,7 +623,7 @@ export function SecondaryButton({ children, className = "", ...rest }: React.But
   return (
     <button
       {...rest}
-      className={`inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-neutral-300 bg-white px-5 text-[15px] font-semibold text-ink transition-colors hover:border-neutral-400 hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-neutral-300/60 disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
+      className={`inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-neutral-300 bg-white px-5 text-[15px] font-semibold text-ink transition-colors hover:border-neutral-400 hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-neutral-300/60 disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
     >
       {children}
     </button>

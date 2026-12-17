@@ -18,7 +18,8 @@ import { enforceRateLimit } from "@/lib/utils/rate-limit";
  * - Role, status, email, mobile, CNIC yahan se change nahi ho sakte
  * - Naya WhatsApp number kisi aur account par pehle se na ho
  * - details keys role ki allowlist se check
- * - Rate limit: 20 updates / ghanta per user
+ * - Rate limit: 30 updates / ghanta per user
+ * - Naye sign up form ki details ("enrolment") bhi yahin se, hissa hissa update hoti hain
  */
 
 function maskCnic(cnic?: string): string | null {
@@ -90,6 +91,8 @@ export async function GET() {
           team: user.profile?.team ?? [],
           teamShareLeads: !!user.profile?.teamShareLeads,
           trialEndsAt: user.profile?.trialEndsAt ?? null,
+          /** Naye sign up form ki details (purane users ke liye null) */
+          enrolment: user.profile?.enrolment ?? null,
         },
       },
     });
@@ -102,7 +105,7 @@ export async function PATCH(req: NextRequest) {
   try {
     const session = await requireAuth();
 
-    const limited = enforceRateLimit(req, "account-profile", 20, 60 * 60 * 1000, session.id);
+    const limited = enforceRateLimit(req, "account-profile", 30, 60 * 60 * 1000, session.id);
     if (limited) return limited;
 
     let body: unknown;
@@ -158,7 +161,7 @@ export async function PATCH(req: NextRequest) {
       }
 
       // Baqi sab fields ek jagah se (lib/auth/profile-fields.ts)
-      Object.assign(set, profileSet(role, d, body));
+      Object.assign(set, profileSet(role, d, body, { enrolment: true }));
     }
 
     if (Object.keys(set).length === 0) return apiSuccess({ updated: false });

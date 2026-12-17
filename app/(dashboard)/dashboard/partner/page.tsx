@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import MemberSummary from "@/features/dashboard/components/MemberSummary";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faArrowRight,
@@ -255,6 +256,8 @@ export default function PartnerDashboardPage() {
       />
 
       <ReviewBanner profile={profile} />
+
+      <MemberSummary />
 
       {canList ? (
         <MyListings />

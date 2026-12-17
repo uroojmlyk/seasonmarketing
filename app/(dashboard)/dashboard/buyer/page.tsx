@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import MemberSummary from "@/features/dashboard/components/MemberSummary";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faHeart, faSpinner, faLocationDot, faSearch, faCodeCompare, faEnvelope
@@ -69,6 +70,10 @@ export default function BuyerDashboardPage() {
               <FontAwesomeIcon icon={faSearch} className="h-4 w-4" /> Browse
             </Link>
           </div>
+        </div>
+
+        <div className="mb-8 empty:hidden">
+          <MemberSummary />
         </div>
 
         {isLoading ? (
