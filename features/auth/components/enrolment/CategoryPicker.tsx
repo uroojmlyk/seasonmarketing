@@ -1,7 +1,8 @@
-// FILE PATH: features/auth/components/enrolment/CategoryPicker.tsx   (NEW)
-// Sign up ka pehla qadam: 12 categories EK hi screen par (scroll ke baghair).
-// Individuals pehle (Buyer, Property / Direct Owner, Agent, Consultant, Online Individual),
-// phir Companies and businesses. Upar "3 simple steps" taake user ghabraye nahi.
+// FILE PATH: features/auth/components/enrolment/CategoryPicker.tsx   (REPLACE)
+// Sign up ka pehla qadam: 12 categories EK hi screen par.
+// Individuals pehle (Investor / Buyer, Property / Direct Owner, Agent, Consultant, Online Individual),
+// phir Companies and businesses. Upar "8 short sections · about 5 minutes" taake user ghabraye nahi.
+// Pehle se bhara hua form ho to "Continue" usi data ke saath khulta hai.
 "use client";
 
 import Link from "next/link";
@@ -12,6 +13,7 @@ import type { PublicRole } from "@/features/auth/types/auth.types";
 import { ROLE_META } from "@/lib/auth/role-config";
 import { BUSINESS_ENROL_ROLES, INDIVIDUAL_ENROL_ROLES } from "@/lib/constants/enrolment-options";
 
+/** Purana export (kahin aur use ho to na toote) */
 export const ENROL_STEPS = ["Personal information", "Business experience", "Interests"];
 
 function Tile({ id, active, onPick }: { id: PublicRole; active: boolean; onPick: () => void }) {
@@ -58,19 +60,10 @@ export default function CategoryPicker({ value, onChange, onContinue }: { value?
           <h1 className="font-display text-[1.375rem] font-extrabold leading-tight tracking-tight text-ink sm:text-[1.85rem]">Who are you joining as?</h1>
           <p className="mt-1 hidden text-sm text-neutral-600 sm:block">Choose one. The form then asks only what fits you.</p>
         </div>
-        {/* 3 steps: pehle se pata ho kitna kaam hai */}
-        <ol className="flex items-center gap-1.5 text-[12px] font-semibold text-neutral-700 sm:text-[13px]" aria-label="Sign up steps">
-          {ENROL_STEPS.map((s, i) => (
-            <li key={s} className="flex items-center gap-1.5">
-              <span className="flex h-5 w-5 items-center justify-center rounded-full bg-ink text-[11px] text-white">{i + 1}</span>
-              <span className="whitespace-nowrap">{s.replace(" information", " info").replace(" experience", "")}</span>
-              {i < ENROL_STEPS.length - 1 && <span className="mx-0.5 h-px w-3 bg-neutral-300 sm:w-5" />}
-            </li>
-          ))}
-          <li className="ml-1 hidden items-center gap-1 text-neutral-500 sm:flex">
-            <FontAwesomeIcon icon={faClock} className="h-3 w-3" /> 4 min
-          </li>
-        </ol>
+        {/* Pehle se pata ho kitna kaam hai */}
+        <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-neutral-700 sm:text-[13px]">
+          <FontAwesomeIcon icon={faClock} className="h-3 w-3 text-brand-600" /> Free registration · 8 short sections · about 5 minutes
+        </p>
       </div>
 
       <div role="radiogroup" aria-label="Account type" className="mt-3 grid gap-3 sm:mt-4 sm:gap-4 lg:mt-5 lg:grid-cols-[0.8fr_1.2fr] lg:gap-5">

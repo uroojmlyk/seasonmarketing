@@ -1,5 +1,6 @@
 // FILE PATH: features/auth/components/enrolment/EnrolMedia.tsx   (REPLACE)
-// Profile picture (khud passport size + blue background) aur CNIC front / back upload (front se auto details).
+// Profile picture (khud passport size + blue background). Button ka naam "Upload photo".
+// CNIC front / back aur business documents ke parts bhi yahan hain (enrollment form ab inhen nahi dikhata, dashboard / doosri jagah ke liye rakhe hain).
 "use client";
 
 import { useRef, useState } from "react";
@@ -66,18 +67,18 @@ export function PassportPhotoField({
       <button
         type="button"
         onClick={() => input.current?.click()}
-        aria-label={value ? "Change profile picture" : "Add profile picture"}
-        className={`group relative flex h-[112px] w-[87px] shrink-0 items-center justify-center overflow-hidden rounded-xl border-2 border-dashed transition-colors ${
-          error ? "border-red-400 bg-red-50/40" : value ? "border-transparent" : "border-neutral-300 bg-white hover:border-brand-500 hover:bg-brand-50/50"
+        aria-label={value ? "Change profile picture" : "Upload photo"}
+        className={`group relative flex h-[112px] w-[87px] shrink-0 items-center justify-center overflow-hidden border-2 border-dashed transition-colors duration-300 ${
+          error ? "border-red-500 bg-red-50/40" : value ? "border-transparent" : "border-[#8f8f8f] bg-white hover:border-brand-500 hover:bg-brand-50/50"
         }`}
       >
         {value ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={value} alt="Your passport photo" className="h-full w-full object-cover" />
         ) : (
-          <span className="flex flex-col items-center gap-1.5 text-neutral-500 group-hover:text-brand-600">
+          <span className="flex flex-col items-center gap-1.5 text-neutral-700 group-hover:text-brand-600">
             <FontAwesomeIcon icon={faCamera} className="h-5 w-5" />
-            <span className="text-[11px] font-semibold">Add photo</span>
+            <span className="text-center text-[11px] font-semibold leading-tight">Upload photo</span>
           </span>
         )}
         {busy && (
@@ -88,21 +89,21 @@ export function PassportPhotoField({
       </button>
 
       <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-semibold text-neutral-800">Profile picture</p>
-        <p className="mt-0.5 text-[12.5px] leading-snug text-neutral-600">
-          Any clear photo. We find your face, straighten it and make it passport size with a blue background.
+        <p className="text-[14px] font-bold text-ink">Profile Picture</p>
+        <p className="mt-0.5 text-[13px] leading-snug text-neutral-800">
+          Any clear photo. We make it passport size with a blue background.
         </p>
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => input.current?.click()}
-            className="inline-flex h-9 items-center gap-2 rounded-lg bg-ink px-3.5 text-[13px] font-semibold text-white transition-colors hover:bg-neutral-800"
+            className="inline-flex h-9 items-center gap-2 bg-ink px-3.5 text-[13px] font-semibold text-white transition-colors duration-300 hover:bg-brand-500"
           >
             <FontAwesomeIcon icon={value ? faRotate : faCamera} className="h-3 w-3" />
-            {value ? "Change" : "Upload photo"}
+            {value ? "Change photo" : "Upload photo"}
           </button>
           {value && (
-            <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-neutral-300 px-3 text-[13px] font-semibold text-ink transition-colors hover:border-ink">
+            <label className="inline-flex h-9 cursor-pointer items-center gap-2 border border-[#8f8f8f] px-3 text-[13px] font-semibold text-ink transition-colors duration-300 hover:border-brand-500">
               <input
                 type="checkbox"
                 checked={blue}

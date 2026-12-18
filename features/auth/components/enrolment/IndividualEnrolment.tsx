@@ -1,80 +1,66 @@
 // FILE PATH: features/auth/components/enrolment/IndividualEnrolment.tsx   (REPLACE)
-// Individuals ka sign up (Buyer, Property / Direct Owner, Agent, Consultant, Online Individual).
-//   Step 1  Personal information
-//   Step 2  Business experience (buyer / owner ke liye optional, "Skip" button)
-//   Step 3  Interests
-//   Finish  Password + agreements  ->  "Create account"
-// - Right side live preview (mobile par "Preview" button).
+// Season Marketing Services: Enrollment Form (individual categories: Investor / Buyer, Property / Direct Owner,
+// Agent, Consultant, Online Individual). 8 sections, ek waqt me ek:
+//   1 Personal Information        2 Contact Details & Address   3 Educational Qualification
+//   4 Business Information (opt)  5 Professional Experience     6 Social Media Accounts (opt)
+//   7 Future Business Interests   8 Declaration + password  ->  "Submit enrollment"
+// - Category form ke andar hi badal sakte hain (bhara hua data rehta hai).
 // - Har tabdeeli is device par khud save hoti hai (bijli / internet jaye to bhi data rehta hai).
-// - CNIC front se Name, Father name, CNIC no. khud bharte hain (user badal sakta hai).
+// - Upar wali details (logo, title, "Fill the 8 sections...") sirf pehle section par. Baqi sections seedha form se shuru.
+// - Back / Next hamesha neeche chipke rehte hain (mobile par bhi).
+// - Fields: seedhe kone, har waqt dikhne wala border, hover par orange (EnrolUI ke StackedLabels).
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faArrowLeft,
   faArrowRight,
   faBuilding,
-  faCartShopping,
   faCheck,
+  faChevronDown,
   faCircleCheck,
   faCloud,
   faEnvelope,
-  faGraduationCap,
-  faHammer,
-  faHandshake,
-  faHouse,
-  faIdCard,
-  faLocationDot,
-  faMapLocationDot,
-  faShareNodes,
-  faStar,
-  faWallet,
-  faHandHoldingDollar,
-  faKey,
   faLock,
+  faPaperPlane,
   faPhone,
-  faPlus,
-  faTrashCan,
   faTriangleExclamation,
   faWifi,
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
-import { Alert, PasswordInput, PasswordRules, WhatsAppIcon, passwordOk, uploadDocument } from "@/features/auth/components/AuthUI";
+import { Alert, PasswordRules, WhatsAppIcon, passwordOk, uploadDocument } from "@/features/auth/components/AuthUI";
 import { ROLE_ICONS } from "@/features/auth/components/RoleSelector";
 import { ROLE_META, type PublicRoleId } from "@/lib/auth/role-config";
-import { INTERESTS, JOB_ROLES, PROVINCES, ROLE_FORMS, isBusinessRole } from "@/lib/auth/role-fields";
-import { citiesOf, districtsOf, provinceFromCnic, ALL_CITIES } from "@/lib/constants/pakistan-locations";
+import { JOB_ROLES, PROVINCES, ROLE_FORMS, isBusinessRole } from "@/lib/auth/role-fields";
+import { ALL_CITIES, districtsOf, provinceFromCnic } from "@/lib/constants/pakistan-locations";
 import {
-  BUDGET_RANGES,
+  BUSINESS_INTEREST_GROUPS,
   BUSINESS_ROLES,
-  DEAL_KINDS,
-  PROPERTY_TYPES,
+  INDIVIDUAL_ENROL_ROLES,
   QUALIFICATIONS,
-  SOCIAL_PLATFORMS,
+  SOCIAL_FIELDS,
   SOCIETIES_BY_CITY,
-  businessStepOptional,
   sortAZ,
-  societiesFor,
   subjectsOf,
-  type DealKey,
+  type IndividualEnrolRole,
 } from "@/lib/constants/enrolment-options";
-import { Dropdown, F, Group, In, MultiSelect, OTHER, OptionCard, Pill } from "./EnrolUI";
-import { BusinessDocsField, CnicPhotos, PassportPhotoField } from "./EnrolMedia";
+import { Combo, Dropdown, F, In, MultiSelect, PasswordField, StackedLabels } from "./EnrolUI";
+import { PassportPhotoField } from "./EnrolMedia";
+import EnrolExperience from "./EnrolExperience";
 import EnrolPreview, { PreviewStrip } from "./EnrolPreview";
 import { SocialBadge } from "./SocialIcons";
-import { ENROL_STEPS } from "./CategoryPicker";
 import { dataUrlToFile } from "./imageTools";
-import { EMPTY_DRAFT, clearDraft, saveDraft, type EnrolDraft } from "./types";
-import { dealsInFrom, socialFields } from "./mapping";
+import { EMPTY_DRAFT, ENROL_SECTIONS, clearDraft, saveDraft, type EnrolDraft } from "./types";
+import { cityFromDistrict, dealsInFromExperience, experiencePayload, socialFields, socialFromLinks } from "./mapping";
 
 const MOBILE_RE = /^03\d{9}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CNIC_RE = /^\d{5}-\d{7}-\d$/;
-const URL_RE = /^https?:\/\/\S+\.\S+$/i;
+const LINK_RE = /^[^\s<>"]{2,300}$/;
+const THIS_YEAR = new Date().getFullYear();
 
 const normMobile = (value: string) => {
   let s = value.replace(/[\s-]/g, "");
@@ -92,38 +78,164 @@ const fmtCnic = (v: string) => {
   if (d.length <= 12) return `${d.slice(0, 5)}-${d.slice(5)}`;
   return `${d.slice(0, 5)}-${d.slice(5, 12)}-${d.slice(12)}`;
 };
+const validDob = (v: string) => {
+  const t = Date.parse(v);
+  return !Number.isNaN(t) && t < Date.now() && t > Date.parse("1900-01-01");
+};
 
 const PROVINCE_LABELS = sortAZ(PROVINCES.map((p) => p.label));
 const provinceValue = (label: string) => PROVINCES.find((p) => p.label === label)?.value ?? "";
 const provinceText = (value: string) => PROVINCES.find((p) => p.value === value)?.label ?? "";
+const LAST = ENROL_SECTIONS.length - 1;
 
-const DEAL_ICONS: Record<DealKey, IconDefinition> = {
-  buying: faCartShopping,
-  selling: faHandHoldingDollar,
-  rent: faKey,
-  construction: faHammer,
-};
 type Errors = Record<string, string>;
+
+/* ---------------- Brand ---------------- */
+
+/** Season Marketing ka nishan: kaala dabba, orange chhat, "SM" */
+export function SeasonMark({ className = "h-10 w-10" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
+      <rect width="40" height="40" rx="11" fill="#0a0a0a" />
+      <path d="M9.5 17.5 20 9.5l10.5 8" fill="none" stroke="#ff6a00" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+      <text x="20" y="30.5" textAnchor="middle" fontFamily="inherit" fontSize="12.5" fontWeight="800" letterSpacing="0.5" fill="#fff">
+        SM
+      </text>
+    </svg>
+  );
+}
+
+/* ---------------- Category switch (form ke andar) ---------------- */
+
+function CategorySwitch({ role, onChange, onOther, compact }: { role: IndividualEnrolRole; onChange: (r: IndividualEnrolRole) => void; onOther: () => void; compact?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", off);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", off);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative min-w-0 max-w-full">
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        title="Change category"
+        className={`inline-flex max-w-full items-center gap-2 border border-[#8f8f8f] bg-white pl-1 pr-3 text-left transition-colors duration-300 hover:border-brand-500 ${compact ? "h-9" : "h-10"}`}
+      >
+        <span className={`flex shrink-0 items-center justify-center bg-brand-500 text-white ${compact ? "h-7 w-7" : "h-8 w-8"}`}>
+          <FontAwesomeIcon icon={ROLE_ICONS[role]} className="h-3 w-3" />
+        </span>
+        <span className="min-w-0 truncate text-[13px]">
+          <span className={`text-neutral-700 ${compact ? "hidden" : "max-[379px]:hidden"}`}>Registering as </span>
+          <span className="font-bold text-ink">{ROLE_META[role].label}</span>
+        </span>
+        <FontAwesomeIcon icon={faChevronDown} className={`h-2.5 w-2.5 shrink-0 text-ink transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div className={`absolute top-[calc(100%+4px)] z-50 w-[min(320px,calc(100vw-2rem))] overflow-hidden border border-neutral-400 bg-white p-1 shadow-[0_18px_40px_-16px_rgba(0,0,0,0.3)] ${compact ? "right-0" : "left-0"}`}>
+          <p className="px-3 pb-1 pt-2 text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-700">Change category. Your answers stay.</p>
+          <ul role="listbox" aria-label="Category">
+            {INDIVIDUAL_ENROL_ROLES.map((r) => (
+              <li key={r}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={r === role}
+                  onClick={() => {
+                    onChange(r);
+                    setOpen(false);
+                  }}
+                  className={`flex w-full items-center gap-3 px-3 py-2.5 text-left text-[14px] transition-colors ${r === role ? "bg-brand-50 font-semibold text-brand-800" : "text-ink hover:bg-neutral-100"}`}
+                >
+                  <FontAwesomeIcon icon={ROLE_ICONS[r]} className="h-3.5 w-4 text-neutral-700" />
+                  <span className="flex-1">{ROLE_META[r].label}</span>
+                  {r === role && <FontAwesomeIcon icon={faCheck} className="h-3 w-3 text-brand-600" />}
+                </button>
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={onOther}
+            className="mt-1 flex w-full items-center justify-between gap-2 border-t border-neutral-200 px-3 py-2.5 text-left text-[13px] font-semibold text-brand-700 hover:bg-brand-50"
+          >
+            <span className="flex items-center gap-2">
+              <FontAwesomeIcon icon={faBuilding} className="h-3.5 w-3.5" /> A company or business? See all categories
+            </span>
+            <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3" />
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------------- Section card (PDF jaisa: number, title, line) ---------------- */
+
+function Section({ n, children, action }: { n: number; children: ReactNode; action?: ReactNode }) {
+  const s = ENROL_SECTIONS[n];
+  return (
+    <section className="border border-neutral-300 bg-[#f7f6f3] p-4 sm:p-6 2xl:p-7">
+      <div className="mb-4 flex flex-wrap items-start gap-x-3 gap-y-3 border-b border-neutral-300 pb-3.5 sm:mb-5 sm:gap-x-3.5 sm:pb-4">
+        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center bg-brand-600 text-[15px] font-bold text-white sm:h-10 sm:w-10">{n + 1}</span>
+        <div className="min-w-0 flex-1 basis-[200px]">
+          <h2 className="font-display text-[1.2rem] font-extrabold leading-tight tracking-tight text-ink sm:text-[1.45rem]">
+            {s.title}
+            {"optional" in s && s.optional && <span className="ml-1.5 align-middle text-[13px] font-semibold text-neutral-700">(optional)</span>}
+          </h2>
+          <p className="mt-0.5 text-[13.5px] leading-snug text-neutral-800 sm:text-[14px]">{s.text}</p>
+        </div>
+        {action && <div className="shrink-0 max-sm:w-full">{action}</div>}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+const Grid = ({ cols = 2, children }: { cols?: 2 | 3 | 4; children: ReactNode }) => (
+  <div
+    className={`grid gap-x-3 gap-y-3.5 sm:gap-x-4 sm:gap-y-4 ${
+      cols === 4 ? "sm:grid-cols-2 xl:grid-cols-4" : cols === 3 ? "sm:grid-cols-2 xl:grid-cols-3" : "sm:grid-cols-2"
+    }`}
+  >
+    {children}
+  </div>
+);
+
+/* ================================================================= */
 
 export default function IndividualEnrolment({
   role,
   initial,
   initialStep = 0,
   restored,
+  onRoleChange,
   onChangeRole,
 }: {
-  role: PublicRoleId;
+  role: IndividualEnrolRole;
   initial?: EnrolDraft;
   initialStep?: number;
   restored?: boolean;
+  /** Form ke andar category badli (data wahi rehta hai) */
+  onRoleChange: (r: IndividualEnrolRole) => void;
+  /** Sab categories wali screen (company / business ke liye) */
   onChangeRole: () => void;
 }) {
   const router = useRouter();
   const topRef = useRef<HTMLDivElement>(null);
   const [d, setD] = useState<EnrolDraft>(initial ?? EMPTY_DRAFT);
-  const [step, setStep] = useState(initialStep);
-  /** Business registration documents (optional). Files draft me save nahi hoteen, account banne ke baad upload hoti hain. */
-  const [bizDocs, setBizDocs] = useState<File[]>([]);
+  const [step, setStep] = useState(Math.min(initialStep, LAST));
+  const [reached, setReached] = useState(Math.min(initialStep, LAST));
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [errors, setErrors] = useState<Errors>({});
@@ -138,20 +250,22 @@ export default function IndividualEnrolment({
 
   const meta = ROLE_META[role];
   const cfg = ROLE_FORMS[role];
-  const bizOptional = businessStepOptional(role);
-  const TOTAL = 4; // 3 steps + finish
 
   /* ---------- auto save (har tabdeeli ke 400ms baad, aur page chhodte waqt) ---------- */
-  const latest = useRef({ d, step });
-  latest.current = { d, step };
+  const latest = useRef({ d, step, role });
+  latest.current = { d, step, role };
   const persist = useCallback(() => {
-    if (saveDraft({ role, step: latest.current.step, data: latest.current.d, savedAt: Date.now() })) setSavedAt(Date.now());
-  }, [role]);
+    const { d: data, step: s, role: r } = latest.current;
+    if (saveDraft({ role: r, step: s, data, savedAt: Date.now() })) setSavedAt(Date.now());
+  }, []);
 
   useEffect(() => {
     const t = setTimeout(persist, 400);
     return () => clearTimeout(t);
-  }, [d, step, persist]);
+  }, [d, step, role, persist]);
+
+  // Category screen par jane (unmount) se pehle bhi save
+  useEffect(() => () => persist(), [persist]);
 
   useEffect(() => {
     const onHide = () => persist();
@@ -177,27 +291,29 @@ export default function IndividualEnrolment({
   };
   const txt = (key: keyof EnrolDraft) => (v: string) => set(key, v as never);
 
-  const fromCnic = <span className="rounded-md bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700">From your CNIC</span>;
+  const fromCnic = <span className="bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-800">From your CNIC</span>;
   const badgeFor = (k: string) => (autoFilled.includes(k) ? fromCnic : undefined);
 
   const districts = useMemo(() => districtsOf(d.province), [d.province]);
-  const cities = useMemo(() => citiesOf(d.province, d.district), [d.province, d.district]);
   const subjects = useMemo(() => subjectsOf(d.qualLevel), [d.qualLevel]);
+  /** Sab cities ki societies, city wise aur A to Z */
   const allSocieties = useMemo(
     () => Object.entries(SOCIETIES_BY_CITY).sort(([a], [b]) => a.localeCompare(b)).map(([label, options]) => ({ label, options })),
     []
   );
-  // Chuni hui cities ki societies upar, phir baqi sab (search poore Pakistan me chalti hai)
+  /** Section 7: chuni hui city ki societies sab se upar */
   const interestSocieties = useMemo(() => {
-    const chosen = societiesFor(d.iCities).map((g) => ({ label: g.city, options: g.names }));
-    const rest = allSocieties.filter((g) => !d.iCities.includes(g.label));
-    return [...chosen, ...rest];
-  }, [d.iCities, allSocieties]);
+    const top = allSocieties.filter((g) => d.iCities.includes(g.label));
+    return [...top, ...allSocieties.filter((g) => !d.iCities.includes(g.label))];
+  }, [allSocieties, d.iCities]);
+  /** Section 4: apne district / city ki societies upar */
+  const businessSocieties = useMemo(() => {
+    const mine = [d.city, d.district].filter(Boolean);
+    const top = allSocieties.filter((g) => mine.includes(g.label));
+    return [...top, ...allSocieties.filter((g) => !mine.includes(g.label))];
+  }, [allSocieties, d.city, d.district]);
 
-  const cityValue = d.city === OTHER ? d.cityText.trim() : d.city;
-  const subjectValue = d.qualSubject === OTHER ? d.qualSubjectText.trim() : d.qualSubject;
-
-  /* ---------- validation ---------- */
+  /* ---------- validation (har section) ---------- */
   function validate(s: number): Errors {
     const e: Errors = {};
     if (s === 0) {
@@ -205,45 +321,48 @@ export default function IndividualEnrolment({
       if (d.name.trim().length < 2) e.name = "Enter your full name as on your CNIC.";
       if (d.fatherName.trim().length < 2) e.fatherName = "Enter your father's name.";
       if (!CNIC_RE.test(d.cnic)) e.cnic = "Enter your CNIC as 00000-0000000-0.";
-      if (!d.cnicFront) e.cnicFront = "Add the front photo.";
-      if (!d.cnicBack) e.cnicBack = "Add the back photo.";
+      if (!validDob(d.dob)) e.dob = "Enter your date of birth.";
+    }
+    if (s === 1) {
       if (!MOBILE_RE.test(normMobile(d.phone))) e.phone = "Enter a valid mobile number, like 0300 1234567.";
       if (!d.sameWhatsapp && !MOBILE_RE.test(normMobile(d.whatsapp))) e.whatsapp = "Enter a valid WhatsApp number.";
-      if (d.businessPhone.trim() && !MOBILE_RE.test(normMobile(d.businessPhone))) e.businessPhone = "Enter a valid number or leave it empty.";
       if (!EMAIL_RE.test(d.email.trim())) e.email = "Enter a valid email address.";
       if (!d.province) e.province = "Choose your province.";
       if (!d.district) e.district = "Choose your district.";
-      if (!d.city) e.city = "Choose your city.";
-      else if (d.city === OTHER && d.cityText.trim().length < 2) e.cityText = "Type your city name.";
-      if (d.address.trim().length < 5) e.address = "Enter your address.";
-      if (!d.qualLevel) e.qualLevel = "Choose your qualification.";
-    }
-    if (s === 1) {
-      if (d.bEmail.trim() && !EMAIL_RE.test(d.bEmail.trim())) e.bEmail = "Enter a valid email or leave it empty.";
-      if (!bizOptional) {
-        if (!d.bRole) e.bRole = "Choose your role.";
-        if (!Object.keys(d.deals).length) e.deals = "Choose at least one: Buying, Selling, Rent or Construction.";
-      }
-      d.social.forEach((s2, i) => {
-        if (s2.url.trim() && !URL_RE.test(s2.url.trim())) e[`social.${i}`] = "Link must start with https://";
-      });
+      if (d.address.trim().length < 5) e.address = "Enter your complete current address.";
     }
     if (s === 2) {
-      if (!d.iCities.length) e.iCities = "Choose at least one city.";
-      if (!d.iTypes.length) e.iTypes = "Choose at least one property type.";
+      if (!d.qualLevel) e.qualLevel = "Choose your highest qualification.";
+      if (!d.qualSubject.trim()) e.qualSubject = "Type or choose your major subjects.";
+      if (!/^(19|20)\d{2}$/.test(d.qualYear) || +d.qualYear > THIS_YEAR) e.qualYear = "Enter the year you passed, like 2018.";
     }
     if (s === 3) {
-      if (!passwordOk(password)) e.password = "Your password does not meet all the rules.";
-      if (password !== confirm) e.confirm = "Passwords do not match.";
+      if (d.bYears && !/^\d{1,2}$/.test(d.bYears)) e.bYears = "Enter years as a number, like 5.";
+    }
+    if (s === 5) {
+      SOCIAL_FIELDS.forEach((f) => {
+        const v = d.links[f.value]?.trim();
+        if (v && !LINK_RE.test(v)) e[`link.${f.value}`] = "Remove spaces from the link.";
+      });
+    }
+    if (s === 6) {
+      if (!d.iCities.length) e.iCities = "Choose at least one city.";
+      if (!d.iSocieties.length) e.iSocieties = "Choose or type at least one housing society.";
+      if (!d.iTypes.length) e.iTypes = "Choose or type at least one business interest.";
+    }
+    if (s === 7) {
       if (!d.agreeTruth) e.agreeTruth = "Please confirm this.";
       if (!d.agreeConduct) e.agreeConduct = "Please accept the Code of Conduct.";
       if (!d.acceptTerms) e.acceptTerms = "Please accept the terms to continue.";
+      if (!passwordOk(password)) e.password = "Your password does not meet all the rules.";
+      if (password !== confirm) e.confirm = "Passwords do not match.";
     }
     return e;
   }
 
   const goTo = (i: number) => {
     setStep(i);
+    setReached((r) => Math.max(r, i));
     setFormError("");
     setErrors({});
     requestAnimationFrame(() => topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -258,40 +377,10 @@ export default function IndividualEnrolment({
     });
   };
 
-  /* ---------- CNIC se auto details ---------- */
-  const onDetected = (x: { name?: string; fatherName?: string; cnic?: string }) => {
-    const filled: string[] = [];
-    setD((p) => {
-      const n = { ...p };
-      if (x.name && !p.name.trim()) {
-        n.name = x.name;
-        filled.push("name");
-      }
-      if (x.fatherName && !p.fatherName.trim()) {
-        n.fatherName = x.fatherName;
-        filled.push("fatherName");
-      }
-      if (x.cnic && !p.cnic) {
-        n.cnic = x.cnic;
-        filled.push("cnic");
-      }
-      const prov = provinceFromCnic(n.cnic);
-      if (prov && !p.province) {
-        n.province = prov;
-        filled.push("province");
-      }
-      return n;
-    });
-    setTimeout(() => setAutoFilled((a) => Array.from(new Set([...a, ...filled]))), 0);
-  };
-
   /* ---------- submit ---------- */
   async function uploadAll(redirectTo: string) {
-    const queue: { kind: "profile_photo" | "cnic" | "licence_doc"; file: File; label: string }[] = [];
+    const queue: { kind: "profile_photo"; file: File; label: string }[] = [];
     if (d.photo) queue.push({ kind: "profile_photo", file: dataUrlToFile(d.photo, "passport-photo.jpg"), label: "Profile picture" });
-    if (d.cnicFront) queue.push({ kind: "cnic", file: dataUrlToFile(d.cnicFront, "cnic-front.jpg"), label: "CNIC front" });
-    if (d.cnicBack) queue.push({ kind: "cnic", file: dataUrlToFile(d.cnicBack, "cnic-back.jpg"), label: "CNIC back" });
-    bizDocs.forEach((f, i) => queue.push({ kind: "licence_doc", file: f, label: `Registration document ${i + 1}` }));
     const failed: string[] = [];
     setUpload({ done: 0, total: queue.length, failed, redirectTo });
     for (let i = 0; i < queue.length; i++) {
@@ -310,9 +399,9 @@ export default function IndividualEnrolment({
     ev.preventDefault();
     const now = validate(step);
     if (Object.keys(now).length) return showErrors(now);
-    if (step < TOTAL - 1) return goTo(step + 1);
+    if (step < LAST) return goTo(step + 1);
 
-    for (let i = 0; i < TOTAL; i++) {
+    for (let i = 0; i <= LAST; i++) {
       const e = validate(i);
       if (Object.keys(e).length) {
         goTo(i);
@@ -325,9 +414,10 @@ export default function IndividualEnrolment({
     setFormError("");
     const t = (x: string) => x.trim() || undefined;
     const business = isBusinessRole(role);
-    const social = d.social.filter((s) => s.url.trim()).map((s) => ({ platform: s.platform, url: s.url.trim() }));
-    const sf = socialFields(social);
-    const deals = Object.fromEntries(Object.entries(d.deals).map(([k, v]) => [k, v ?? []]));
+    const social = socialFromLinks(d.links);
+    const experience = experiencePayload(d.exp);
+    const dealsIn = dealsInFromExperience(d.exp);
+    const city = d.city || cityFromDistrict(d.province, d.district);
 
     const payload = {
       role,
@@ -338,42 +428,36 @@ export default function IndividualEnrolment({
       whatsapp: normMobile(d.sameWhatsapp ? d.phone : d.whatsapp),
       cnic: d.cnic,
       province: d.province,
-      city: cityValue,
+      city,
       businessName: cfg.businessName ? t(d.bName) : undefined,
       jobRole: business && (JOB_ROLES as readonly string[]).includes(d.bRole) ? d.bRole : undefined,
-      officeAddress: business ? t(d.bOffice || d.bAddress) : undefined,
-      areas: cfg.areas && d.bSocieties.length ? d.bSocieties.join(", ").slice(0, 300) : undefined,
-      dealsIn: cfg.showDealsIn && Object.keys(d.deals).length ? dealsInFrom(d.deals) : undefined,
-      ...(business ? sf : {}),
-      interests: d.services.length ? d.services : undefined,
+      officeAddress: business ? t(d.bAddress) : undefined,
+      areas: cfg.areas ? t([d.bWorkArea.trim(), ...d.bSocieties].filter(Boolean).join(", ").slice(0, 300)) : undefined,
+      dealsIn: cfg.showDealsIn && dealsIn.length ? dealsIn : undefined,
+      ...(business ? socialFields(d.links) : {}),
       whatsappUpdates: d.whatsappUpdates,
       agreeTruth: d.agreeTruth,
       agreeConduct: d.agreeConduct,
       acceptTerms: d.acceptTerms,
       enrolment: {
-        version: 1,
+        version: 2,
         fatherName: d.fatherName.trim(),
+        dob: d.dob,
         district: d.district,
         address: d.address.trim(),
-        businessPhone: d.businessPhone.trim() ? normMobile(d.businessPhone) : undefined,
-        qualification: d.qualLevel ? { level: d.qualLevel, subject: subjectValue || undefined } : undefined,
+        qualification: { level: d.qualLevel, subject: t(d.qualSubject), year: d.qualYear },
         business: {
           name: t(d.bName),
           establishedOn: t(d.bEstablished),
-          email: t(d.bEmail.toLowerCase()),
+          yearsExperience: t(d.bYears),
           role: t(d.bRole),
           address: t(d.bAddress),
-          officeAddress: t(d.bOffice),
+          workArea: t(d.bWorkArea),
           societies: d.bSocieties.length ? d.bSocieties : undefined,
         },
-        deals,
+        experience,
         social: social.length ? social : undefined,
-        interest: {
-          cities: d.iCities,
-          propertyTypes: d.iTypes,
-          societies: d.iSocieties.length ? d.iSocieties : undefined,
-          budget: t(d.budget),
-        },
+        interest: { cities: d.iCities, societies: d.iSocieties, types: d.iTypes },
       },
     };
 
@@ -382,13 +466,24 @@ export default function IndividualEnrolment({
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.success) {
         const fe: Errors = data.fieldErrors ?? {};
-        const map: Record<string, string> = { phone: "phone", whatsapp: "whatsapp", email: "email", cnic: "cnic", name: "name" };
-        const first = Object.keys(fe)[0];
-        if (first && map[first]) {
-          goTo(0);
-          setTimeout(() => showErrors({ [map[first]]: fe[first] }), 60);
+        // Server ka error sahi section par le jao
+        const where: Record<string, [number, string]> = {
+          name: [0, "name"],
+          cnic: [0, "cnic"],
+          phone: [1, "phone"],
+          whatsapp: [1, "whatsapp"],
+          email: [1, "email"],
+          city: [1, "district"],
+          province: [1, "province"],
+          password: [7, "password"],
+        };
+        const first = Object.keys(fe).find((k) => where[k]);
+        if (first) {
+          const [sec, key] = where[first];
+          goTo(sec);
+          setTimeout(() => showErrors({ [key]: fe[first] }), 60);
         }
-        setFormError(data.error || "We could not create your account. Please try again.");
+        setFormError(data.error || "We could not submit your enrollment. Please try again.");
         setLoading(false);
         return;
       }
@@ -406,7 +501,7 @@ export default function IndividualEnrolment({
       <div ref={topRef} className="mx-auto w-full max-w-xl rounded-3xl bg-white p-6 text-ink shadow-2xl sm:p-8">
         {!finished ? (
           <>
-            <p className="text-lg font-bold">Account created. Uploading your photos</p>
+            <p className="text-lg font-bold">Enrollment submitted. Uploading your photo</p>
             <div className="mt-4 h-2 overflow-hidden rounded-full bg-neutral-100">
               <div className="h-full rounded-full bg-brand-500 transition-[width]" style={{ width: `${(upload.done / Math.max(1, upload.total)) * 100}%` }} />
             </div>
@@ -417,9 +512,9 @@ export default function IndividualEnrolment({
         ) : upload.failed.length ? (
           <>
             <FontAwesomeIcon icon={faTriangleExclamation} className="h-6 w-6 text-amber-600" />
-            <p className="mt-3 text-lg font-bold">Account created, some photos did not upload</p>
-            <p className="mt-1 text-sm text-neutral-600">Add them from My Profile: {upload.failed.join(", ")}.</p>
-            <div className="mt-5 flex gap-3">
+            <p className="mt-3 text-lg font-bold">Enrollment submitted, some files did not upload</p>
+            <p className="mt-1 text-sm text-neutral-700">Add them from My Profile: {upload.failed.join(", ")}.</p>
+            <div className="mt-5 flex flex-wrap gap-3">
               <Link href="/dashboard/profile" className="inline-flex h-11 items-center rounded-xl bg-brand-500 px-5 text-sm font-bold text-white">
                 Add them now
               </Link>
@@ -437,103 +532,72 @@ export default function IndividualEnrolment({
     );
   }
 
-  /* ---------- UI parts ---------- */
-  const stepTitle = [
-    { t: "Personal information", s: "As written on your CNIC. Only our team sees your CNIC." },
-    { t: "Business experience", s: bizOptional ? "Fill this only if you run a property business, otherwise press Skip." : "Tell buyers and owners what you deal in." },
-    { t: "Your interests", s: "We use this to send you the right properties and leads." },
-    { t: "Secure your account", s: "Last step. You will sign in with your email and this password." },
-  ][step];
-
-  const deals = d.deals;
-  const toggleDeal = (k: DealKey, on: boolean) => {
-    const n = { ...deals };
-    if (on) n[k] = n[k] ?? [];
-    else delete n[k];
-    set("deals", n);
-    if (errors.deals) setErrors((p) => ({ ...p, deals: "" }));
-  };
-  const toggleDealOption = (k: DealKey, opt: string) => {
-    const cur = deals[k] ?? [];
-    set("deals", { ...deals, [k]: cur.includes(opt) ? cur.filter((x) => x !== opt) : [...cur, opt] });
-  };
+  const next = step < LAST ? ENROL_SECTIONS[step + 1] : null;
+  /** Pehle section ke baad category badalne ka chhota button (section ke heading ke saath) */
+  const switchBtn = step > 0 ? <CategorySwitch compact role={role} onChange={onRoleChange} onOther={onChangeRole} /> : undefined;
+  const savedLine = online ? (savedAt ? "Saved on this device" : "Auto save is on") : "Offline. Your answers are saved.";
 
   return (
-    <div ref={topRef} className="mx-auto w-full max-w-[1180px] scroll-mt-3">
-      <div className="rounded-3xl bg-[#eeece7] text-ink shadow-[0_30px_80px_-24px_rgba(0,0,0,0.6)] lg:grid lg:grid-cols-[320px_minmax(0,1fr)]">
-        {/* ---------- Sidebar (dark): steps + live preview ---------- */}
-        <aside className="relative overflow-hidden rounded-t-3xl bg-ink text-white lg:rounded-l-3xl lg:rounded-tr-none">
-          <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-brand-500/15 blur-2xl" />
-          <div className="relative p-4 sm:p-5 lg:sticky lg:top-3 lg:p-6">
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-500 text-white">
-                  <FontAwesomeIcon icon={ROLE_ICONS[role]} className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-bold">{meta.label}</p>
-                  <button type="button" onClick={onChangeRole} className="text-xs font-semibold text-brand-400 hover:underline">
-                    Change category
-                  </button>
-                </div>
-              </div>
-              <span className={`inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium lg:hidden ${online ? "text-white/55" : "text-amber-300"}`}>
-                <FontAwesomeIcon icon={online ? faCloud : faWifi} className="h-3 w-3" />
-                {online ? "Auto saved" : "Offline"}
-              </span>
-            </div>
-
-            {/* Live preview: desktop par poora card, mobile par patli strip */}
-            <div className="mt-5 hidden lg:block">
-              <p className="mb-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.12em] text-white/50">
-                Live preview <span className="font-semibold normal-case tracking-normal text-white/40">updates as you type</span>
-              </p>
-              <EnrolPreview d={d} role={role} />
-            </div>
-            <div className="mt-3.5 lg:hidden">
+    <div ref={topRef} className="mx-auto w-full max-w-[1200px] scroll-mt-3 2xl:max-w-[1360px]">
+      <div className="overflow-visible rounded-3xl bg-white text-ink shadow-[0_30px_80px_-24px_rgba(0,0,0,0.6)] lg:grid lg:grid-cols-[310px_minmax(0,1fr)] 2xl:grid-cols-[340px_minmax(0,1fr)]">
+        {/* ================= Sidebar (dark): sections + live preview ================= */}
+        <aside className="relative rounded-t-3xl bg-ink text-white lg:rounded-l-3xl lg:rounded-tr-none">
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+            <div className="absolute -right-16 -top-16 h-48 w-48 rounded-full bg-brand-500/15 blur-2xl" />
+          </div>
+          <div className="relative p-4 sm:p-5 lg:sticky lg:top-3 lg:max-h-[calc(calc(100dvh/var(--z))_-_24px)] lg:overflow-y-auto lg:p-5 2xl:p-6 [scrollbar-width:thin]">
+            {/* Mobile: preview strip + 8 hisson ki progress */}
+            <div className="lg:hidden">
               <PreviewStrip d={d} onOpen={() => setPreviewOpen(true)} />
-            </div>
-
-            {/* Mobile: patli progress */}
-            <ol className="mt-4 grid grid-cols-4 gap-1.5 lg:hidden" aria-label="Progress">
-              {["Personal", "Business", "Interests", "Finish"].map((label, i) => (
-                <li key={label} aria-current={i === step ? "step" : undefined}>
-                  <button type="button" disabled={i >= step} onClick={() => goTo(i)} className="w-full text-left disabled:cursor-default">
-                    <span className={`block h-1.5 rounded-full transition-colors duration-300 ${i < step ? "bg-brand-500" : i === step ? "bg-white" : "bg-white/15"}`} />
-                    <span className={`mt-1.5 block truncate text-[11px] font-semibold ${i === step ? "text-white" : i < step ? "text-brand-400" : "text-white/45"}`}>{label}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
-
-            {/* Desktop: steps list */}
-            <ol className="mt-5 hidden space-y-0.5 lg:block" aria-label="Progress">
-              {[
-                { t: ENROL_STEPS[0], s: "Identity, contact, location" },
-                { t: ENROL_STEPS[1], s: "Your work and deals" },
-                { t: ENROL_STEPS[2], s: "Cities, types, budget" },
-                { t: "Finish", s: "Password and agreements" },
-              ].map((x, i) => {
-                const done = i < step;
-                const cur = i === step;
-                return (
-                  <li key={x.t} aria-current={cur ? "step" : undefined}>
+              <div className="mt-3.5 flex items-center justify-between text-[12px] font-semibold">
+                <span className="text-white">
+                  Section {step + 1} of {ENROL_SECTIONS.length}: <span className="text-brand-400">{ENROL_SECTIONS[step].short}</span>
+                </span>
+                <span className={`inline-flex items-center gap-1.5 font-medium ${online ? "text-white/55" : "text-amber-300"}`}>
+                  <FontAwesomeIcon icon={online ? faCloud : faWifi} className="h-3 w-3" />
+                  {online ? "Saved" : "Offline"}
+                </span>
+              </div>
+              <ol className="mt-2 grid grid-cols-8 gap-1" aria-label="Progress">
+                {ENROL_SECTIONS.map((s, i) => (
+                  <li key={s.title}>
                     <button
                       type="button"
-                      disabled={!done}
+                      aria-label={`Section ${i + 1}: ${s.title}`}
+                      disabled={i > reached}
                       onClick={() => goTo(i)}
-                      className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-1.5 text-left transition-colors ${cur ? "bg-white/10" : done ? "hover:bg-white/5" : ""}`}
+                      className={`block h-1.5 w-full rounded-full transition-colors duration-300 ${i < step ? "bg-brand-500" : i === step ? "bg-white" : i <= reached ? "bg-white/40" : "bg-white/15"}`}
+                    />
+                  </li>
+                ))}
+              </ol>
+            </div>
+
+            {/* Desktop: sections list */}
+            <p className="hidden text-[11px] font-bold uppercase tracking-[0.12em] text-white/50 lg:block">Form sections</p>
+            <ol className="mt-2 hidden space-y-0.5 lg:block" aria-label="Progress">
+              {ENROL_SECTIONS.map((x, i) => {
+                const done = i < step || (i <= reached && i !== step);
+                const cur = i === step;
+                const can = i <= reached;
+                return (
+                  <li key={x.title} aria-current={cur ? "step" : undefined}>
+                    <button
+                      type="button"
+                      disabled={!can}
+                      onClick={() => goTo(i)}
+                      className={`flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left transition-colors ${cur ? "bg-white/10" : can ? "hover:bg-white/5" : ""}`}
                     >
                       <span
-                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold transition-colors ${
-                          done ? "bg-brand-500 text-white" : cur ? "bg-white text-ink" : "border border-white/25 text-white/50"
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold transition-colors ${
+                          cur ? "bg-brand-500 text-white" : done ? "bg-white text-ink" : "border border-white/25 text-white/50"
                         }`}
                       >
-                        {done ? <FontAwesomeIcon icon={faCheck} className="h-3 w-3" /> : i < 3 ? i + 1 : <FontAwesomeIcon icon={faLock} className="h-3 w-3" />}
+                        {done && !cur ? <FontAwesomeIcon icon={faCheck} className="h-2.5 w-2.5" /> : i + 1}
                       </span>
-                      <span className="min-w-0">
-                        <span className={`block text-sm font-semibold ${cur ? "text-white" : done ? "text-white/85" : "text-white/55"}`}>{x.t}</span>
-                        <span className="block text-[12px] text-white/50">{x.s}</span>
+                      <span className={`min-w-0 text-[13px] font-semibold leading-tight ${cur ? "text-white" : can ? "text-white/80" : "text-white/45"}`}>
+                        {x.title}
+                        {"optional" in x && x.optional && <span className="whitespace-nowrap font-normal text-white/40"> (optional)</span>}
                       </span>
                     </button>
                   </li>
@@ -541,543 +605,525 @@ export default function IndividualEnrolment({
               })}
             </ol>
 
+            <div className="mt-5 hidden lg:block">
+              <p className="mb-2 flex items-center justify-between text-[11px] font-bold uppercase tracking-[0.12em] text-white/50">
+                Live preview <span className="font-semibold normal-case tracking-normal text-white/40">updates as you type</span>
+              </p>
+              <EnrolPreview d={d} role={role} />
+            </div>
 
             <p className={`mt-4 hidden items-center gap-1.5 text-xs font-medium lg:flex ${online ? "text-white/55" : "text-amber-300"}`} aria-live="polite">
               <FontAwesomeIcon icon={online ? faCloud : faWifi} className="h-3 w-3" />
-              {online ? (savedAt ? "Saved on this device" : "Auto save is on") : "Offline. Your answers are saved."}
+              {savedLine}
             </p>
           </div>
         </aside>
 
-          {/* ---------- Form ---------- */}
-          <form onSubmit={submit} noValidate className="min-w-0 px-3 pb-0 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-7">
-            <div className="mb-4 px-1 sm:mb-5">
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand-600">{step < 3 ? `Step ${step + 1} of 3` : "Last step"}</p>
-              <h1 className="mt-1 font-display text-[1.375rem] font-extrabold leading-tight tracking-tight sm:text-[1.7rem]">{stepTitle.t}</h1>
-              <p className="mt-1 text-[13.5px] text-neutral-600">{stepTitle.s}</p>
-            </div>
-
-            {showRestored && (
-              <div className="mb-5 flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-[13px] text-emerald-900">
-                <span className="flex items-center gap-2">
-                  <FontAwesomeIcon icon={faCircleCheck} className="h-3.5 w-3.5" /> Welcome back. We kept your answers.
-                </span>
-                <span className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      clearDraft();
-                      setD(EMPTY_DRAFT);
-                      setShowRestored(false);
-                      goTo(0);
-                    }}
-                    className="font-semibold underline-offset-2 hover:underline"
-                  >
-                    Start over
-                  </button>
-                  <button type="button" aria-label="Close" onClick={() => setShowRestored(false)}>
-                    <FontAwesomeIcon icon={faXmark} className="h-3.5 w-3.5" />
-                  </button>
-                </span>
-              </div>
-            )}
-
-            {formError && (
-              <div className="mb-5">
-                <Alert>{formError}</Alert>
-              </div>
-            )}
-
-            {/* ================= STEP 1 ================= */}
+        {/* ================= Form ================= */}
+        <form onSubmit={submit} noValidate className="min-w-0 px-3 pt-4 sm:px-6 sm:pt-6 lg:px-8 lg:pt-7 2xl:px-10">
+          <StackedLabels>
+            {/* Header (PDF jaisa): sirf pehle section par. Baqi sections seedha form se shuru hote hain. */}
             {step === 0 && (
-              <div className="space-y-5 sm:space-y-6">
-                <Group icon={faIdCard} title="Identity">
-                  <div className="sm:col-span-2" data-err={!!errors.photo}>
-                    <PassportPhotoField value={d.photo} onChange={(v) => set("photo", v)} error={errors.photo} />
+              <header className="mb-5 px-0.5 sm:mb-6">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <SeasonMark className="h-10 w-10 shrink-0 sm:h-11 sm:w-11" />
+                    <div className="min-w-0">
+                      <p className="truncate text-[15px] font-extrabold leading-tight text-ink sm:text-base">Season Marketing Services</p>
+                      <p className="truncate text-[12.5px] text-neutral-700 sm:text-[13px]">Real Estate Marketing Company</p>
+                    </div>
                   </div>
-                  <F id="name" label="Full name" error={errors.name} badge={badgeFor("name")}>
-                    <In id="name" autoComplete="name" placeholder="e.g. Muhammad Ali" value={d.name} onValue={txt("name")} ok={d.name.trim().length >= 2} maxLength={100} error={errors.name} />
-                  </F>
-                  <F id="fatherName" label="Father's name" error={errors.fatherName} badge={badgeFor("fatherName")}>
-                    <In id="fatherName" placeholder="e.g. Muhammad Akram" value={d.fatherName} onValue={txt("fatherName")} ok={d.fatherName.trim().length >= 2} maxLength={100} error={errors.fatherName} />
-                  </F>
-                  <F id="cnic" label="CNIC number" error={errors.cnic} badge={badgeFor("cnic")} hint="Upload your CNIC below and we fill your name and number for you." wide>
-                    <In
-                      id="cnic"
-                      inputMode="numeric"
-                      placeholder="35202-1234567-1"
-                      value={d.cnic}
-                      onValue={(v) => {
-                        const c = fmtCnic(v);
-                        set("cnic", c);
-                        if (CNIC_RE.test(c) && !d.province) {
-                          const p = provinceFromCnic(c);
-                          if (p) setD((x) => ({ ...x, cnic: c, province: p }));
-                        }
-                      }}
-                      maxLength={15}
-                      error={errors.cnic}
-                      icon={faLock}
-                      ok={CNIC_RE.test(d.cnic)}
-                    />
-                  </F>
-                  <div className="sm:col-span-2" data-err={!!(errors.cnicFront || errors.cnicBack)}>
-                    <CnicPhotos
-                      front={d.cnicFront}
-                      back={d.cnicBack}
-                      onFront={(v) => set("cnicFront", v)}
-                      onBack={(v) => set("cnicBack", v)}
-                      onDetected={onDetected}
-                      errors={{ front: errors.cnicFront, back: errors.cnicBack }}
-                    />
-                  </div>
-                </Group>
-
-                <Group icon={faPhone} title="Contact">
-                  <F id="phone" label="Personal number" error={errors.phone}>
-                    <In id="phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="0300 1234567" value={d.phone} onValue={(v) => set("phone", fmtMobile(v))} ok={MOBILE_RE.test(normMobile(d.phone))} error={errors.phone} icon={faPhone} />
-                  </F>
-                  <F
-                    id="whatsapp"
-                    label="WhatsApp number"
-                    error={errors.whatsapp}
-                    hint={
-                      <label className="inline-flex cursor-pointer items-center gap-1.5 text-[12px] font-semibold text-neutral-700">
-                        <input type="checkbox" checked={d.sameWhatsapp} onChange={(e) => set("sameWhatsapp", e.target.checked)} className="h-3.5 w-3.5 accent-[#ff6a00]" />
-                        Same as my personal number
-                      </label>
-                    }
-                  >
-                    <In
-                      id="whatsapp"
-                      type="tel"
-                      inputMode="tel"
-                      placeholder="0300 1234567"
-                      value={d.sameWhatsapp ? d.phone : d.whatsapp}
-                      onValue={(v) => set("whatsapp", fmtMobile(v))}
-                      disabled={d.sameWhatsapp}
-                      error={errors.whatsapp}
-                      icon={faPhone}
-                      suffix={<WhatsAppIcon className="h-4 w-4 text-[#25D366]" />}
-                    />
-                  </F>
-                  <F id="businessPhone" label="Business number" optional error={errors.businessPhone}>
-                    <In id="businessPhone" type="tel" inputMode="tel" placeholder="0300 1234567" value={d.businessPhone} onValue={(v) => set("businessPhone", fmtMobile(v))} ok={MOBILE_RE.test(normMobile(d.businessPhone))} error={errors.businessPhone} icon={faPhone} />
-                  </F>
-                  <F id="email" label="Email address" error={errors.email}>
-                    <In id="email" type="email" inputMode="email" autoComplete="email" placeholder="name@example.com" value={d.email} onValue={txt("email")} ok={EMAIL_RE.test(d.email.trim())} maxLength={254} error={errors.email} icon={faEnvelope} />
-                  </F>
-                </Group>
-
-                <Group icon={faLocationDot} title="Location">
-                  <F id="province" label="Province" error={errors.province} badge={badgeFor("province")}>
-                    <Dropdown
-                      id="province"
-                      value={provinceText(d.province)}
-                      onChange={(label) => {
-                        setD((p) => ({ ...p, province: provinceValue(label), district: "", city: "" }));
-                        setErrors((p) => ({ ...p, province: "" }));
-                      }}
-                      options={PROVINCE_LABELS}
-                      placeholder="Select province"
-                      error={errors.province}
-                    />
-                  </F>
-                  <F id="district" label="District" error={errors.district}>
-                    <Dropdown
-                      id="district"
-                      value={d.district}
-                      onChange={(v) => {
-                        setD((p) => ({ ...p, district: v, city: citiesOf(p.province, v).length === 1 ? citiesOf(p.province, v)[0] : "" }));
-                        setErrors((p) => ({ ...p, district: "" }));
-                      }}
-                      options={districts}
-                      placeholder={d.province ? "Select district" : "Choose province first"}
-                      disabled={!d.province}
-                      error={errors.district}
-                    />
-                  </F>
-                  <F id="city" label="City" error={errors.city}>
-                    <Dropdown
-                      id="city"
-                      value={d.city}
-                      onChange={txt("city")}
-                      options={cities}
-                      placeholder={d.district ? "Select city" : "Choose district first"}
-                      disabled={!d.district}
-                      allowOther
-                      withOtherOption
-                      error={errors.city}
-                    />
-                  </F>
-                  {d.city === OTHER && (
-                    <F id="cityText" label="Your city / town" error={errors.cityText}>
-                      <In id="cityText" value={d.cityText} onValue={txt("cityText")} maxLength={60} error={errors.cityText} ok={d.cityText.trim().length >= 2} autoFocus />
-                    </F>
-                  )}
-                  <F id="address" label="Address" error={errors.address}>
-                    <In id="address" autoComplete="street-address" placeholder="House no, street no, town, society" value={d.address} onValue={txt("address")} ok={d.address.trim().length >= 5} maxLength={250} error={errors.address} />
-                  </F>
-                </Group>
-
-                <Group icon={faGraduationCap} title="Education">
-                  <F id="qualLevel" label="Qualification" error={errors.qualLevel}>
-                    <Dropdown
-                      id="qualLevel"
-                      value={d.qualLevel}
-                      onChange={(v) => setD((p) => ({ ...p, qualLevel: v, qualSubject: "", qualSubjectText: "" }))}
-                      options={QUALIFICATIONS.map((q) => q.level)}
-                      placeholder="Select qualification"
-                      error={errors.qualLevel}
-                    />
-                  </F>
-                  <F id="qualSubject" label="Subject / program" optional>
-                    <Dropdown
-                      id="qualSubject"
-                      value={d.qualSubject}
-                      onChange={txt("qualSubject")}
-                      options={subjects}
-                      placeholder={!d.qualLevel ? "Choose qualification first" : "Select subject"}
-                      disabled={!d.qualLevel}
-                      allowOther
-                      withOtherOption
-                    />
-                  </F>
-                  {d.qualSubject === OTHER && (
-                    <F id="qualSubjectText" label="Your subject / program" optional>
-                      <In id="qualSubjectText" value={d.qualSubjectText} onValue={txt("qualSubjectText")} maxLength={80} ok={d.qualSubjectText.trim().length >= 2} autoFocus />
-                    </F>
-                  )}
-                </Group>
-              </div>
+                  <p className="hidden shrink-0 text-[13px] font-medium text-neutral-800 sm:block">Free registration · about 5 minutes</p>
+                </div>
+                <h1 className="mt-4 font-display text-[1.5rem] font-extrabold leading-[1.12] tracking-tight text-ink sm:mt-5 sm:text-[2rem] 2xl:text-[2.25rem]">{meta.label} Enrollment Form</h1>
+                <p className="mt-1 text-[14px] text-neutral-800 sm:text-[15px]">Fill the 8 sections below in order. Fields marked optional can be left empty.</p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <CategorySwitch role={role} onChange={onRoleChange} onOther={onChangeRole} />
+                  <span className="text-[12.5px] font-medium text-neutral-700 sm:hidden">Free · about 5 minutes</span>
+                </div>
+              </header>
             )}
 
-            {/* ================= STEP 2 ================= */}
-            {step === 1 && (
-              <div className="space-y-5 sm:space-y-6">
-                <Group icon={faBuilding} title="Your business">
-                  <F id="bName" label={role === "online_seller" ? "Business / page name" : "Business name"}>
-                    <In id="bName" autoComplete="organization" placeholder="e.g. Ali Estate" value={d.bName} onValue={txt("bName")} ok maxLength={150} icon={faBuilding} />
-                  </F>
-                  <F id="bEstablished" label="Date of establishment">
-                    <In id="bEstablished" type="date" max={new Date().toISOString().slice(0, 10)} value={d.bEstablished} onValue={txt("bEstablished")} />
-                  </F>
-                  <F id="bEmail" label="Business email" error={errors.bEmail}>
-                    <In id="bEmail" type="email" inputMode="email" placeholder="office@business.com" value={d.bEmail} onValue={txt("bEmail")} ok={EMAIL_RE.test(d.bEmail.trim())} maxLength={254} error={errors.bEmail} icon={faEnvelope} />
-                  </F>
-                  <F id="bRole" label="Your role" error={errors.bRole}>
-                    <Dropdown id="bRole" value={d.bRole} onChange={txt("bRole")} options={sortAZ(BUSINESS_ROLES)} placeholder="Select your role" error={errors.bRole} />
-                  </F>
-                  <F id="bAddress" label="Business address">
-                    <In id="bAddress" placeholder="Building, street, area, city" value={d.bAddress} onValue={txt("bAddress")} ok maxLength={250} />
-                  </F>
-                  <F id="bOffice" label="Business area / office location">
-                    <In id="bOffice" placeholder="e.g. Office 12, Block B, Gulberg Greens" value={d.bOffice} onValue={txt("bOffice")} ok maxLength={250} />
-                  </F>
-                  <F id="bSocieties" label="Societies you work in">
-                    <MultiSelect id="bSocieties" values={d.bSocieties} onChange={(v) => set("bSocieties", v)} options={[]} groups={allSocieties} placeholder="Select societies" allowOther />
-                  </F>
-                  <div id="bDocsBox" className="sm:col-span-2">
-                    <p className="mb-1.5 px-1 text-[13px] font-bold text-ink">
-                      Business registration documents <span className="font-normal text-neutral-400">(optional)</span>
-                    </p>
-                    <p className="mb-2 px-1 text-[12.5px] leading-snug text-neutral-600">
-                      If your business is registered, kindly upload your registration certificate (SECP, NTN, chamber of commerce or society licence).
-                    </p>
-                    <BusinessDocsField files={bizDocs} onChange={setBizDocs} />
-                  </div>
-                </Group>
+            <div className="space-y-4">
+              {showRestored && (
+                <div className="flex items-center justify-between gap-3 border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-[13px] text-emerald-900">
+                  <span className="flex items-center gap-2">
+                    <FontAwesomeIcon icon={faCircleCheck} className="h-3.5 w-3.5 shrink-0" /> Welcome back. We kept your answers.
+                  </span>
+                  <span className="flex shrink-0 items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        clearDraft();
+                        setD(EMPTY_DRAFT);
+                        setReached(0);
+                        setShowRestored(false);
+                        goTo(0);
+                      }}
+                      className="font-semibold underline-offset-2 hover:underline"
+                    >
+                      Start over
+                    </button>
+                    <button type="button" aria-label="Close" onClick={() => setShowRestored(false)}>
+                      <FontAwesomeIcon icon={faXmark} className="h-3.5 w-3.5" />
+                    </button>
+                  </span>
+                </div>
+              )}
+              {formError && <Alert>{formError}</Alert>}
 
-                <Group icon={faHandshake} title="What do you deal in?" text="Select all that apply. Options open for what you pick.">
-                  <div className="grid grid-cols-2 gap-2.5 sm:col-span-2 lg:grid-cols-4" data-err={!!errors.deals}>
-                    {DEAL_KINDS.map((k) => (
-                      <OptionCard key={k.key} checked={!!deals[k.key]} onChange={(on) => toggleDeal(k.key, on)} title={k.label} text={k.text} icon={DEAL_ICONS[k.key]} />
-                    ))}
-                  </div>
-                  {errors.deals && <p className="text-[13px] font-medium text-red-600 sm:col-span-2">{errors.deals}</p>}
-                  {DEAL_KINDS.filter((k) => deals[k.key]).map((k) => {
-                    const cur = deals[k.key] ?? [];
-                    const all = cur.length === k.options.length;
-                    return (
-                      <div key={k.key} className="rounded-xl border border-neutral-200 bg-neutral-50/70 p-3.5 sm:col-span-2">
-                        <div className="mb-2.5 flex items-center justify-between gap-2">
-                          <p className="flex items-center gap-2 text-[13px] font-bold">
-                            <FontAwesomeIcon icon={DEAL_ICONS[k.key]} className="h-3 w-3 text-brand-600" />
-                            {k.key === "construction" ? "Construction services" : `${k.label}: property types`}
-                          </p>
-                          <button
-                            type="button"
-                            onClick={() => set("deals", { ...deals, [k.key]: all ? [] : [...k.options] })}
-                            className="text-[12px] font-semibold text-brand-700 hover:underline"
-                          >
-                            {all ? "Clear" : "Select all"}
-                          </button>
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          {k.options.map((o) => (
-                            <Pill key={o} on={cur.includes(o)} onClick={() => toggleDealOption(k.key, o)}>
-                              {o}
-                            </Pill>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </Group>
-
-                <Group icon={faShareNodes} title="Social media" text="Add only the ones you use.">
-                  <div className="flex flex-wrap gap-1.5 sm:col-span-2">
-                    {SOCIAL_PLATFORMS.filter((p) => !d.social.some((s) => s.platform === p.value)).map((p) => (
-                      <button
-                        key={p.value}
-                        type="button"
-                        onClick={() => set("social", [...d.social, { platform: p.value, url: "" }])}
-                        className="inline-flex h-9 items-center gap-2 rounded-full border border-dashed border-neutral-300 px-3.5 text-[13px] font-semibold text-ink transition-colors hover:border-ink hover:bg-neutral-50"
-                      >
-                        <FontAwesomeIcon icon={faPlus} className="h-2.5 w-2.5 text-brand-500" />
-                        <SocialBadge platform={p.value} size={18} />
-                        {p.label}
-                      </button>
-                    ))}
-                  </div>
-                  {d.social.map((s, i) => {
-                    const p = SOCIAL_PLATFORMS.find((x) => x.value === s.platform)!;
-                    return (
-                      <F key={s.platform} id={`social-${i}`} label={p.label} error={errors[`social.${i}`]}>
-                        <div className="flex gap-2">
-                          <div className="min-w-0 flex-1">
-                            <In
-                              id={`social-${i}`}
-                              type="url"
-                              inputMode="url"
-                              placeholder={p.placeholder}
-                              value={s.url}
-                              onValue={(v) => set("social", d.social.map((x, j) => (j === i ? { ...x, url: v } : x)))}
-                              error={errors[`social.${i}`]}
-                              ok={URL_RE.test(s.url.trim())}
-                              suffix={<SocialBadge platform={s.platform} size={24} />}
-                            />
-                          </div>
-                          <button
-                            type="button"
-                            aria-label={`Remove ${p.label}`}
-                            onClick={() => set("social", d.social.filter((_, j) => j !== i))}
-                            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-neutral-300 text-neutral-500 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-600"
-                          >
-                            <FontAwesomeIcon icon={faTrashCan} className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
+              {/* ================= 1. Personal Information ================= */}
+              {step === 0 && (
+                <Section n={0}>
+                  <div className="space-y-4 sm:space-y-5">
+                    <div data-err={!!errors.photo}>
+                      <PassportPhotoField value={d.photo} onChange={(v) => set("photo", v)} error={errors.photo} />
+                    </div>
+                    <Grid cols={3}>
+                      <F id="name" label="Full name" error={errors.name} badge={badgeFor("name")}>
+                        <In id="name" autoComplete="name" placeholder="e.g. Ali Ahmed" value={d.name} onValue={txt("name")} ok={d.name.trim().length >= 2} maxLength={100} error={errors.name} />
                       </F>
-                    );
-                  })}
-                </Group>
-              </div>
-            )}
-
-            {/* ================= STEP 3 ================= */}
-            {step === 2 && (
-              <div className="space-y-5 sm:space-y-6">
-                <Group icon={faStar} title="Season Marketing services you are interested in" text="Tick all that apply.">
-                  <div className="grid gap-2 sm:col-span-2 sm:grid-cols-2">
-                    {INTERESTS.map((s) => (
-                      <OptionCard
-                        key={s.value}
-                        checked={d.services.includes(s.value)}
-                        onChange={(on) => set("services", on ? [...d.services, s.value] : d.services.filter((x) => x !== s.value))}
-                        title={s.label}
-                      />
-                    ))}
+                      <F id="fatherName" label="Father's name" error={errors.fatherName} badge={badgeFor("fatherName")}>
+                        <In id="fatherName" placeholder="e.g. Ahmed Khan" value={d.fatherName} onValue={txt("fatherName")} ok={d.fatherName.trim().length >= 2} maxLength={100} error={errors.fatherName} />
+                      </F>
+                      <F id="cnic" label="CNIC number" error={errors.cnic} badge={badgeFor("cnic")}>
+                        <In
+                          id="cnic"
+                          inputMode="numeric"
+                          placeholder="00000-0000000-0"
+                          value={d.cnic}
+                          onValue={(v) => {
+                            const c = fmtCnic(v);
+                            set("cnic", c);
+                            if (CNIC_RE.test(c) && !d.province) {
+                              const p = provinceFromCnic(c);
+                              if (p) setD((x) => ({ ...x, cnic: c, province: p }));
+                            }
+                          }}
+                          maxLength={15}
+                          error={errors.cnic}
+                          ok={CNIC_RE.test(d.cnic)}
+                        />
+                      </F>
+                      <F id="dob" label="Date of birth" error={errors.dob}>
+                        <In id="dob" type="date" max={new Date().toISOString().slice(0, 10)} min="1900-01-01" value={d.dob} onValue={txt("dob")} error={errors.dob} />
+                      </F>
+                    </Grid>
                   </div>
-                </Group>
+                </Section>
+              )}
 
-                <Group icon={faMapLocationDot} title="Where are you interested?">
-                  <F id="iCities" label="Cities" error={errors.iCities}>
-                    <MultiSelect
-                      id="iCities"
-                      values={d.iCities}
-                      onChange={(v) => {
-                        set("iCities", v);
-                      }}
-                      options={ALL_CITIES}
-                      placeholder="Select cities"
-                      error={errors.iCities}
-                    />
-                  </F>
-                  <F id="iSocieties" label="Societies" optional hint="Search any society. Your chosen cities show first.">
-                    <MultiSelect
-                      id="iSocieties"
-                      values={d.iSocieties}
-                      onChange={(v) => set("iSocieties", v)}
-                      options={[]}
-                      groups={interestSocieties}
-                      placeholder="Select societies"
-                      allowOther
-                    />
-                  </F>
-                </Group>
-
-                <Group icon={faHouse} title="Property types" text="Select all that you are interested in.">
-                  <div className="flex flex-wrap gap-1.5 sm:col-span-2" data-err={!!errors.iTypes}>
-                    {sortAZ(PROPERTY_TYPES).map((t) => (
-                      <Pill key={t} on={d.iTypes.includes(t)} onClick={() => set("iTypes", d.iTypes.includes(t) ? d.iTypes.filter((x) => x !== t) : [...d.iTypes, t])}>
-                        {t}
-                      </Pill>
-                    ))}
-                  </div>
-                  {errors.iTypes && <p className="text-[13px] font-medium text-red-600 sm:col-span-2">{errors.iTypes}</p>}
-                </Group>
-
-                <Group icon={faWallet} title="Budget range" text="Optional. Helps us show the right price.">
-                  <div className="flex flex-wrap gap-1.5 sm:col-span-2">
-                    {BUDGET_RANGES.map((b) => (
-                      <Pill key={b} on={d.budget === b} onClick={() => set("budget", d.budget === b ? "" : b)}>
-                        {b}
-                      </Pill>
-                    ))}
-                  </div>
-                </Group>
-              </div>
-            )}
-
-            {/* ================= FINISH ================= */}
-            {step === 3 && (
-              <div className="space-y-5 sm:space-y-6">
-                <Group icon={faLock} title="Password">
-                  <F id="password" label="Password" error={errors.password}>
-                    <PasswordInput id="password" autoComplete="new-password" value={password} onValue={setPassword} error={errors.password} />
-                  </F>
-                  <F id="confirm" label="Confirm password" error={errors.confirm}>
-                    <PasswordInput id="confirm" autoComplete="new-password" value={confirm} onValue={setConfirm} error={errors.confirm} />
-                  </F>
-                  <div className="sm:col-span-2">
-                    <PasswordRules password={password} />
-                  </div>
-                </Group>
-
-                <section className="space-y-2.5 border-t border-neutral-100 pt-5">
-                  {(
-                    [
-                      ["agreeTruth", <>I confirm the information is true and I am allowed to market the properties I list.</>],
-                      [
-                        "agreeConduct",
-                        <>
-                          I follow the Season Marketing{" "}
-                          <Link href="/legal/listing-rules" target="_blank" className="font-semibold text-brand-700 underline-offset-2 hover:underline">
-                            Code of Conduct
-                          </Link>
-                          : no fake listings, honest prices, fair commission sharing.
-                        </>,
-                      ],
-                      [
-                        "acceptTerms",
-                        <>
-                          I agree to the{" "}
-                          <Link href="/legal/terms" target="_blank" className="font-semibold text-brand-700 underline-offset-2 hover:underline">
-                            Terms
-                          </Link>{" "}
-                          and{" "}
-                          <Link href="/legal/privacy" target="_blank" className="font-semibold text-brand-700 underline-offset-2 hover:underline">
-                            Privacy Policy
-                          </Link>
-                          , and allow my CNIC to be used only for verification.
-                        </>,
-                      ],
-                      ["whatsappUpdates", <>Send me leads and updates on WhatsApp.</>],
-                    ] as const
-                  ).map(([key, label]) => {
-                    const on = d[key];
-                    const err = errors[key];
-                    return (
-                      <label
-                        key={key}
-                        data-err={!!err}
-                        className={`flex cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-3 text-[13.5px] leading-relaxed transition-colors ${
-                          err ? "border-red-300 bg-red-50/50" : on ? "border-brand-200 bg-brand-50/50" : "border-neutral-200 hover:border-neutral-400"
-                        }`}
+              {/* ================= 2. Contact Details & Address ================= */}
+              {step === 1 && (
+                <Section n={1} action={switchBtn}>
+                  <div className="space-y-4 sm:space-y-5">
+                    <Grid>
+                      <F id="phone" label="Personal mobile number" error={errors.phone}>
+                        <In
+                          id="phone"
+                          type="tel"
+                          inputMode="tel"
+                          autoComplete="tel"
+                          placeholder="03XX XXXXXXX"
+                          value={d.phone}
+                          onValue={(v) => set("phone", fmtMobile(v))}
+                          ok={MOBILE_RE.test(normMobile(d.phone))}
+                          error={errors.phone}
+                          icon={faPhone}
+                        />
+                      </F>
+                      <F
+                        id="whatsapp"
+                        label="WhatsApp number"
+                        error={errors.whatsapp}
+                        aside={
+                          <label className="inline-flex shrink-0 cursor-pointer select-none items-center gap-1.5 whitespace-nowrap text-[12px] font-semibold text-ink sm:gap-2 sm:text-[12.5px]">
+                            <span className="relative inline-flex">
+                              <input type="checkbox" checked={d.sameWhatsapp} onChange={(e) => set("sameWhatsapp", e.target.checked)} className="peer sr-only" />
+                              <span className="h-5 w-9 rounded-full bg-neutral-300 transition-colors peer-checked:bg-brand-500 peer-focus-visible:ring-4 peer-focus-visible:ring-brand-500/25" />
+                              <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-4" />
+                            </span>
+                            Same as personal number
+                          </label>
+                        }
                       >
-                        <input type="checkbox" checked={on} onChange={(e) => set(key, e.target.checked)} className="peer sr-only" />
-                        <span
-                          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors peer-focus-visible:ring-4 peer-focus-visible:ring-brand-500/20 ${
-                            on ? "border-brand-500 bg-brand-500 text-white" : "border-neutral-300 bg-white"
+                        <In
+                          id="whatsapp"
+                          type="tel"
+                          inputMode="tel"
+                          placeholder="03XX XXXXXXX"
+                          value={d.sameWhatsapp ? d.phone : d.whatsapp}
+                          onValue={(v) => set("whatsapp", fmtMobile(v))}
+                          disabled={d.sameWhatsapp}
+                          error={errors.whatsapp}
+                          ok={!d.sameWhatsapp && MOBILE_RE.test(normMobile(d.whatsapp))}
+                          lead={<WhatsAppIcon className="h-[18px] w-[18px] text-[#25D366]" />}
+                        />
+                      </F>
+                      <F id="email" label="Email (Gmail)" error={errors.email}>
+                        <In
+                          id="email"
+                          type="email"
+                          inputMode="email"
+                          autoComplete="email"
+                          placeholder="name@gmail.com"
+                          value={d.email}
+                          onValue={txt("email")}
+                          ok={EMAIL_RE.test(d.email.trim())}
+                          maxLength={254}
+                          error={errors.email}
+                          icon={faEnvelope}
+                        />
+                      </F>
+                    </Grid>
+                    <div className="grid gap-x-3 gap-y-3.5 sm:grid-cols-2 sm:gap-x-4 sm:gap-y-4 xl:grid-cols-4">
+                      <F id="province" label="Province" error={errors.province} badge={badgeFor("province")}>
+                        <Dropdown
+                          id="province"
+                          value={provinceText(d.province)}
+                          onChange={(label) => {
+                            setD((p) => ({ ...p, province: provinceValue(label), district: "", city: "" }));
+                            setErrors((p) => ({ ...p, province: "" }));
+                          }}
+                          options={PROVINCE_LABELS}
+                          placeholder="Select"
+                          error={errors.province}
+                        />
+                      </F>
+                      <F id="district" label="District" error={errors.district}>
+                        <Dropdown
+                          id="district"
+                          value={d.district}
+                          onChange={(v) => {
+                            setD((p) => ({ ...p, district: v, city: cityFromDistrict(p.province, v) }));
+                            setErrors((p) => ({ ...p, district: "" }));
+                          }}
+                          options={districts}
+                          placeholder="Select district"
+                          disabled={!d.province}
+                          error={errors.district}
+                        />
+                      </F>
+                      <F id="address" label="Complete current address" error={errors.address} wide>
+                        <In
+                          id="address"
+                          autoComplete="street-address"
+                          placeholder="House, street, area, city"
+                          value={d.address}
+                          onValue={txt("address")}
+                          ok={d.address.trim().length >= 5}
+                          maxLength={250}
+                          error={errors.address}
+                        />
+                      </F>
+                    </div>
+                  </div>
+                </Section>
+              )}
+
+              {/* ================= 3. Educational Qualification ================= */}
+              {step === 2 && (
+                <Section n={2} action={switchBtn}>
+                  <Grid>
+                    <F id="qualLevel" label="Highest qualification" error={errors.qualLevel}>
+                      <Dropdown
+                        id="qualLevel"
+                        value={d.qualLevel}
+                        onChange={(v) => {
+                          setD((p) => ({ ...p, qualLevel: v, qualSubject: "" }));
+                          setErrors((p) => ({ ...p, qualLevel: "", qualSubject: "" }));
+                        }}
+                        options={QUALIFICATIONS.map((q) => q.level)}
+                        placeholder="Select"
+                        error={errors.qualLevel}
+                      />
+                    </F>
+                    <F id="qualSubject" label="Major subjects" error={errors.qualSubject}>
+                      <Combo id="qualSubject" value={d.qualSubject} onChange={txt("qualSubject")} options={subjects} placeholder="e.g. Civil Technology" error={errors.qualSubject} />
+                    </F>
+                    <F id="qualYear" label="Passing year" error={errors.qualYear}>
+                      <In
+                        id="qualYear"
+                        inputMode="numeric"
+                        placeholder="e.g. 2018"
+                        value={d.qualYear}
+                        onValue={(v) => set("qualYear", v.replace(/\D/g, "").slice(0, 4))}
+                        ok={/^(19|20)\d{2}$/.test(d.qualYear) && +d.qualYear <= THIS_YEAR}
+                        maxLength={4}
+                        error={errors.qualYear}
+                      />
+                    </F>
+                  </Grid>
+                </Section>
+              )}
+
+              {/* ================= 4. Business Information (optional) ================= */}
+              {step === 3 && (
+                <Section n={3} action={switchBtn}>
+                  <div className="space-y-4 sm:space-y-5">
+                    <Grid cols={4}>
+                      <F id="bName" label="Business name">
+                        <In id="bName" placeholder="e.g. ABC Estate" value={d.bName} onValue={txt("bName")} maxLength={150} />
+                      </F>
+                      <F id="bEstablished" label="Date of establishment">
+                        <In id="bEstablished" type="date" max={new Date().toISOString().slice(0, 10)} value={d.bEstablished} onValue={txt("bEstablished")} />
+                      </F>
+                      <F id="bYears" label="Years of experience" error={errors.bYears}>
+                        <In id="bYears" inputMode="numeric" placeholder="e.g. 5" value={d.bYears} onValue={(v) => set("bYears", v.replace(/\D/g, "").slice(0, 2))} maxLength={2} error={errors.bYears} />
+                      </F>
+                      <F id="bRole" label="Your role">
+                        <Dropdown id="bRole" value={d.bRole} onChange={txt("bRole")} options={sortAZ(BUSINESS_ROLES)} placeholder="Select" />
+                      </F>
+                    </Grid>
+                    <Grid cols={3}>
+                      <F id="bAddress" label="Business address">
+                        <In id="bAddress" placeholder="Office no., building, road" value={d.bAddress} onValue={txt("bAddress")} maxLength={250} />
+                      </F>
+                      <F id="bWorkArea" label="Business work area">
+                        <In id="bWorkArea" placeholder="e.g. F-6, F-7, Faisal Town" value={d.bWorkArea} onValue={txt("bWorkArea")} maxLength={250} />
+                      </F>
+                      <F id="bSocieties" label="Housing societies you work in">
+                        <MultiSelect
+                          id="bSocieties"
+                          values={d.bSocieties}
+                          onChange={(v) => set("bSocieties", v)}
+                          options={[]}
+                          groups={businessSocieties}
+                          placeholder="e.g. Faisal Town, DHA, Bahria Town"
+                          allowOther
+                        />
+                      </F>
+                    </Grid>
+                  </div>
+                </Section>
+              )}
+
+              {/* ================= 5. Professional Experience ================= */}
+              {step === 4 && (
+                <Section n={4} action={switchBtn}>
+                  <EnrolExperience value={d.exp} onChange={(v) => set("exp", v)} />
+                </Section>
+              )}
+
+              {/* ================= 6. Social Media Accounts (optional) ================= */}
+              {step === 5 && (
+                <Section n={5} action={switchBtn}>
+                  <div className="grid gap-x-3 gap-y-3.5 sm:grid-cols-2 sm:gap-x-4 sm:gap-y-4 2xl:grid-cols-4">
+                    {SOCIAL_FIELDS.map((f) => {
+                      const err = errors[`link.${f.value}`];
+                      return (
+                        <F
+                          key={f.value}
+                          id={`link-${f.value}`}
+                          label={f.label}
+                          error={err}
+                          badge={
+                            <span className="flex items-center gap-1">
+                              {f.icons.map((ic) => (
+                                <SocialBadge key={ic} platform={ic} size={18} />
+                              ))}
+                            </span>
+                          }
+                        >
+                          <In
+                            id={`link-${f.value}`}
+                            inputMode="url"
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            spellCheck={false}
+                            placeholder={f.placeholder}
+                            value={d.links[f.value]}
+                            onValue={(v) => {
+                              set("links", { ...d.links, [f.value]: v });
+                              if (err) setErrors((p) => ({ ...p, [`link.${f.value}`]: "" }));
+                            }}
+                            maxLength={300}
+                            error={err}
+                            ok={!!d.links[f.value]?.trim() && LINK_RE.test(d.links[f.value].trim())}
+                          />
+                        </F>
+                      );
+                    })}
+                  </div>
+                </Section>
+              )}
+
+              {/* ================= 7. Future Business Interests ================= */}
+              {step === 6 && (
+                <Section n={6} action={switchBtn}>
+                  <Grid cols={3}>
+                    <F id="iCity" label="City" error={errors.iCities}>
+                      <MultiSelect id="iCity" values={d.iCities} onChange={(v) => set("iCities", v)} options={ALL_CITIES} placeholder="Select city" allowOther max={40} error={errors.iCities} />
+                    </F>
+                    <F id="iSocieties" label="Housing societies" error={errors.iSocieties}>
+                      <MultiSelect
+                        id="iSocieties"
+                        values={d.iSocieties}
+                        onChange={(v) => set("iSocieties", v)}
+                        options={[]}
+                        groups={interestSocieties}
+                        placeholder="e.g. Faisal Town, DHA, Bahria Town"
+                        allowOther
+                        error={errors.iSocieties}
+                      />
+                    </F>
+                    <F id="iTypes" label="Business interest type" error={errors.iTypes}>
+                      <MultiSelect
+                        id="iTypes"
+                        values={d.iTypes}
+                        onChange={(v) => set("iTypes", v)}
+                        options={[]}
+                        groups={BUSINESS_INTEREST_GROUPS}
+                        placeholder="e.g. Plots, houses, rent, construction"
+                        allowOther
+                        max={20}
+                        error={errors.iTypes}
+                      />
+                    </F>
+                  </Grid>
+                </Section>
+              )}
+
+              {/* ================= 8. Declaration ================= */}
+              {step === 7 && (
+                <Section n={7} action={switchBtn}>
+                  <div className="space-y-2.5">
+                    {(
+                      [
+                        ["agreeTruth", <>I confirm the information is true and I am allowed to market the properties I list.</>],
+                        [
+                          "agreeConduct",
+                          <>
+                            I follow the Season Marketing{" "}
+                            <Link href="/legal/listing-rules" target="_blank" className="font-semibold text-brand-700 underline-offset-2 hover:underline">
+                              Code of Conduct
+                            </Link>
+                            : no fake listings, honest prices, fair commission sharing.
+                          </>,
+                        ],
+                        [
+                          "acceptTerms",
+                          <>
+                            I agree to the{" "}
+                            <Link href="/legal/terms" target="_blank" className="font-semibold text-brand-700 underline-offset-2 hover:underline">
+                              Terms
+                            </Link>{" "}
+                            and{" "}
+                            <Link href="/legal/privacy" target="_blank" className="font-semibold text-brand-700 underline-offset-2 hover:underline">
+                              Privacy Policy
+                            </Link>
+                            , and allow my CNIC to be used only for verification.
+                          </>,
+                        ],
+                        [
+                          "whatsappUpdates",
+                          <>
+                            Send me leads and updates on WhatsApp <span className="text-neutral-700">(optional)</span>.
+                          </>,
+                        ],
+                      ] as const
+                    ).map(([key, label]) => {
+                      const on = d[key];
+                      const err = errors[key];
+                      return (
+                        <label
+                          key={key}
+                          data-err={!!err}
+                          className={`flex cursor-pointer items-start gap-3 border bg-white px-3.5 py-3 text-[14px] leading-relaxed transition-colors duration-300 sm:text-[14.5px] ${
+                            err ? "border-red-500" : on ? "border-brand-500 bg-brand-50/50" : "border-[#8f8f8f] hover:border-brand-500"
                           }`}
                         >
-                          {on && <FontAwesomeIcon icon={faCheck} className="h-2.5 w-2.5" />}
-                        </span>
-                        <span className="text-neutral-800">
-                          {label}
-                          {err && <span className="mt-0.5 block text-[12.5px] font-medium text-red-600">{err}</span>}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </section>
+                          <input type="checkbox" checked={on} onChange={(e) => set(key, e.target.checked)} className="peer sr-only" />
+                          <span
+                            className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-[2px] border transition-colors peer-focus-visible:ring-4 peer-focus-visible:ring-brand-500/20 ${
+                              on ? "border-brand-500 bg-brand-500 text-white" : "border-neutral-600 bg-white"
+                            }`}
+                          >
+                            {on && <FontAwesomeIcon icon={faCheck} className="h-2.5 w-2.5" />}
+                          </span>
+                          <span className="text-ink">
+                            {label}
+                            {err && <span className="mt-0.5 block text-[12.5px] font-medium text-red-700">{err}</span>}
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
 
-                {meta.needsReview && (
-                  <p className="rounded-xl bg-neutral-50 px-3.5 py-3 text-[13px] leading-relaxed text-neutral-700">
-                    Our team checks every {meta.label.toLowerCase()} account. You can use your dashboard straight away, and your public profile goes live after approval.
-                  </p>
-                )}
-              </div>
-            )}
+                  <div className="mt-5 border-t border-neutral-300 pt-5">
+                    <p className="flex items-center gap-2 text-[15px] font-bold text-ink">
+                      <FontAwesomeIcon icon={faLock} className="h-3.5 w-3.5 text-brand-600" /> Create your password
+                    </p>
+                    <p className="mb-3 mt-0.5 text-[13.5px] text-neutral-800">You will sign in with your email and this password.</p>
+                    <Grid>
+                      <F id="password" label="Password" error={errors.password}>
+                        <PasswordField id="password" placeholder="Create a password" value={password} onValue={setPassword} error={errors.password} />
+                      </F>
+                      <F id="confirm" label="Confirm password" error={errors.confirm}>
+                        <PasswordField id="confirm" placeholder="Type it again" value={confirm} onValue={setConfirm} error={errors.confirm} />
+                      </F>
+                      <div className="sm:col-span-2">
+                        <PasswordRules password={password} />
+                      </div>
+                    </Grid>
+                  </div>
 
-            {/* ---------- Navigation (mobile par neeche chipka) ---------- */}
-            <div className="sticky bottom-0 z-20 -mx-3 mt-5 flex items-center justify-between gap-3 rounded-b-3xl border-t border-neutral-200 bg-[#eeece7]/95 px-3 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:rounded-bl-none lg:px-8">
-              {step > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => goTo(step - 1)}
-                  disabled={loading}
-                  className="inline-flex h-12 items-center gap-2 rounded-xl px-3 text-[15px] font-semibold text-neutral-700 transition-colors hover:bg-neutral-100 disabled:opacity-50"
-                >
-                  <FontAwesomeIcon icon={faArrowLeft} className="h-3 w-3" />
-                  Back
-                </button>
-              ) : (
-                <span className="hidden items-center gap-1.5 text-[12.5px] font-medium text-neutral-500 sm:flex">
-                  <FontAwesomeIcon icon={online ? faCloud : faWifi} className="h-3 w-3" />
-                  {online ? "Auto saved" : "Offline, saved"}
-                </span>
-              )}
-              <div className="flex flex-1 items-center justify-end gap-2">
-                {step === 1 && bizOptional && (
-                  <button
-                    type="button"
-                    onClick={() => goTo(2)}
-                    className="inline-flex h-12 items-center rounded-xl px-4 text-[15px] font-semibold text-neutral-700 transition-colors hover:bg-neutral-100"
-                  >
-                    Skip
-                  </button>
-                )}
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="inline-flex h-12 min-w-[150px] items-center justify-center gap-2 rounded-xl bg-brand-500 px-6 text-[15px] font-bold text-white shadow-lg shadow-brand-500/25 transition-all hover:-translate-y-px hover:bg-brand-600 disabled:translate-y-0 disabled:opacity-60 max-sm:flex-1"
-                >
-                  {loading ? (
-                    <>
-                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-r-transparent" />
-                      Creating account
-                    </>
-                  ) : step === TOTAL - 1 ? (
-                    <>
-                      <FontAwesomeIcon icon={faLock} className="h-3.5 w-3.5" /> Create account
-                    </>
-                  ) : (
-                    <>
-                      {step === 2 ? "Last step" : "Continue"} <FontAwesomeIcon icon={faArrowRight} className="h-3.5 w-3.5" />
-                    </>
+                  {meta.needsReview && (
+                    <p className="mt-4 border border-neutral-300 bg-white px-3.5 py-3 text-[13.5px] leading-relaxed text-neutral-800">
+                      Our team checks every {meta.label.toLowerCase()} enrollment. You can use your dashboard straight away, and your public profile goes live after approval.
+                    </p>
                   )}
-                </button>
-              </div>
+                </Section>
+              )}
             </div>
-          </form>
+          </StackedLabels>
 
-        </div>
+          {/* ---------- Back / Next: hamesha neeche chipke ---------- */}
+          <div className="sticky bottom-0 z-30 -mx-3 mt-5 border-t border-neutral-200 bg-white/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:rounded-br-3xl lg:px-8 2xl:-mx-10 2xl:px-10 max-lg:rounded-b-3xl">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <button
+                type="button"
+                onClick={() => goTo(step - 1)}
+                disabled={loading || step === 0}
+                className="inline-flex h-12 shrink-0 items-center justify-center gap-2 border border-[#8f8f8f] px-3.5 text-[15px] font-semibold text-ink transition-colors duration-300 hover:border-ink hover:bg-neutral-100 disabled:invisible sm:px-5"
+              >
+                <FontAwesomeIcon icon={faArrowLeft} className="h-3 w-3" />
+                Back
+              </button>
+              <span className="hidden flex-1 text-center text-[13px] font-medium text-neutral-800 md:block">
+                Section {step + 1} of {ENROL_SECTIONS.length}
+                {next && <span className="text-neutral-600"> · Next: {next.title}</span>}
+              </span>
+              <button
+                type="submit"
+                disabled={loading}
+                className="ml-auto inline-flex h-12 flex-1 items-center justify-center gap-2 bg-brand-500 px-6 text-[15px] font-bold text-white transition-colors duration-300 hover:bg-brand-600 disabled:opacity-60 md:max-w-[260px]"
+              >
+                {loading ? (
+                  <>
+                    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-r-transparent" />
+                    Submitting
+                  </>
+                ) : step === LAST ? (
+                  <>
+                    <FontAwesomeIcon icon={faPaperPlane} className="h-3.5 w-3.5" /> Submit enrollment
+                  </>
+                ) : (
+                  <>
+                    Next <FontAwesomeIcon icon={faArrowRight} className="h-3.5 w-3.5" />
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+
       {/* ---------- Preview (mobile sheet) ---------- */}
       {previewOpen && (
         <div className="fixed inset-0 z-[150] lg:hidden" role="dialog" aria-label="Preview">
           <button type="button" aria-label="Close preview" className="absolute inset-0 bg-black/55" onClick={() => setPreviewOpen(false)} />
-          <div className="absolute inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-3xl bg-ink p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-ink">
+          <div className="absolute inset-x-0 bottom-0 max-h-[calc(85dvh/var(--z))] overflow-y-auto rounded-t-3xl bg-ink p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-ink">
             <div className="mb-3 flex items-center justify-between">
               <p className="text-base font-bold text-white">Your profile preview</p>
               <button type="button" onClick={() => setPreviewOpen(false)} className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white" aria-label="Close">

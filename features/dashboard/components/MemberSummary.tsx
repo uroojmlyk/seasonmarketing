@@ -2,7 +2,7 @@
 // Dashboard home (Buyer, Owner, Agent, Partner) ke upar: sign up ki nayi info ke hisab se
 // - member card (photo, naam, category, profile %)
 // - profile me kya baqi hai (seedha us section par link)
-// - "Picked for you": user ki pasand ki cities aur property types se seedhe search links
+// - "Picked for you": Future Business Interests (city, societies, interest type) se seedhe search links
 // - jin Season Marketing services me interest dikhaya
 // Purane users (jin ke paas naye form ki details nahi) ke liye kuch nahi dikhata.
 "use client";
@@ -13,7 +13,7 @@ import { faArrowRight, faCircleCheck, faLocationDot, faMagnifyingGlass, faUserPe
 import { isPublicRoleId } from "@/lib/auth/role-config";
 import { INTERESTS, labelOf } from "@/lib/auth/role-fields";
 import EnrolPreview from "@/features/auth/components/enrolment/EnrolPreview";
-import { draftFromProfile } from "@/features/auth/components/enrolment/mapping";
+import { draftFromProfile, interestTypesOf } from "@/features/auth/components/enrolment/mapping";
 import { profileCompleteness, useAccountProfile } from "./BusinessProfile";
 
 /** Property type -> search page ke params */
@@ -34,6 +34,15 @@ const TYPE_PARAMS: Record<string, { category: string; type?: string }> = {
   Building: { category: "commercial" },
   Warehouse: { category: "commercial" },
   Factory: { category: "commercial" },
+  // Enrollment form ke "Business interest type"
+  Houses: { category: "homes", type: "house" },
+  "Apartments / flats": { category: "homes", type: "flat" },
+  "Farm houses": { category: "homes", type: "farm-house" },
+  "Residential plots": { category: "plots", type: "residential-plot" },
+  "Commercial plots": { category: "plots", type: "commercial-plot" },
+  "Commercial files": { category: "plots" },
+  "Shops and offices": { category: "commercial" },
+  "Plaza / mall": { category: "commercial" },
 };
 
 const citySlug = (c: string) => c.toLowerCase().trim().replace(/\s+/g, "-");
@@ -58,8 +67,10 @@ export default function MemberSummary() {
   const e = profile.business.enrolment;
   const { pct, missing } = profileCompleteness(profile);
   const cities = e.interest?.cities ?? [];
-  const types = e.interest?.propertyTypes ?? [];
-  const intent = "buy";
+  const allTypes = interestTypesOf(e);
+  // Sirf wo types jin ki search ho sakti hai ("Rent" se rent wali search)
+  const types = allTypes.filter((t) => TYPE_PARAMS[t]);
+  const intent = allTypes.includes("Rent") && !types.length ? "rent" : "buy";
   const services = (profile.business.interests ?? []).map((x) => labelOf(INTERESTS, x));
 
   // Sab se pehle "type in city" jod, phir sirf cities, phir sirf types
@@ -67,6 +78,8 @@ export default function MemberSummary() {
   for (const c of cities.slice(0, 3)) for (const t of types.slice(0, 2)) picks.push({ label: `${t} in ${c}`, href: searchHref(intent, c, t) });
   const cityLinks = cities.slice(0, 6).map((c) => ({ label: c, href: searchHref(intent, c) }));
   const typeLinks = types.slice(0, 8).map((t) => ({ label: t, href: searchHref(intent, undefined, t) }));
+  if (allTypes.includes("Rent") && intent === "buy") typeLinks.push({ label: "For rent", href: searchHref("rent", cities[0]) });
+  const societyLinks = (e.interest?.societies ?? []).slice(0, 6);
 
   return (
     <section className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
@@ -112,7 +125,7 @@ export default function MemberSummary() {
           </div>
 
           {/* Picked for you */}
-          {(cities.length > 0 || types.length > 0) && (
+          {(cities.length > 0 || types.length > 0 || societyLinks.length > 0) && (
             <div className="border-t border-neutral-100 pt-5">
               <div className="flex items-center justify-between gap-3">
                 <h2 className="text-[15px] font-bold text-ink">Picked for you</h2>
@@ -122,7 +135,7 @@ export default function MemberSummary() {
                   </span>
                 )}
               </div>
-              <p className="text-[12.5px] text-neutral-500">From the cities and property types you chose.</p>
+              <p className="text-[12.5px] text-neutral-500">From the city, housing societies and business interests you chose.</p>
 
               {picks.length > 0 && (
                 <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -153,6 +166,15 @@ export default function MemberSummary() {
                 {typeLinks.map((l) => (
                   <Link key={l.label} href={l.href} className="inline-flex h-8 items-center rounded-full bg-white px-3 text-[12.5px] font-semibold text-ink ring-1 ring-black/[0.1] hover:ring-ink">
                     {l.label}
+                  </Link>
+                ))}
+                {societyLinks.map((name) => (
+                  <Link
+                    key={name}
+                    href={`/properties?${new URLSearchParams({ intent, ...(cities[0] ? { city: citySlug(cities[0]) } : {}), q: name }).toString()}`}
+                    className="inline-flex h-8 items-center rounded-full bg-brand-50 px-3 text-[12.5px] font-semibold text-brand-800 ring-1 ring-brand-200 hover:bg-brand-100"
+                  >
+                    {name}
                   </Link>
                 ))}
               </div>

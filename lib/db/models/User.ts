@@ -81,25 +81,31 @@ export interface IUserProfile {
 }
 
 export interface IEnrolment {
+  /** 1 = purana 3 step form, 2 = 8 section enrollment form */
   version: number;
   fatherName?: string;
+  dob?: string;
   district?: string;
   address?: string;
   businessPhone?: string;
-  qualification?: { level: string; subject?: string };
+  qualification?: { level: string; subject?: string; year?: string };
   business?: {
     name?: string;
     establishedOn?: string;
+    yearsExperience?: string;
     email?: string;
     role?: string;
     address?: string;
+    workArea?: string;
     phone?: string;
     officeAddress?: string;
     societies?: string[];
   };
   deals?: Partial<Record<"buying" | "selling" | "rent" | "construction", string[]>>;
+  /** Professional experience: type -> kitne deals / projects */
+  experience?: Partial<Record<"buySell" | "rent" | "construction", Record<string, number>>>;
   social?: { platform: string; url: string }[];
-  interest?: { cities?: string[]; propertyTypes?: string[]; societies?: string[]; budget?: string };
+  interest?: { cities?: string[]; propertyTypes?: string[]; societies?: string[]; budget?: string; types?: string[] };
 }
 
 export interface IUser extends Document {

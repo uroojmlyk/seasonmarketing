@@ -3,6 +3,7 @@
 // Poore page ke peeche ghar ki photo (halki kaali), beech me card:
 // card ka left hissa transparent black (photo nazar aati hai), right hissa white form.
 // Neeche bari tagline (sirf tablet / desktop, mobile par jagah bachane ke liye nahi) aur dark footer.
+// Bari screens: logo card ke saath seedh me, footer hamesha neeche (khali jagah nahi).
 import Image from "next/image";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -40,14 +41,14 @@ function Brand() {
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative isolate min-h-[100svh] bg-ink text-white">
+    <div className="relative isolate flex min-h-[calc(100svh/var(--z))] flex-col bg-ink text-white">
       {/* Background photo (scroll par apni jagah rehti hai) */}
       <div aria-hidden="true" className="fixed inset-0 -z-10">
         <Image src="/images/project-2.jpg" alt="" fill priority sizes="100vw" className="object-cover object-center" />
         <div className="absolute inset-0 bg-gradient-to-b from-black/55 via-black/35 to-black/75" />
       </div>
 
-      <header className="mx-auto flex h-14 max-w-[1180px] items-center justify-between px-4 sm:h-20 sm:px-6">
+      <header className="mx-auto flex h-14 w-full max-w-[1200px] items-center justify-between px-4 sm:h-20 sm:px-6 2xl:max-w-[1360px]">
         <Brand />
         <Link
           href="/"
@@ -59,7 +60,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
         </Link>
       </header>
 
-      <main className="px-2.5 pb-6 pt-1 sm:px-6 sm:pb-14 sm:pt-4">{children}</main>
+      <main className="flex-1 px-2.5 pb-6 pt-1 sm:px-6 sm:pb-14 sm:pt-4">{children}</main>
 
       <section aria-hidden="true" className="hidden px-4 pb-12 text-center sm:block sm:pb-16">
         <p className="font-display text-[2.4rem] font-bold leading-none tracking-tight text-white sm:text-[4rem] lg:text-[5.25rem]">
@@ -68,7 +69,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       </section>
 
       <footer className="bg-ink text-white/70">
-        <div className="mx-auto grid max-w-[1140px] gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.2fr_1fr_1fr]">
+        <div className="mx-auto grid max-w-[1200px] gap-8 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-[1.2fr_1fr_1fr]">
           <nav aria-label="Footer">
             <p className="text-sm font-semibold text-white">Explore</p>
             <ul className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
@@ -107,7 +108,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           </div>
         </div>
         <div className="border-t border-white/10">
-          <div className="mx-auto flex max-w-[1140px] flex-wrap items-center justify-between gap-3 px-4 py-5 text-[13px] sm:px-6">
+          <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-4 py-5 text-[13px] sm:px-6">
             <p>© {new Date().getFullYear()} Season Marketing. All rights reserved.</p>
             <div className="flex gap-5">
               <Link href="/legal/terms" className="hover:text-white">

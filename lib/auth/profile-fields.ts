@@ -1,4 +1,4 @@
-// FILE PATH: lib/auth/profile-fields.ts   (NEW)
+// FILE PATH: lib/auth/profile-fields.ts   (REPLACE)
 //
 // Profile ke fields ko database ke "$set" me badalne ka EK tareeqa.
 // Sign up, "My Profile" (user) aur admin edit teeno yahi use karte hain,
@@ -92,7 +92,8 @@ export function profileSet(role: string, d: Input, body: unknown, opts: { extras
         set[`profile.enrolment.${key}`] = parsed[key] ?? null;
         any = true;
       }
-      if (any) set["profile.enrolment.version"] = 1;
+      // Dashboard naye (8 section) structure me save karta hai
+      if (any) set["profile.enrolment.version"] = 2;
     }
   }
 

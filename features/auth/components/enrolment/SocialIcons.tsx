@@ -1,4 +1,4 @@
-// FILE PATH: features/auth/components/enrolment/SocialIcons.tsx   (NEW)
+// FILE PATH: features/auth/components/enrolment/SocialIcons.tsx   (REPLACE)
 // Asli brand icons (Facebook, Instagram, TikTok, YouTube, LinkedIn, X, Website).
 // SVG shapes Font Awesome Free se (CC BY 4.0, fontawesome.com). Koi extra npm package nahi chahiye.
 import type { CSSProperties } from "react";
@@ -24,8 +24,12 @@ export const BRAND_COLORS: Record<string, string> = {
   website: "#525252",
 };
 
+/** Form ke mile jule khane ("Instagram / TikTok") ka pehla brand */
+const ALIAS: Record<string, string> = { instagram_tiktok: "instagram", youtube_linkedin: "youtube" };
+const resolve = (p: string) => ALIAS[p] ?? p;
+
 export function SocialIcon({ platform, className = "h-4 w-4", style }: { platform: string; className?: string; style?: CSSProperties }) {
-  const i = ICONS[platform] ?? ICONS.website;
+  const i = ICONS[resolve(platform)] ?? ICONS.website;
   return (
     <svg viewBox={`0 0 ${i.w} ${i.h}`} aria-hidden="true" className={className} style={style} fill="currentColor">
       <path d={i.d} />
@@ -34,7 +38,8 @@ export function SocialIcon({ platform, className = "h-4 w-4", style }: { platfor
 }
 
 /** Rangeen gol badge ke andar icon */
-export function SocialBadge({ platform, size = 22 }: { platform: string; size?: number }) {
+export function SocialBadge({ platform: raw, size = 22 }: { platform: string; size?: number }) {
+  const platform = resolve(raw);
   const bg = platform === "instagram" ? "radial-gradient(circle at 30% 107%, #fdf497 0%, #fd5949 45%, #d6249f 60%, #285AEB 90%)" : BRAND_COLORS[platform] ?? "#525252";
   return (
     <span aria-hidden="true" className="inline-flex shrink-0 items-center justify-center rounded-md text-white" style={{ width: size, height: size, background: bg }}>

@@ -21,6 +21,7 @@ import {
   ALL_DEAL_OPTIONS,
   BUDGET_RANGES,
   BUSINESS_ROLES,
+  EXPERIENCE_TYPES,
   PROPERTY_TYPES,
   QUALIFICATION_LEVELS,
   SOCIAL_VALUES,
@@ -145,10 +146,21 @@ const placeText = (max: number) =>
 
 const textList = (maxItems: number, maxLen: number) => z.array(placeText(maxLen).min(1)).max(maxItems);
 const dealList = z.array(z.enum(ALL_DEAL_OPTIONS)).max(ALL_DEAL_OPTIONS.length);
+/** Professional experience: type -> kitne deals / projects */
+const countMap = z.partialRecord(z.enum(EXPERIENCE_TYPES), z.number().int().min(0, "Enter 0 or more").max(100000));
+const isoDate = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Please enter a valid date");
 
 export const enrolmentSchema = z.object({
-  version: z.literal(1),
+  /** 1 = purana 3 step form, 2 = 8 section enrollment form */
+  version: z.union([z.literal(1), z.literal(2)]),
   fatherName: z.string().trim().min(2, "Please enter your father's name").max(100),
+  dob: isoDate
+    .refine((v) => {
+      const t = Date.parse(v);
+      return !Number.isNaN(t) && t < Date.now() && t > Date.parse("1900-01-01");
+    }, "Please enter a valid date of birth")
+    .optional()
+    .or(z.literal("").transform(() => undefined)),
   district: placeText(60).min(2, "Please choose your district"),
   address: z.string().trim().min(5, "Please enter your address").max(250),
   businessPhone: pkMobile.optional().or(z.literal("").transform(() => undefined)),
@@ -156,6 +168,12 @@ export const enrolmentSchema = z.object({
     .object({
       level: z.enum(QUALIFICATION_LEVELS),
       subject: placeText(80).optional().transform((v) => (v ? v : undefined)),
+      year: z
+        .string()
+        .trim()
+        .regex(/^(19|20)\d{2}$/, "Please enter a valid passing year")
+        .optional()
+        .or(z.literal("").transform(() => undefined)),
     })
     .optional(),
   business: z
@@ -168,8 +186,15 @@ export const enrolmentSchema = z.object({
         .optional()
         .or(z.literal("").transform(() => undefined)),
       email: z.string().trim().toLowerCase().max(254).email("Please enter a valid business email").optional().or(z.literal("").transform(() => undefined)),
+      yearsExperience: z
+        .string()
+        .trim()
+        .regex(/^\d{1,2}$/, "Enter years as a number")
+        .optional()
+        .or(z.literal("").transform(() => undefined)),
       role: z.enum(BUSINESS_ROLES).optional().or(z.literal("").transform(() => undefined)),
       address: optionalText(250),
+      workArea: optionalText(250),
       phone: pkMobile.optional().or(z.literal("").transform(() => undefined)),
       officeAddress: optionalText(250),
       societies: textList(40, 100).optional(),
@@ -183,15 +208,24 @@ export const enrolmentSchema = z.object({
       construction: dealList.optional(),
     })
     .optional(),
+  experience: z
+    .object({
+      buySell: countMap.optional(),
+      rent: countMap.optional(),
+      construction: countMap.optional(),
+    })
+    .optional(),
   social: z
     .array(
       z.object({
         platform: z.enum(SOCIAL_VALUES),
+        // Link, www.… ya @username sab chalte hain (sirf khali jagah aur < > " nahi)
         url: z
           .string()
           .trim()
+          .min(2)
           .max(300)
-          .regex(/^https?:\/\/[^\s]+\.[^\s]+$/i, "Link must start with https://"),
+          .regex(/^[^\s<>"]+$/, "Please enter a valid link or username"),
       })
     )
     .max(10)
@@ -202,6 +236,8 @@ export const enrolmentSchema = z.object({
       propertyTypes: z.array(z.enum(PROPERTY_TYPES)).max(PROPERTY_TYPES.length).optional(),
       societies: textList(80, 100).optional(),
       budget: z.enum(BUDGET_RANGES).optional().or(z.literal("").transform(() => undefined)),
+      /** Business interest type (list se ya khud likha hua) */
+      types: textList(20, 80).optional(),
     })
     .optional(),
 });
@@ -210,7 +246,19 @@ export type EnrolmentInput = z.infer<typeof enrolmentSchema>;
 
 /** Dashboard se tukron me update (har hissa optional) */
 export const enrolmentPatchSchema = enrolmentSchema.partial();
-export const ENROLMENT_KEYS = ["fatherName", "district", "address", "businessPhone", "qualification", "business", "deals", "social", "interest"] as const;
+export const ENROLMENT_KEYS = [
+  "fatherName",
+  "dob",
+  "district",
+  "address",
+  "businessPhone",
+  "qualification",
+  "business",
+  "deals",
+  "experience",
+  "social",
+  "interest",
+] as const;
 
 /** Sirf sign up aur admin edit me (user khud profile se nahi badalta) */
 const accountExtras = {

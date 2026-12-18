@@ -39,7 +39,7 @@
 
 //   if (!isReady) {
 //     return (
-//       <div className="flex h-screen items-center justify-center bg-neutral-50">
+//       <div className="flex h-[calc(100vh/var(--z))] items-center justify-center bg-neutral-50">
 //         <p className="text-sm font-medium text-neutral-500">Loading map...</p>
 //       </div>
 //     );
@@ -62,7 +62,7 @@
 //   });
 
 //   return (
-//     <div className="flex h-screen flex-col lg:flex-row">
+//     <div className="flex h-[calc(100vh/var(--z))] flex-col lg:flex-row">
       
 //       {/* LEFT: Properties List */}
 //       <div className="w-full overflow-y-auto bg-neutral-50 p-4 lg:w-[450px] lg:p-6">
@@ -101,7 +101,7 @@
 //       </div>
 
 //       {/* RIGHT: Map */}
-//       <div className="h-[60vh] w-full lg:h-screen lg:flex-1">
+//       <div className="h-[calc(60vh/var(--z))] w-full lg:h-[calc(100vh/var(--z))] lg:flex-1">
 //         <MapContainer
 //           center={[30.3753, 69.3451]}
 //           zoom={5}
@@ -211,7 +211,7 @@ export default function PropertyMap({ properties, center }: PropertyMapProps) {
 
   if (!isReady) {
     return (
-      <div className="flex h-[calc(100vh-180px)] w-full items-center justify-center rounded-2xl border border-neutral-200 bg-neutral-50">
+      <div className="flex h-[calc(calc(100vh/var(--z))_-_180px)] w-full items-center justify-center rounded-2xl border border-neutral-200 bg-neutral-50">
         <p className="text-sm font-medium text-neutral-500">Loading map...</p>
       </div>
     );
@@ -234,7 +234,7 @@ export default function PropertyMap({ properties, center }: PropertyMapProps) {
   });
 
   return (
-    <div className="flex h-[calc(100vh-180px)] flex-col lg:flex-row">
+    <div className="flex h-[calc(calc(100vh/var(--z))_-_180px)] flex-col lg:flex-row">
       {/* LEFT: Properties List */}
       <div className="w-full overflow-y-auto border-b border-neutral-200 bg-neutral-50 p-4 lg:w-[380px] lg:border-b-0 lg:border-r lg:p-5">
         <div className="mb-4">
@@ -291,7 +291,7 @@ export default function PropertyMap({ properties, center }: PropertyMapProps) {
       </div>
 
       {/* RIGHT: Map */}
-      <div className="h-[60vh] w-full lg:h-full lg:flex-1">
+      <div className="h-[calc(60vh/var(--z))] w-full lg:h-full lg:flex-1">
         <MapContainer
           center={center}
           zoom={13}

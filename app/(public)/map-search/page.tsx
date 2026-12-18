@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 export default function MapSearchPage() {
   return (
     <Suspense fallback={
-      <div className="flex h-screen items-center justify-center bg-neutral-50 text-sm font-medium text-neutral-500">
+      <div className="flex h-[calc(100vh/var(--z))] items-center justify-center bg-neutral-50 text-sm font-medium text-neutral-500">
         Loading map...
       </div>
     }>

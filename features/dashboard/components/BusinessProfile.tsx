@@ -9,7 +9,6 @@ import { isPublicRoleId } from "@/lib/auth/role-config";
 import { ROLE_FORMS, isBusinessRole, provinceLabel } from "@/lib/auth/role-fields";
 import { ErrorBlock, LoadingBlock, Panel, StatusPill } from "@/features/dashboard/components/DashUI";
 import type { SavedEnrolment } from "@/features/auth/components/enrolment/mapping";
-import { businessStepOptional } from "@/lib/constants/enrolment-options";
 
 export interface AccountProfile {
   id: string;
@@ -67,8 +66,11 @@ export type ProfileSectionId =
   | "about"
   | "documents"
   | "enrol-identity"
+  | "enrol-contact"
   | "enrol-education"
   | "enrol-business"
+  | "enrol-experience"
+  | "enrol-social"
   | "enrol-interests";
 
 /** Profile ek baar load karo (partner dashboard aur profile page dono use karte hain) */
@@ -105,25 +107,23 @@ export function profileCompleteness(p: AccountProfile): { pct: number; missing: 
   if (!isPublicRoleId(p.role)) return { pct: 100, missing: [] };
   const e = p.business.enrolment;
   if (e) {
-    // Naye sign up form wale users
+    // Enrollment form wale users: form ke lazmi khane (section 4 aur 6 optional hain)
     const docs = p.documents ?? [];
-    const pro = !businessStepOptional(p.role);
     const list: { ok: boolean; label: string; section: ProfileSectionId }[] = [
       { ok: !!p.name, label: "Full name", section: "personal" },
-      { ok: !!p.business.whatsapp, label: "WhatsApp number", section: "whatsapp" },
-      { ok: !!e.fatherName, label: "Father's name", section: "enrol-identity" },
-      { ok: !!p.business.city && !!e.district, label: "City and district", section: "enrol-identity" },
-      { ok: !!e.address, label: "Address", section: "enrol-identity" },
-      { ok: !!e.qualification?.level, label: "Qualification", section: "enrol-education" },
-      { ok: !!e.interest?.cities?.length, label: "Cities you are interested in", section: "enrol-interests" },
-      { ok: !!e.interest?.propertyTypes?.length, label: "Property types", section: "enrol-interests" },
       { ok: docs.some((d) => d.kind === "profile_photo"), label: "Profile picture", section: "documents" },
       { ok: docs.filter((d) => d.kind === "cnic").length >= 2, label: "CNIC front and back", section: "documents" },
+      { ok: !!e.fatherName, label: "Father's name", section: "enrol-identity" },
+      { ok: !!e.dob, label: "Date of birth", section: "enrol-identity" },
+      { ok: !!p.business.whatsapp, label: "WhatsApp number", section: "whatsapp" },
+      { ok: !!e.district, label: "District", section: "enrol-contact" },
+      { ok: !!e.address, label: "Complete address", section: "enrol-contact" },
+      { ok: !!e.qualification?.level, label: "Highest qualification", section: "enrol-education" },
+      { ok: !!e.qualification?.year, label: "Passing year", section: "enrol-education" },
+      { ok: !!e.interest?.cities?.length, label: "Future city", section: "enrol-interests" },
+      { ok: !!e.interest?.societies?.length, label: "Housing societies you want", section: "enrol-interests" },
+      { ok: !!(e.interest?.types?.length || e.interest?.propertyTypes?.length), label: "Business interest type", section: "enrol-interests" },
     ];
-    if (pro) {
-      list.push({ ok: !!e.business?.role, label: "Your business role", section: "enrol-business" });
-      list.push({ ok: !!e.deals && Object.keys(e.deals).length > 0, label: "What you deal in", section: "enrol-business" });
-    }
     const ok = list.filter((c) => c.ok).length;
     return { pct: Math.round((ok / list.length) * 100), missing: list.filter((c) => !c.ok).map(({ label, section }) => ({ label, section })) };
   }

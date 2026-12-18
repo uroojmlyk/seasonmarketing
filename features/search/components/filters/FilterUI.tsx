@@ -1,4 +1,4 @@
-// FILE PATH: features/search/components/filters/FilterUI.tsx   (NEW)
+// FILE PATH: features/search/components/filters/FilterUI.tsx   (REPLACE)
 // Professional custom dropdowns (native <select> ki jagah), poori website ke filters ke liye.
 // - Desktop / tablet: field ke neeche saaf popover (portal me, is liye kisi section ke overflow se nahi katta).
 // - Mobile: neeche se khulne wali "bottom sheet" (bari, ungli se asaan), "Done" button ke saath.
@@ -6,6 +6,7 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { pageZoom } from "@/lib/utils/zoom";
 import { createPortal } from "react-dom";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -88,13 +89,18 @@ export function FilterPopover({
   const place = useCallback(() => {
     const t = triggerRef.current;
     if (!t) return;
-    const r = t.getBoundingClientRect();
-    const w = Math.min(width, window.innerWidth - 24);
-    const left = Math.max(12, Math.min(r.left, window.innerWidth - w - 12));
-    const below = window.innerHeight - r.bottom - 16;
+    // Bari screens par page zoom hota hai: screen ke pixels ko CSS pixels me badlo
+    const z = pageZoom();
+    const b = t.getBoundingClientRect();
+    const r = { top: b.top / z, bottom: b.bottom / z, left: b.left / z };
+    const vw = window.innerWidth / z;
+    const vh = window.innerHeight / z;
+    const w = Math.min(width, vw - 24);
+    const left = Math.max(12, Math.min(r.left, vw - w - 12));
+    const below = vh - r.bottom - 16;
     const above = r.top - 16;
     // Neeche jagah kam ho to dropdown upar khule
-    if (below < 420 && above > below) setPos({ bottom: window.innerHeight - r.top + 8, left, maxH: above - 8 });
+    if (below < 420 && above > below) setPos({ bottom: vh - r.top + 8, left, maxH: above - 8 });
     else setPos({ top: r.bottom + 8, left, maxH: Math.max(260, below - 8) });
   }, [width]);
 
@@ -230,10 +236,10 @@ export function FilterPopover({
             ref={panelRef}
             role="dialog"
             aria-label={title ?? label}
-            style={mobile ? undefined : { top: pos!.top, bottom: pos!.bottom, left: pos!.left, width: Math.min(width, window.innerWidth - 24), maxHeight: pos!.maxH }}
+            style={mobile ? undefined : { top: pos!.top, bottom: pos!.bottom, left: pos!.left, width: Math.min(width, window.innerWidth / pageZoom() - 24), maxHeight: pos!.maxH }}
             className={
               mobile
-                ? "fixed inset-x-0 bottom-0 z-[150] flex max-h-[88dvh] flex-col rounded-t-3xl bg-white text-ink shadow-2xl"
+                ? "fixed inset-x-0 bottom-0 z-[150] flex max-h-[calc(88dvh/var(--z))] flex-col rounded-t-3xl bg-white text-ink shadow-2xl"
                 : "fixed z-[150] flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white text-ink shadow-[0_24px_60px_-20px_rgba(0,0,0,0.35)]"
             }
           >

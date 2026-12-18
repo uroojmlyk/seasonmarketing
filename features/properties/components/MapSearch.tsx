@@ -558,7 +558,7 @@ export default function MapSearch() {
 
   // Floating navbar (fixed) ke neeche se shuru, warna filters us ke peeche chhup jate the
   return (
-    <div className="flex h-[100dvh] flex-col overflow-hidden bg-white pt-[76px] sm:pt-[88px]">
+    <div className="flex h-[calc(100dvh/var(--z))] flex-col overflow-hidden bg-white pt-[76px] sm:pt-[88px]">
       <style>{`
         .re-pin-wrap { background: transparent !important; border: none !important; }
         .re-pin {

@@ -155,7 +155,7 @@ export default function HeroSection() {
 
   return (
     <section
-      className="relative isolate h-[100svh] max-h-[1000px] min-h-[640px] overflow-hidden bg-ink text-white lg:h-auto lg:max-h-none lg:min-h-[100svh]"
+      className="relative isolate h-[calc(100svh/var(--z))] max-h-[1000px] min-h-[640px] overflow-hidden bg-ink text-white lg:h-auto lg:max-h-none lg:min-h-[calc(100svh/var(--z))]"
       aria-label="Season Marketing: find verified property in Pakistan"
     >
       {/* ---------- 3D: poore hero ke peeche ---------- */}
@@ -176,7 +176,7 @@ export default function HeroSection() {
       </div>
 
       {/* ---------- Content ---------- */}
-      <div className="relative z-10 mx-auto flex h-full max-w-7xl flex-col px-4 pb-4 pt-[88px] sm:px-6 sm:pb-6 sm:pt-[108px] lg:h-auto lg:min-h-[100svh] lg:justify-center lg:px-8 lg:pb-24 lg:pt-[112px] lg:[@media(max-height:760px)]:pb-20 lg:[@media(max-height:760px)]:pt-[100px] lg:[@media(max-height:660px)]:pb-[72px]">
+      <div className="relative z-10 mx-auto flex h-full max-w-7xl flex-col px-4 pb-4 pt-[88px] sm:px-6 sm:pb-6 sm:pt-[108px] lg:h-auto lg:min-h-[calc(100svh/var(--z))] lg:justify-center lg:px-8 lg:pb-24 lg:pt-[112px] lg:[@media(max-height:760px)]:pb-20 lg:[@media(max-height:760px)]:pt-[100px] lg:[@media(max-height:660px)]:pb-[72px]">
         <div className="lg:max-w-[580px]">
           <p className="inline-flex w-fit items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/20 backdrop-blur sm:text-[13px]">
             <FontAwesomeIcon icon={faCircleCheck} className="h-3.5 w-3.5 text-brand-400" />

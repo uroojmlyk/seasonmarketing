@@ -18,6 +18,8 @@ import {
   faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { isPublicRoleId, roleLabel } from "@/lib/auth/role-config";
+import { EXPERIENCE_GROUPS, SOCIAL_FIELDS, type SocialFieldKey } from "@/lib/constants/enrolment-options";
+import { interestTypesOf, toUrl, type SavedEnrolment } from "@/features/auth/components/enrolment/mapping";
 import {
   DEALS_IN,
   DOC_KINDS,
@@ -105,73 +107,92 @@ interface AdminUser {
     team?: TeamMember[];
     teamShareLeads?: boolean;
     trialEndsAt?: string;
-    /** Naye individual sign up form ki detail */
+    /** Enrollment form (8 sections) ki detail */
     enrolment?: IEnrolment;
   };
 }
 
-type IEnrolment = {
-  fatherName?: string;
-  district?: string;
-  address?: string;
-  businessPhone?: string;
-  qualification?: { level: string; subject?: string };
-  business?: { name?: string; establishedOn?: string; email?: string; role?: string; address?: string; phone?: string; officeAddress?: string; societies?: string[] };
-  deals?: Partial<Record<"buying" | "selling" | "rent" | "construction", string[]>>;
-  social?: { platform: string; url: string }[];
-  interest?: { cities?: string[]; propertyTypes?: string[]; societies?: string[]; budget?: string };
-};
+type IEnrolment = SavedEnrolment;
 
 const DEAL_LABELS: Record<string, string> = { buying: "Buying", selling: "Selling", rent: "Rent", construction: "Construction" };
 
-/** Naye sign up form ki poori detail (read only) */
+/** Link bana do (www.…, facebook.com/…, @name) taake admin click kar sake */
+const linkOf = (url: string, platform: string) => (/^https?:\/\//i.test(url) ? url : toUrl(url, platform as SocialFieldKey) ?? url);
+
+/** Enrollment form ki poori detail, form ke 8 sections ki tarteeb me (read only). Purane form ki details bhi. */
 function EnrolmentBlocks({ e }: { e: IEnrolment }) {
   const b = e.business ?? {};
   const deals = Object.entries(e.deals ?? {});
   const list = (x?: string[]) => (x && x.length ? x.join(", ") : "");
+  const exp = EXPERIENCE_GROUPS.map((g) => ({ g, rows: Object.entries(e.experience?.[g.key] ?? {}).filter(([, n]) => n > 0) }));
+  const social = e.social ?? [];
   return (
     <>
-      <Block title="Personal (sign up form)">
+      <Block title="1. Personal Information">
         <dl>
           <Row label="Father's name">{e.fatherName}</Row>
-          <Row label="District">{e.district}</Row>
-          <Row label="Address">{e.address}</Row>
-          <Row label="Business number">{e.businessPhone ? formatPkMobile(e.businessPhone) : ""}</Row>
-          <Row label="Qualification">{e.qualification ? [e.qualification.level, e.qualification.subject].filter(Boolean).join(", ") : ""}</Row>
+          <Row label="Date of birth">{fmtDate(e.dob)}</Row>
         </dl>
       </Block>
-      <Block title="Business experience">
+      <Block title="2. Contact Details & Address">
+        <dl>
+          <Row label="District">{e.district}</Row>
+          <Row label="Complete address">{e.address}</Row>
+          {e.businessPhone && <Row label="Business number">{formatPkMobile(e.businessPhone)}</Row>}
+        </dl>
+      </Block>
+      <Block title="3. Educational Qualification">
+        <dl>
+          <Row label="Highest qualification">{e.qualification?.level}</Row>
+          <Row label="Major subjects">{e.qualification?.subject}</Row>
+          <Row label="Passing year">{e.qualification?.year}</Row>
+        </dl>
+      </Block>
+      <Block title="4. Business Information">
         <dl>
           <Row label="Business name">{b.name}</Row>
           <Row label="Established">{fmtDate(b.establishedOn)}</Row>
-          <Row label="Business email">{b.email}</Row>
+          <Row label="Years of experience">{b.yearsExperience}</Row>
           <Row label="Role">{b.role}</Row>
-          <Row label="Business address">{b.address}</Row>
-          <Row label="Business contact">{b.phone ? formatPkMobile(b.phone) : ""}</Row>
-          <Row label="Office location">{b.officeAddress}</Row>
-          <Row label="Societies">{list(b.societies)}</Row>
-          {deals.length === 0 ? (
-            <Row label="Deals in">{""}</Row>
-          ) : (
-            deals.map(([k, v]) => (
-              <Row key={k} label={DEAL_LABELS[k] ?? k}>
-                {v && v.length ? v.join(", ") : "Yes (no types chosen)"}
-              </Row>
-            ))
-          )}
-          {(e.social ?? []).map((s) => (
-            <Row key={s.platform} label={s.platform.charAt(0).toUpperCase() + s.platform.slice(1)} link>
-              {s.url}
+          <Row label="Business address">{b.address || b.officeAddress}</Row>
+          <Row label="Business work area">{b.workArea}</Row>
+          <Row label="Housing societies">{list(b.societies)}</Row>
+          {b.email && <Row label="Business email">{b.email}</Row>}
+          {b.phone && <Row label="Business contact">{formatPkMobile(b.phone)}</Row>}
+        </dl>
+      </Block>
+      <Block title="5. Professional Experience">
+        <dl>
+          {exp.map(({ g, rows }) => (
+            <Row key={g.key} label={g.label}>
+              {rows.length ? rows.map(([t, n]) => `${t}: ${n}`).join(", ") : ""}
+            </Row>
+          ))}
+          {deals.map(([k, v]) => (
+            <Row key={k} label={`${DEAL_LABELS[k] ?? k} (old form)`}>
+              {v && v.length ? v.join(", ") : "Yes (no types chosen)"}
             </Row>
           ))}
         </dl>
       </Block>
-      <Block title="Interests">
+      <Block title="6. Social Media Accounts">
         <dl>
-          <Row label="Cities">{list(e.interest?.cities)}</Row>
-          <Row label="Societies">{list(e.interest?.societies)}</Row>
-          <Row label="Property types">{list(e.interest?.propertyTypes)}</Row>
-          <Row label="Budget">{e.interest?.budget}</Row>
+          {social.length === 0 && <Row label="Accounts">{""}</Row>}
+          {social.map((s) => (
+            <Row key={s.platform} label={SOCIAL_FIELDS.find((f) => f.value === s.platform)?.label ?? s.platform.charAt(0).toUpperCase() + s.platform.slice(1)}>
+              <a href={linkOf(s.url, s.platform)} target="_blank" rel="noopener noreferrer" className="text-brand-700 hover:underline">
+                {s.url}
+              </a>
+            </Row>
+          ))}
+        </dl>
+      </Block>
+      <Block title="7. Future Business Interests">
+        <dl>
+          <Row label="City">{list(e.interest?.cities)}</Row>
+          <Row label="Housing societies">{list(e.interest?.societies)}</Row>
+          <Row label="Business interest type">{list(interestTypesOf(e))}</Row>
+          {e.interest?.budget && <Row label="Budget (old form)">{e.interest.budget}</Row>}
         </dl>
       </Block>
     </>

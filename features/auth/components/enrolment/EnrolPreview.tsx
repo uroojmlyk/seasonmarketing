@@ -1,7 +1,7 @@
 // FILE PATH: features/auth/components/enrolment/EnrolPreview.tsx   (REPLACE)
 // Live preview: "Season Marketing member card". User jaise jaise likhta hai, card banta jata hai.
 // - Upar passport photo, naam, S/O, category, "Verification pending" aur profile % ring
-// - Neeche saaf rows (label + value), business aur interests ke chips
+// - Neeche saaf rows (label + value), business, experience ke totals, social icons aur interests
 "use client";
 
 import type { ReactNode } from "react";
@@ -9,32 +9,37 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faBriefcase, faCircleCheck, faHeart, faShieldHalved, faUser } from "@fortawesome/free-solid-svg-icons";
 import { ROLE_META, type PublicRoleId } from "@/lib/auth/role-config";
 import { provinceLabel } from "@/lib/auth/role-fields";
-import { DEAL_KINDS } from "@/lib/constants/enrolment-options";
+import { EXPERIENCE_GROUPS, SOCIAL_FIELDS } from "@/lib/constants/enrolment-options";
 import { SocialBadge } from "./SocialIcons";
+import { experienceTotal } from "./mapping";
 import type { EnrolDraft } from "./types";
 
 const maskCnic = (c: string) => (c.length === 15 ? `${c.slice(0, 5)}-•••••••-${c.slice(14)}` : c);
 
+const fmtDate = (iso: string) => {
+  const t = Date.parse(iso);
+  return Number.isNaN(t) ? "" : new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+};
+
+/** Form ke lazmi khane kitne bhar gaye (optional sections ginti me nahi) */
 export function completion(d: EnrolDraft): number {
   const checks = [
     d.photo,
     d.name,
     d.fatherName,
     d.cnic.length === 15,
-    d.cnicFront,
-    d.cnicBack,
+    d.dob,
     d.phone,
     d.email,
     d.province,
     d.district,
-    d.city,
     d.address,
     d.qualLevel,
-    d.bRole || d.bName,
-    Object.keys(d.deals).length,
+    d.qualSubject,
+    d.qualYear,
     d.iCities.length,
+    d.iSocieties.length,
     d.iTypes.length,
-    d.services.length,
   ];
   return Math.round((checks.filter(Boolean).length / checks.length) * 100);
 }
@@ -98,7 +103,8 @@ export default function EnrolPreview({
   pct?: number;
 }) {
   const pct = pctOverride ?? completion(d);
-  const deals = DEAL_KINDS.filter((k) => d.deals[k.key]);
+  const exp = EXPERIENCE_GROUPS.map((g) => ({ label: g.label, n: experienceTotal(d.exp, g.key) })).filter((x) => x.n > 0);
+  const links = SOCIAL_FIELDS.filter((f) => d.links?.[f.value]?.trim());
   const whatsapp = d.sameWhatsapp ? d.phone : d.whatsapp;
   const subject = d.qualSubject === "Other" ? d.qualSubjectText : d.qualSubject;
 
@@ -107,11 +113,11 @@ export default function EnrolPreview({
       {/* Card header */}
       <div className="relative overflow-hidden bg-[linear-gradient(135deg,#1b1b1b_0%,#0a0a0a_60%,#2a1406_100%)] px-4 pb-4 pt-3.5 text-white">
         <div aria-hidden="true" className="absolute -right-8 -top-10 h-28 w-28 rounded-full border-[14px] border-brand-500/20" />
-        <div className="relative flex items-center justify-between">
-          <span className="whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.12em] text-white/60">
+        <div className="relative flex items-center justify-between gap-2">
+          <span className="truncate text-[10px] font-bold uppercase tracking-[0.12em] text-white/60">
             Season<span className="text-brand-400">Marketing</span> member
           </span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-white/80">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-semibold text-white/80">
             <FontAwesomeIcon icon={faShieldHalved} className="h-2.5 w-2.5 text-brand-400" /> Pending
           </span>
         </div>
@@ -125,7 +131,7 @@ export default function EnrolPreview({
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="line-clamp-2 break-words text-[15px] font-bold leading-tight">{d.name || "Your name"}</p>
+            <p className="line-clamp-2 text-[14.5px] font-bold leading-tight [overflow-wrap:normal] [word-break:normal]">{d.name || "Your name"}</p>
             <p className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-white/70">{d.fatherName ? `S/O ${d.fatherName}` : "Father's name"}</p>
             <span className="mt-1.5 inline-block max-w-full truncate rounded-md bg-brand-500 px-2 py-0.5 text-[10.5px] font-bold">{ROLE_META[role].label}</span>
           </div>
@@ -138,16 +144,15 @@ export default function EnrolPreview({
           <Item label="CNIC" value={d.cnic ? maskCnic(d.cnic) : ""} />
           <Item label="Mobile" value={d.phone} />
           <Item label="WhatsApp" value={whatsapp} />
-          <Item label="City" value={d.city ? [d.city, provinceLabel(d.province)].filter(Boolean).join(", ") : ""} />
+          <Item label="District" value={d.district ? [d.district, provinceLabel(d.province)].filter(Boolean).join(", ") : ""} />
+          <Item label="Date of birth" value={d.dob ? fmtDate(d.dob) : ""} />
+          <Item label="Email" value={d.email} />
           <div className="col-span-2">
-            <Item label="Email" value={d.email} />
-          </div>
-          <div className="col-span-2">
-            <Item label="Education" value={d.qualLevel ? [d.qualLevel, subject].filter(Boolean).join(", ") : ""} />
+            <Item label="Education" value={d.qualLevel ? [d.qualLevel, subject, d.qualYear].filter(Boolean).join(", ") : ""} />
           </div>
         </dl>
 
-        {(d.bName || d.bRole || deals.length > 0 || d.social.some((s) => s.url)) && (
+        {(d.bName || d.bRole || exp.length > 0 || links.length > 0) && (
           <div className="border-t border-neutral-100 pt-3">
             <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-neutral-400">
               <FontAwesomeIcon icon={faBriefcase} className="h-2.5 w-2.5" /> Business
@@ -155,31 +160,27 @@ export default function EnrolPreview({
             {(d.bName || d.bRole) && (
               <p className="mb-1.5 truncate text-[12.5px] font-semibold">
                 {[d.bName, d.bRole].filter(Boolean).join(" · ")}
-                {d.bEstablished && <span className="font-normal text-neutral-500"> · since {d.bEstablished.slice(0, 4)}</span>}
+                {d.bYears && <span className="font-normal text-neutral-500"> · {d.bYears} yrs</span>}
               </p>
             )}
-            {deals.length > 0 && <Chips list={deals.map((k) => k.label)} />}
-            {d.social.some((s) => s.url) && (
+            {exp.length > 0 && <Chips list={exp.map((x) => `${x.label}: ${x.n}`)} />}
+            {links.length > 0 && (
               <div className="mt-2 flex gap-1.5">
-                {d.social
-                  .filter((s) => s.url)
-                  .map((s) => (
-                    <SocialBadge key={s.platform} platform={s.platform} size={20} />
-                  ))}
+                {links.flatMap((f) => f.icons.map((ic) => <SocialBadge key={ic} platform={ic} size={20} />))}
               </div>
             )}
           </div>
         )}
 
-        {(d.iCities.length > 0 || d.iTypes.length > 0 || d.budget) && (
+        {(d.iCities.length > 0 || d.iTypes.length > 0 || d.iSocieties.length > 0) && (
           <div className="border-t border-neutral-100 pt-3">
             <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-neutral-400">
-              <FontAwesomeIcon icon={faHeart} className="h-2.5 w-2.5" /> Looking at
+              <FontAwesomeIcon icon={faHeart} className="h-2.5 w-2.5" /> Future interests
             </p>
             <div className="space-y-1.5">
               {d.iCities.length > 0 && <Chips list={d.iCities} tone="brand" />}
               {d.iTypes.length > 0 && <Chips list={d.iTypes} />}
-              {d.budget && <p className="text-[12px] font-semibold">Budget: {d.budget}</p>}
+              {d.iSocieties.length > 0 && <Chips list={d.iSocieties} />}
             </div>
           </div>
         )}

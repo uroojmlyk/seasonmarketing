@@ -413,7 +413,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
       </a>
 
       {/* Desktop sidebar: sticky, poori height */}
-      <aside className="hidden w-64 shrink-0 lg:sticky lg:top-0 lg:block lg:h-screen">{sidebar()}</aside>
+      <aside className="hidden w-64 shrink-0 lg:sticky lg:top-0 lg:block lg:h-[calc(100vh/var(--z))]">{sidebar()}</aside>
 
       {/* Mobile drawer */}
       {open && (

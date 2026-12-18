@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, type MouseEvent, type ReactNode } from "react";
+import { pageZoom } from "@/lib/utils/zoom";
 
 // A card with a soft light that follows the cursor. Optional gentle 3D tilt.
 // Pass href to make the whole card a link.
@@ -24,13 +25,15 @@ export default function SpotlightCard({
     const el = ref.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
-    const x = e.clientX - r.left;
-    const y = e.clientY - r.top;
+    // Bari screens par page zoom: screen pixels -> CSS pixels
+    const z = pageZoom();
+    const x = (e.clientX - r.left) / z;
+    const y = (e.clientY - r.top) / z;
     el.style.setProperty("--mx", `${x}px`);
     el.style.setProperty("--my", `${y}px`);
     if (tilt) {
-      const px = x / r.width - 0.5;
-      const py = y / r.height - 0.5;
+      const px = (x * z) / r.width - 0.5;
+      const py = (y * z) / r.height - 0.5;
       el.style.transform = `perspective(900px) rotateX(${-py * 5}deg) rotateY(${px * 6}deg) translateZ(0)`;
     }
   };
