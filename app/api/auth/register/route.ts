@@ -93,6 +93,8 @@ export async function POST(req: NextRequest) {
       passwordHash,
       role: d.role,
       status: meta.needsReview ? "pending_verification" : "active",
+      // Enrollment form me CNIC photos nahi hoteen: CNIC number aa gaya to admin ki verification list me jaye
+      ...(d.enrolment && d.cnic ? { verificationStatus: "pending" as const } : {}),
       emailVerified: false,
       cnic: keepCnic ? d.cnic : undefined,
       profile: {

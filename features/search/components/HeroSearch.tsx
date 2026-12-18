@@ -84,7 +84,17 @@ const typeText = (v: string) => {
 
 const LOCALITIES = Array.from(new Map(allProperties.map((p) => [p.location, { name: p.location.split(",")[0].trim(), city: p.city }])).values());
 
-export default function HeroSearch({ defaultTab = "buy" }: { defaultTab?: Intent; /** purana prop, ab zaroori nahi */ compact?: boolean }) {
+export default function HeroSearch({
+  defaultTab = "buy",
+  tone = "light",
+}: {
+  defaultTab?: Intent;
+  /** purana prop, ab zaroori nahi */
+  compact?: boolean;
+  /** "dark": home hero par andhera glass panel, hero ke rang se match */
+  tone?: "light" | "dark";
+}) {
+  const dark = tone === "dark";
   const router = useRouter();
   const { bind, setOpenId } = useFilterMenus();
   const [tab, setTab] = useState<Intent>(defaultTab);
@@ -176,19 +186,30 @@ export default function HeroSearch({ defaultTab = "buy" }: { defaultTab?: Intent
   };
 
   return (
-    <div className="w-full rounded-[22px] bg-white p-3 text-left text-ink shadow-[0_30px_80px_-25px_rgba(0,0,0,0.6)] ring-1 ring-black/5 sm:p-4">
+    <div
+      className={`w-full rounded-[22px] p-3 text-left sm:p-4 ${
+        dark
+          ? "bg-[linear-gradient(180deg,rgba(18,18,18,0.72),rgba(10,10,10,0.82))] text-white shadow-[0_30px_80px_-25px_rgba(0,0,0,0.8)] ring-1 ring-white/15 backdrop-blur-xl"
+          : "bg-white text-ink shadow-[0_30px_80px_-25px_rgba(0,0,0,0.6)] ring-1 ring-black/5"
+      }`}
+    >
       {/* 1. Kya chahiye? */}
       <div className="flex items-center justify-between gap-2">
         <Segmented<Intent>
           value={tab}
           onChange={pickTab}
+          dark={dark}
           options={[
             { value: "buy", label: "Buy", icon: faHouse },
             { value: "rent", label: "Rent", icon: faKey },
             { value: "project", label: "Projects", icon: faCity },
           ]}
         />
-        <button type="button" onClick={handleMap} className="hidden h-9 items-center gap-2 rounded-full px-3 text-sm font-semibold text-ink hover:bg-neutral-100 sm:inline-flex">
+        <button
+          type="button"
+          onClick={handleMap}
+          className={`hidden h-9 items-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors sm:inline-flex ${dark ? "text-white hover:bg-white/10" : "text-ink hover:bg-neutral-100"}`}
+        >
           <FontAwesomeIcon icon={faMapLocationDot} className="h-3.5 w-3.5 text-brand-500" />
           Map view
         </button>
@@ -201,6 +222,7 @@ export default function HeroSearch({ defaultTab = "buy" }: { defaultTab?: Intent
             <FilterPopover
               {...bind("loc")}
               variant="search"
+              tone={tone}
               label="Where"
               icon={faLocationDot}
               placeholder="City, area or society"
@@ -237,13 +259,13 @@ export default function HeroSearch({ defaultTab = "buy" }: { defaultTab?: Intent
         {/* 3. Optional filters */}
         <div className="-mx-3 mt-3 flex items-center gap-2 overflow-x-auto px-3 pb-0.5 [scrollbar-width:none] sm:-mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
           {!project && (
-            <FilterPopover {...bind("type")} variant="pill" label="Property type" shortLabel="Type" icon={faHouse} placeholder="Property type" value={typeText(category)} title="Property type" width={420} onClear={() => setCategory("")}>
+            <FilterPopover {...bind("type")} variant="pill" tone={tone} label="Property type" shortLabel="Type" icon={faHouse} placeholder="Property type" value={typeText(category)} title="Property type" width={420} onClear={() => setCategory("")}>
               <TypePanel groups={TYPE_GROUPS} value={category} onChange={setCategory} />
             </FilterPopover>
           )}
           <FilterPopover
             {...bind("price")}
-            variant="pill"
+            variant="pill" tone={tone}
             label={rent ? "Rent" : "Price"}
             icon={faMoneyBillWave}
             placeholder="Price"
@@ -260,7 +282,7 @@ export default function HeroSearch({ defaultTab = "buy" }: { defaultTab?: Intent
           {!project && (
             <FilterPopover
               {...bind("rooms")}
-              variant="pill"
+              variant="pill" tone={tone}
               wrapperClassName="hidden sm:block"
               label="Beds"
               icon={faBed}
@@ -278,7 +300,7 @@ export default function HeroSearch({ defaultTab = "buy" }: { defaultTab?: Intent
           )}
           <FilterPopover
             {...bind("more")}
-            variant="pill"
+            variant="pill" tone={tone}
             label="Filters"
             icon={faSliders}
             placeholder="Filters"
@@ -300,7 +322,11 @@ export default function HeroSearch({ defaultTab = "buy" }: { defaultTab?: Intent
             <MorePanel values={more} set={setMore} rent={rent} />
           </FilterPopover>
           {anyFilter && (
-            <button type="button" onClick={clearFilters} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50 sm:h-11">
+            <button
+              type="button"
+              onClick={clearFilters}
+              className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold sm:h-11 ${dark ? "text-brand-400 hover:bg-white/10" : "text-brand-700 hover:bg-brand-50"}`}
+            >
               <FontAwesomeIcon icon={faRotateLeft} className="h-3 w-3" />
               Clear
             </button>
@@ -308,7 +334,7 @@ export default function HeroSearch({ defaultTab = "buy" }: { defaultTab?: Intent
         </div>
 
         {error && (
-          <p role="alert" className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm font-medium text-red-700">
+          <p role="alert" className={`mt-3 rounded-lg border px-3 py-2 text-sm font-medium ${dark ? "border-red-400/40 bg-red-500/15 text-red-200" : "border-red-200 bg-red-50 text-red-700"}`}>
             {error}
           </p>
         )}

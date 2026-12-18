@@ -12,9 +12,9 @@ import {
   faFileImage,
   faFilePdf,
   faIdCard,
-  faRotate,
   faTrashCan,
   faWandMagicSparkles,
+  faXmark,
 } from "@fortawesome/free-solid-svg-icons";
 import { compressImage, passportPhoto, readCnic, type CnicData } from "./imageTools";
 
@@ -26,20 +26,27 @@ export function PassportPhotoField({
   value,
   onChange,
   error,
+  onRemove,
+  busy: outerBusy,
 }: {
-  /** Passport JPEG dataURL */
+  /** Passport JPEG dataURL (ya dashboard me saved photo ka URL) */
   value: string;
   onChange: (dataUrl: string) => void;
   error?: string;
+  /** Cross dabane par. Na diya ho to value "" kar di jati hai. */
+  onRemove?: () => void;
+  /** Bahar se (jaise dashboard upload) chal raha kaam */
+  busy?: boolean;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const original = useRef<File | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [working, setWorking] = useState(false);
   const [blue, setBlue] = useState(true);
   const [note, setNote] = useState("");
+  const busy = working || !!outerBusy;
 
   const run = async (file: File, useBlue: boolean) => {
-    setBusy(true);
+    setWorking(true);
     setNote("");
     try {
       const r = await passportPhoto(file, useBlue);
@@ -50,7 +57,7 @@ export function PassportPhotoField({
     } catch {
       setNote("This photo could not be read. Please try another JPG or PNG photo.");
     } finally {
-      setBusy(false);
+      setWorking(false);
     }
   };
 
@@ -62,47 +69,70 @@ export function PassportPhotoField({
     run(f, blue);
   };
 
+  const remove = () => {
+    original.current = null;
+    setNote("");
+    if (input.current) input.current.value = "";
+    if (onRemove) onRemove();
+    else onChange("");
+  };
+
   return (
     <div className="flex items-center gap-4">
-      <button
-        type="button"
-        onClick={() => input.current?.click()}
-        aria-label={value ? "Change profile picture" : "Upload photo"}
-        className={`group relative flex h-[112px] w-[87px] shrink-0 items-center justify-center overflow-hidden border-2 border-dashed transition-colors duration-300 ${
-          error ? "border-red-500 bg-red-50/40" : value ? "border-transparent" : "border-[#8f8f8f] bg-white hover:border-brand-500 hover:bg-brand-50/50"
-        }`}
-      >
-        {value ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={value} alt="Your passport photo" className="h-full w-full object-cover" />
-        ) : (
-          <span className="flex flex-col items-center gap-1.5 text-neutral-700 group-hover:text-brand-600">
-            <FontAwesomeIcon icon={faCamera} className="h-5 w-5" />
-            <span className="text-center text-[11px] font-semibold leading-tight">Upload photo</span>
-          </span>
+      <div className="relative shrink-0">
+        <button
+          type="button"
+          onClick={() => !value && input.current?.click()}
+          aria-label={value ? "Your profile picture" : "Upload photo"}
+          tabIndex={value ? -1 : 0}
+          className={`group relative flex h-[112px] w-[87px] items-center justify-center overflow-hidden border-2 transition-colors duration-300 ${
+            value ? "cursor-default border-transparent" : error ? "border-dashed border-red-500 bg-red-50/40" : "border-dashed border-[#8f8f8f] bg-white hover:border-brand-500 hover:bg-brand-50/50"
+          }`}
+        >
+          {value ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={value} alt="Your passport photo" className="h-full w-full object-cover" />
+          ) : (
+            <span className="flex flex-col items-center gap-1.5 text-neutral-700 group-hover:text-brand-600">
+              <FontAwesomeIcon icon={faCamera} className="h-5 w-5" />
+              <span className="text-center text-[11px] font-semibold leading-tight">Upload photo</span>
+            </span>
+          )}
+          {busy && (
+            <span className="absolute inset-0 flex items-center justify-center bg-white/80">
+              <span className="h-6 w-6 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
+            </span>
+          )}
+        </button>
+        {value && !busy && (
+          <button
+            type="button"
+            onClick={remove}
+            aria-label="Remove photo"
+            title="Remove photo"
+            className="absolute -right-2.5 -top-2.5 z-[1] flex h-7 w-7 items-center justify-center rounded-full bg-ink text-white shadow-[0_4px_10px_rgba(0,0,0,0.35)] ring-2 ring-white transition-colors duration-300 hover:bg-red-600"
+          >
+            <FontAwesomeIcon icon={faXmark} className="h-3.5 w-3.5" />
+          </button>
         )}
-        {busy && (
-          <span className="absolute inset-0 flex items-center justify-center bg-white/80">
-            <span className="h-6 w-6 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
-          </span>
-        )}
-      </button>
+      </div>
 
       <div className="min-w-0 flex-1">
         <p className="text-[14px] font-bold text-ink">Profile Picture</p>
-        <p className="mt-0.5 text-[13px] leading-snug text-neutral-800">
-          Any clear photo. We make it passport size with a blue background.
-        </p>
+        <p className="mt-0.5 text-[13px] leading-snug text-neutral-800">Any clear photo. We make it passport size with a blue background.</p>
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => input.current?.click()}
-            className="inline-flex h-9 items-center gap-2 bg-ink px-3.5 text-[13px] font-semibold text-white transition-colors duration-300 hover:bg-brand-500"
-          >
-            <FontAwesomeIcon icon={value ? faRotate : faCamera} className="h-3 w-3" />
-            {value ? "Change photo" : "Upload photo"}
-          </button>
-          {value && (
+          {!value && (
+            <button
+              type="button"
+              onClick={() => input.current?.click()}
+              disabled={busy}
+              className="inline-flex h-9 items-center gap-2 bg-ink px-3.5 text-[13px] font-semibold text-white transition-colors duration-300 hover:bg-brand-500 disabled:opacity-60"
+            >
+              <FontAwesomeIcon icon={faCamera} className="h-3 w-3" />
+              Upload photo
+            </button>
+          )}
+          {value && original.current && (
             <label className="inline-flex h-9 cursor-pointer items-center gap-2 border border-[#8f8f8f] px-3 text-[13px] font-semibold text-ink transition-colors duration-300 hover:border-brand-500">
               <input
                 type="checkbox"
@@ -118,8 +148,8 @@ export function PassportPhotoField({
             </label>
           )}
         </div>
-        {busy && <p className="mt-1.5 text-[12.5px] font-medium text-brand-700">Making your passport photo...</p>}
-        {(error || note) && !busy && <p className={`mt-1.5 text-[12.5px] font-medium ${error ? "text-red-600" : "text-amber-700"}`}>{error || note}</p>}
+        {busy && <p className="mt-1.5 text-[12.5px] font-medium text-brand-700">{working ? "Making your passport photo..." : "Saving your photo..."}</p>}
+        {(error || note) && !busy && <p className={`mt-1.5 text-[12.5px] font-medium ${error ? "text-red-700" : "text-amber-800"}`}>{error || note}</p>}
       </div>
 
       <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => onFile(e.target.files?.[0] ?? undefined)} />

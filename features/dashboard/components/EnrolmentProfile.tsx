@@ -3,15 +3,16 @@
 //   1 Personal Information   2 Contact Details & Address   3 Educational Qualification
 //   4 Business Information   5 Professional Experience     6 Social Media Accounts
 //   7 Future Business Interests
-// (8 Declaration sign up par hi hota hai. Naam, mobile, email, WhatsApp, photo aur CNIC
-//  My Profile ke apne hisson me badalte hain.)
+// (8 Declaration sign up par hi hota hai.)
+// Section 1 me Profile Picture (cross se hatao, photo na ho to "Upload photo"), naam, CNIC, date of birth.
+// Section 2 me mobile, WhatsApp ("Same as personal number"), email, province, district, address.
 // Har section ka apna "Edit". Wahi fields, dropdowns aur placeholders jo form me hain.
 // Purane (3 step) form wale users ki details bhi sahi khane me dikhti hain.
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faPen } from "@fortawesome/free-solid-svg-icons";
+import { faEnvelope, faPen, faPhone } from "@fortawesome/free-solid-svg-icons";
 import { PROVINCES, ROLE_FORMS, isBusinessRole, provinceLabel } from "@/lib/auth/role-fields";
 import { isPublicRoleId } from "@/lib/auth/role-config";
 import { ALL_CITIES, districtsOf } from "@/lib/constants/pakistan-locations";
@@ -42,9 +43,21 @@ import {
   toUrl,
   type SavedEnrolment,
 } from "@/features/auth/components/enrolment/mapping";
-import { Alert } from "@/features/auth/components/AuthUI";
+import { Alert, WhatsAppIcon } from "@/features/auth/components/AuthUI";
+import { PassportPhotoField } from "@/features/auth/components/enrolment/EnrolMedia";
 
 const LINK_RE = /^[^\s<>"]{2,300}$/;
+const MOBILE_RE = /^03\d{9}$/;
+const normMobile = (value: string) => {
+  let x = value.replace(/[\s-]/g, "");
+  if (x.startsWith("+92")) x = "0" + x.slice(3);
+  else if (x.startsWith("92") && x.length === 12) x = "0" + x.slice(2);
+  return x;
+};
+const fmtMobile = (v?: string | null) => {
+  const x = (v ?? "").replace(/\D/g, "").slice(0, 11);
+  return x.length > 4 ? `${x.slice(0, 4)} ${x.slice(4)}` : x;
+};
 const THIS_YEAR = new Date().getFullYear();
 const PROVINCE_LABELS = sortAZ(PROVINCES.map((p) => p.label));
 const provinceValue = (label: string) => PROVINCES.find((p) => p.label === label)?.value ?? "";
@@ -69,6 +82,7 @@ function Card({
   error,
   view,
   edit,
+  top,
 }: {
   id: SectionId;
   editing: boolean;
@@ -79,6 +93,8 @@ function Card({
   error?: string;
   view: ReactNode;
   edit: ReactNode;
+  /** Edit / view dono me upar (jaise profile picture) */
+  top?: ReactNode;
 }) {
   const n = SECTION_NO[id];
   const s = ENROL_SECTIONS[n];
@@ -105,6 +121,7 @@ function Card({
           </button>
         )}
       </div>
+      {top && <div className="px-4 pt-4 sm:px-5">{top}</div>}
       <div className={`px-4 py-4 sm:px-5 ${editing ? "bg-[#f6f5f1]" : ""}`}>
         {editing ? (
           <StackedLabels>
@@ -168,15 +185,27 @@ export interface EnrolmentProfileData {
   city: string;
   interests: string[];
   enrolment: SavedEnrolment | null;
+  /** Section 1 aur 2 ke account wale khane */
+  name?: string;
+  email?: string;
+  phone?: string | null;
+  whatsapp?: string | null;
+  cnicMasked?: string | null;
+  photo?: { id: string; url: string } | null;
 }
+
+type Result = { ok: boolean; error?: string };
 
 export default function EnrolmentProfile({
   data,
   onSave,
+  onPhoto,
 }: {
   data: EnrolmentProfileData;
   /** PATCH body bhejo; ok = save ho gaya */
-  onSave: (body: Record<string, unknown>) => Promise<{ ok: boolean; error?: string }>;
+  onSave: (body: Record<string, unknown>) => Promise<Result>;
+  /** Profile picture upload / remove (foran save hota hai, Edit ki zaroorat nahi) */
+  onPhoto?: { upload: (dataUrl: string) => Promise<Result>; remove: (id: string) => Promise<Result> };
 }) {
   const role = isPublicRoleId(data.role) ? data.role : null;
   const cfg = role ? ROLE_FORMS[role] : null;
@@ -190,9 +219,38 @@ export default function EnrolmentProfile({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [errs, setErrs] = useState<Record<string, string>>({});
+  // Photo: dikhne wali tasveer (upload ke dauran nayi photo foran nazar aaye)
+  const [photo, setPhoto] = useState(data.photo?.url ?? "");
+  const [photoBusy, setPhotoBusy] = useState(false);
+  const [photoError, setPhotoError] = useState("");
+  const uploadPhoto = async (dataUrl: string) => {
+    if (!onPhoto || !dataUrl) return;
+    const before = photo;
+    setPhoto(dataUrl);
+    setPhotoBusy(true);
+    setPhotoError("");
+    const r = await onPhoto.upload(dataUrl);
+    setPhotoBusy(false);
+    if (!r.ok) {
+      setPhoto(before);
+      setPhotoError(r.error ?? "Could not save your photo. Please try again.");
+    }
+  };
+  const removePhoto = async () => {
+    setPhotoError("");
+    if (!data.photo || !onPhoto) return setPhoto("");
+    setPhotoBusy(true);
+    const r = await onPhoto.remove(data.photo.id);
+    setPhotoBusy(false);
+    if (r.ok) setPhoto("");
+    else setPhotoError(r.error ?? "Could not remove your photo.");
+  };
 
   /* ----- drafts ----- */
   const initial = () => ({
+    name: data.name ?? "",
+    whatsapp: fmtMobile(data.whatsapp),
+    sameWhatsapp: !!data.phone && normMobile(data.whatsapp ?? "") === normMobile(data.phone),
     fatherName: e.fatherName ?? "",
     dob: e.dob ?? "",
     province: data.province,
@@ -271,26 +329,44 @@ export default function EnrolmentProfile({
       <Card
         {...card("identity")}
         onSave={() =>
-          run({ enrolment: { fatherName: t(d.fatherName), dob: d.dob } }, () => ({
+          run({ name: t(d.name), enrolment: { fatherName: t(d.fatherName), dob: d.dob } }, () => ({
+            name: t(d.name).length < 2 ? "Enter your full name as on your CNIC." : "",
             fatherName: t(d.fatherName).length < 2 ? "Enter your father's name." : "",
             dob: !d.dob ? "Enter your date of birth." : "",
           }))
         }
+        top={
+          onPhoto && (
+            <div className="border-b border-neutral-100 pb-4">
+              <PassportPhotoField value={photo} onChange={uploadPhoto} onRemove={removePhoto} busy={photoBusy} error={photoError} />
+            </div>
+          )
+        }
         view={
           <dl className="grid gap-x-6 gap-y-3.5 sm:grid-cols-2">
+            <V label="Full name">{data.name}</V>
             <V label="Father's name">{e.fatherName}</V>
+            <V label="CNIC number">{data.cnicMasked ? <span className="font-mono">{data.cnicMasked}</span> : ""}</V>
             <V label="Date of birth">{fmtDate(e.dob)}</V>
           </dl>
         }
         edit={
-          <Grid>
-            <F id="ep-father" label="Father's name" error={errs.fatherName}>
-              <In id="ep-father" placeholder="e.g. Ahmed Khan" value={d.fatherName} onValue={(v) => set("fatherName", v)} maxLength={100} error={errs.fatherName} ok={t(d.fatherName).length >= 2} />
-            </F>
-            <F id="ep-dob" label="Date of birth" error={errs.dob}>
-              <In id="ep-dob" type="date" max={new Date().toISOString().slice(0, 10)} min="1900-01-01" value={d.dob} onValue={(v) => set("dob", v)} error={errs.dob} />
-            </F>
-          </Grid>
+          <div className="space-y-3.5">
+            <Grid>
+              <F id="ep-name" label="Full name" error={errs.name}>
+                <In id="ep-name" autoComplete="name" placeholder="e.g. Ali Ahmed" value={d.name} onValue={(v) => set("name", v)} maxLength={100} error={errs.name} ok={t(d.name).length >= 2} />
+              </F>
+              <F id="ep-father" label="Father's name" error={errs.fatherName}>
+                <In id="ep-father" placeholder="e.g. Ahmed Khan" value={d.fatherName} onValue={(v) => set("fatherName", v)} maxLength={100} error={errs.fatherName} ok={t(d.fatherName).length >= 2} />
+              </F>
+              <F id="ep-cnic" label="CNIC number" hint="To change your CNIC, please contact support.">
+                <In id="ep-cnic" value={data.cnicMasked ?? ""} onValue={() => undefined} disabled placeholder="00000-0000000-0" />
+              </F>
+              <F id="ep-dob" label="Date of birth" error={errs.dob}>
+                <In id="ep-dob" type="date" max={new Date().toISOString().slice(0, 10)} min="1900-01-01" value={d.dob} onValue={(v) => set("dob", v)} error={errs.dob} />
+              </F>
+            </Grid>
+          </div>
         }
       />
 
@@ -303,8 +379,14 @@ export default function EnrolmentProfile({
               province: d.province,
               city: cityFromDistrict(d.province, d.district) || data.city,
               enrolment: { district: d.district, address: t(d.address) },
+              // WhatsApp sirf badla ho to bhejo
+              ...(() => {
+                const wa = normMobile(d.sameWhatsapp ? data.phone ?? "" : d.whatsapp);
+                return wa && wa !== normMobile(data.whatsapp ?? "") ? { whatsapp: wa } : {};
+              })(),
             },
             () => ({
+              whatsapp: !d.sameWhatsapp && !MOBILE_RE.test(normMobile(d.whatsapp)) ? "Enter a valid WhatsApp number, like 0300 1234567." : "",
               province: !d.province ? "Choose your province." : "",
               district: !d.district ? "Choose your district." : "",
               address: t(d.address).length < 5 ? "Enter your complete current address." : "",
@@ -313,13 +395,55 @@ export default function EnrolmentProfile({
         }
         view={
           <dl className="grid gap-x-6 gap-y-3.5 sm:grid-cols-2">
+            <V label="Personal mobile number">{fmtMobile(data.phone)}</V>
+            <V label="WhatsApp number">{fmtMobile(data.whatsapp)}</V>
+            <V label="Email (Gmail)">{data.email}</V>
             <V label="District">{[...new Set([e.district, provinceLabel(data.province)].filter(Boolean))].join(", ")}</V>
-            <V label="Complete current address">{e.address}</V>
+            <V label="Complete current address" wide>
+              {e.address}
+            </V>
           </dl>
         }
         edit={
           <div className="space-y-3.5">
-            <p className="text-[12.5px] text-neutral-600">Mobile, email and WhatsApp are changed in the Personal details section of this page.</p>
+            <Grid>
+              <F id="ep-phone" label="Personal mobile number" hint="To change your mobile number, please contact support.">
+                <In id="ep-phone" value={fmtMobile(data.phone)} onValue={() => undefined} disabled icon={faPhone} placeholder="03XX XXXXXXX" />
+              </F>
+              <F
+                id="ep-whatsapp"
+                label="WhatsApp number"
+                error={errs.whatsapp}
+                aside={
+                  data.phone ? (
+                    <label className="inline-flex shrink-0 cursor-pointer select-none items-center gap-1.5 whitespace-nowrap text-[12px] font-semibold text-ink sm:gap-2 sm:text-[12.5px]">
+                      <span className="relative inline-flex">
+                        <input type="checkbox" checked={d.sameWhatsapp} onChange={(ev) => set("sameWhatsapp", ev.target.checked)} className="peer sr-only" />
+                        <span className="h-5 w-9 rounded-full bg-neutral-300 transition-colors peer-checked:bg-brand-500 peer-focus-visible:ring-4 peer-focus-visible:ring-brand-500/25" />
+                        <span className="absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform peer-checked:translate-x-4" />
+                      </span>
+                      Same as personal number
+                    </label>
+                  ) : undefined
+                }
+              >
+                <In
+                  id="ep-whatsapp"
+                  type="tel"
+                  inputMode="tel"
+                  placeholder="03XX XXXXXXX"
+                  value={d.sameWhatsapp ? fmtMobile(data.phone) : d.whatsapp}
+                  onValue={(v) => set("whatsapp", fmtMobile(v))}
+                  disabled={d.sameWhatsapp}
+                  error={errs.whatsapp}
+                  ok={!d.sameWhatsapp && MOBILE_RE.test(normMobile(d.whatsapp))}
+                  lead={<WhatsAppIcon className="h-[18px] w-[18px] text-[#25D366]" />}
+                />
+              </F>
+              <F id="ep-email" label="Email (Gmail)" hint="To change your email, please contact support.">
+                <In id="ep-email" value={data.email ?? ""} onValue={() => undefined} disabled icon={faEnvelope} placeholder="name@gmail.com" />
+              </F>
+            </Grid>
             <div className="grid gap-x-3 gap-y-3.5 sm:grid-cols-2 sm:gap-x-4 xl:grid-cols-4">
               <F id="ep-province" label="Province" error={errs.province}>
                 <Dropdown

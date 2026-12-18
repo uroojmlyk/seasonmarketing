@@ -110,12 +110,12 @@ export function profileCompleteness(p: AccountProfile): { pct: number; missing: 
     // Enrollment form wale users: form ke lazmi khane (section 4 aur 6 optional hain)
     const docs = p.documents ?? [];
     const list: { ok: boolean; label: string; section: ProfileSectionId }[] = [
-      { ok: !!p.name, label: "Full name", section: "personal" },
-      { ok: docs.some((d) => d.kind === "profile_photo"), label: "Profile picture", section: "documents" },
-      { ok: docs.filter((d) => d.kind === "cnic").length >= 2, label: "CNIC front and back", section: "documents" },
+      // Enrollment form ki tarah: photo, naam aur WhatsApp form ke Section 1 / 2 me (CNIC photos ab form me nahi)
+      { ok: !!p.name, label: "Full name", section: "enrol-identity" },
+      { ok: docs.some((d) => d.kind === "profile_photo"), label: "Profile picture", section: "enrol-identity" },
       { ok: !!e.fatherName, label: "Father's name", section: "enrol-identity" },
       { ok: !!e.dob, label: "Date of birth", section: "enrol-identity" },
-      { ok: !!p.business.whatsapp, label: "WhatsApp number", section: "whatsapp" },
+      { ok: !!p.business.whatsapp, label: "WhatsApp number", section: "enrol-contact" },
       { ok: !!e.district, label: "District", section: "enrol-contact" },
       { ok: !!e.address, label: "Complete address", section: "enrol-contact" },
       { ok: !!e.qualification?.level, label: "Highest qualification", section: "enrol-education" },

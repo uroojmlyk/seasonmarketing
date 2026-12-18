@@ -242,17 +242,17 @@ export default function Navbar() {
               : "bg-[#0a0a0a]/85 shadow-[0_14px_40px_-18px_rgba(0,0,0,0.55)] ring-1 ring-white/10 backdrop-blur-xl"
           }`}
         >
-          <div className="flex h-14 items-center justify-between gap-3 sm:h-16">
+          <div className="flex h-14 items-center justify-between gap-3 sm:h-16 lg:gap-2 xl:gap-3">
             {/* Logo */}
             <Link href="/" aria-label="Season Marketing home" className="group flex shrink-0 items-center gap-2.5">
               <LogoMark className="h-8 w-8 shrink-0 text-brand-500 transition-transform duration-300 group-hover:scale-105 lg:h-9 lg:w-9" />
-              <span className={`whitespace-nowrap font-display text-[17px] font-extrabold leading-none tracking-tight transition-colors sm:text-xl ${light ? "text-white" : "text-ink"}`}>
+              <span className={`whitespace-nowrap font-display text-[17px] font-extrabold leading-none tracking-tight transition-colors sm:text-xl lg:text-[18px] xl:text-xl ${light ? "text-white" : "text-ink"}`}>
                 Season<span className="text-brand-500">Marketing</span>
               </span>
             </Link>
 
             {/* Desktop nav */}
-            <nav aria-label="Main" className="hidden items-center gap-0.5 xl:flex">
+            <nav aria-label="Main" className="hidden items-center gap-0 lg:flex xl:gap-0.5">
               {MENU_KEYS.map((key) => {
                 const m = MENU_DATA[key];
                 const open = activeMenu === key;
@@ -265,7 +265,7 @@ export default function Navbar() {
                     aria-haspopup="true"
                     onClick={() => (open ? setActiveMenu(null) : openMenu(key))}
                     onMouseEnter={() => canHover() && openMenu(key)}
-                    className={`relative flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold transition-colors duration-200 ${
+                    className={`relative flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-2 text-[13.5px] font-semibold transition-colors duration-200 xl:px-4 xl:text-[14px] ${
                       light
                         ? open
                           ? "bg-white/15 text-white"
@@ -286,16 +286,16 @@ export default function Navbar() {
             </nav>
 
             {/* Actions */}
-            <div className="hidden items-center gap-2 xl:flex">
+            <div className="hidden items-center gap-1.5 lg:flex xl:gap-2">
               <Link
                 href="/sign-in"
-                className={`inline-flex h-10 items-center rounded-full px-4 text-sm font-semibold transition-colors ${light ? "text-white hover:bg-white/10" : "text-ink hover:bg-neutral-100"}`}
+                className={`inline-flex h-10 items-center whitespace-nowrap rounded-full px-3 text-[13.5px] font-semibold transition-colors xl:px-4 xl:text-sm ${light ? "text-white hover:bg-white/10" : "text-ink hover:bg-neutral-100"}`}
               >
                 Sign in
               </Link>
               <Link
                 href="/dashboard/listings/new"
-                className="inline-flex h-10 items-center gap-2 rounded-full bg-brand-500 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-600"
+                className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full bg-brand-500 px-4 text-[13.5px] font-semibold text-white transition-colors hover:bg-brand-600 xl:px-5 xl:text-sm"
               >
                 <FontAwesomeIcon icon={faPlus} className="!h-3" />
                 Post property
@@ -308,7 +308,7 @@ export default function Navbar() {
               onClick={() => setIsMobileOpen((v) => !v)}
               aria-label={isMobileOpen ? "Close menu" : "Open menu"}
               aria-expanded={isMobileOpen}
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors xl:hidden ${light ? "bg-white/15 text-white hover:bg-white/25" : "bg-neutral-100 text-ink hover:bg-neutral-200"}`}
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors lg:hidden ${light ? "bg-white/15 text-white hover:bg-white/25" : "bg-neutral-100 text-ink hover:bg-neutral-200"}`}
             >
               <FontAwesomeIcon icon={isMobileOpen ? faXmark : faBars} className="!h-4" />
             </button>
@@ -317,7 +317,7 @@ export default function Navbar() {
           {/* Desktop mega menu */}
           <div
             aria-hidden={!menuOpen}
-            className={`absolute inset-x-0 top-full mt-2 hidden transition-all duration-200 ease-out xl:block ${
+            className={`absolute inset-x-0 top-full mt-2 hidden transition-all duration-200 ease-out lg:block ${
               menuOpen ? "visible translate-y-0 opacity-100" : "pointer-events-none invisible -translate-y-1 opacity-0"
             }`}
           >
@@ -369,7 +369,7 @@ export default function Navbar() {
       <div
         aria-hidden={!isMobileOpen}
         onClick={() => setIsMobileOpen(false)}
-        className={`fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm transition-[opacity,visibility] duration-300 xl:hidden ${
+        className={`fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm transition-[opacity,visibility] duration-300 lg:hidden ${
           isMobileOpen ? "visible opacity-100" : "pointer-events-none invisible opacity-0"
         }`}
       >

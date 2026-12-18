@@ -1,13 +1,16 @@
 // FILE PATH: features/home/components/HeroSection.tsx   (REPLACE)
-// Home hero: poori screen par 3D ghar (WebGL). Page khulte hi camera tour karti hai:
-// Aerial > Exterior > Entrance > Living room > Kitchen > wapas bahar.
+// Home hero: poori screen par 3D ghar (WebGL, asli jaise textures). Page khulte hi camera ki smooth flight:
+// Ek smooth drone jaisi flight: Aerial > Garden and pool > Exterior > Entrance > Living room > Kitchen > Final view.
+// Season Marketing ka naam scene ke andar hai (gate ki deewar par name plate, lawn me signboard), upar chipka nahi.
 //
 // Layout (har screen par 3D poore hero ke peeche):
 // - Desktop: left me headline + search, ghar right me (camera view offset se).
 // - Mobile / tablet: upar headline, beech me ghar, neeche search (angoothe ki pahunch me).
 // Search shuru se nazar aata hai, tour ke dauran bhi (user ko intezar nahi karna padta).
 // "Skip tour" aur "Replay tour" buttons. Hero screen se bahar ho to 3D ruk jata hai.
-// WebGL na chale ya "reduce motion" on ho to photo dikhti hai.
+// "Reduce motion" on ho to bhi 3D ghar dikhta hai (bas tour nahi chalta, seedha aakhri view).
+// 3D load na ho to pehle halka version try hota hai, phir photo. Wajah console me "[hero-3d]" se likhi aati hai,
+// aur development me hero par bhi (taake pata chale kya masla hai).
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -17,7 +20,9 @@ import { faCircleCheck, faFileContract, faForwardStep, faPlay, faShieldHalved, f
 import HeroSearch from "@/features/search/components/HeroSearch";
 import type { HomeScene } from "@/features/home/three/homeScene";
 
-const STOP_LABELS = ["Aerial view", "Exterior", "Entrance", "Inside", "Living room", "Kitchen and dining", "Back outside"];
+// homeScene.ts ke TOUR_STOPS jaise (wahan se import nahi kiya taake three.js main bundle me na aaye)
+const STOP_LABELS = ["Aerial view", "Garden and pool", "Exterior", "Entrance", "Living room", "Kitchen and dining", "Welcome home"];
+
 const SEEN_KEY = "sm-home-tour-seen";
 
 type Mode = "loading" | "tour" | "ready" | "fallback";
@@ -36,14 +41,27 @@ export default function HeroSection() {
   const [fullTour, setFullTour] = useState(false);
   const [stop, setStop] = useState(0);
   const [progress, setProgress] = useState(0);
+  /** Development me: 3D kyun nahi chala */
+  const [loadError, setLoadError] = useState("");
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setMode("fallback");
-      return;
+    // Windows me "Animation effects" band ho to ye on hota hai: 3D dikhao magar tour nahi
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    // WebGL hi nahi to seedha photo
+    try {
+      const test = document.createElement("canvas");
+      if (!(test.getContext("webgl2") || test.getContext("webgl"))) {
+        console.warn("[hero-3d] WebGL is not available in this browser (hardware acceleration off?). Showing the photo.");
+        setLoadError("WebGL is not available. Turn on hardware acceleration in the browser settings.");
+        setMode("fallback");
+        return;
+      }
+    } catch {
+      /* neeche try hoga */
     }
 
     let cancelled = false;
@@ -54,31 +72,51 @@ export default function HeroSection() {
       /* private mode */
     }
     const compact = window.matchMedia("(max-width: 1023px)").matches;
+    if (reduced) seen = true;
 
     // 3D foran load (alag chunk me, main bundle halka rehta hai)
     const handle = window.setTimeout(async () => {
       try {
         const { createHomeScene } = await import("@/features/home/three/homeScene");
         if (cancelled) return;
-        const scene = createHomeScene(canvas, {
-          fullTour: !seen,
-          compact,
-          onStop: (i) => setStop(i),
-          onProgress: (p) => setProgress(p),
-          onDone: () => {
-            setMode("ready");
-            try {
-              sessionStorage.setItem(SEEN_KEY, "1");
-            } catch {
-              /* ignore */
-            }
-          },
-        });
+        const make = (light: boolean) =>
+          createHomeScene(canvas, {
+            fullTour: !seen,
+            compact: compact || light,
+            onStop: (i) => setStop(i),
+            onProgress: (p) => setProgress(p),
+            // Pehla asli frame tayyar: ab canvas dikhao
+            onReady: () => {
+              if (!cancelled) setMode((m) => (m === "loading" ? (reduced ? "ready" : "tour") : m));
+            },
+            onDone: () => {
+              setMode("ready");
+              try {
+                sessionStorage.setItem(SEEN_KEY, "1");
+              } catch {
+                /* ignore */
+              }
+            },
+          });
+        let scene: HomeScene;
+        try {
+          scene = make(false);
+        } catch (err) {
+          // Poori quality fail: halka version (bina AO / bloom / asli glass)
+          console.warn("[hero-3d] Full quality failed, trying the light version.", err);
+          scene = make(true);
+        }
+        if (reduced) scene.skip();
         sceneRef.current = scene;
+        // Sirf testing ke liye (?scene-debug): window.__smScene
+        if (window.location.search.includes("scene-debug")) (window as unknown as { __smScene?: HomeScene }).__smScene = scene;
         setFullTour(!seen);
-        setMode("tour");
-      } catch {
-        if (!cancelled) setMode("fallback");
+      } catch (err) {
+        console.error("[hero-3d] The 3D house could not load, showing the photo instead.", err);
+        if (!cancelled) {
+          setLoadError(err instanceof Error ? err.message : String(err));
+          setMode("fallback");
+        }
       }
     }, 0);
 
@@ -127,8 +165,15 @@ export default function HeroSection() {
         <p className="truncate text-sm font-semibold text-white" aria-live="polite">
           {STOP_LABELS[stop]}
         </p>
-        <div className="mt-1 h-0.5 w-full overflow-hidden rounded-full bg-white/20">
-          <div className="h-full rounded-full bg-brand-500" style={{ width: `${Math.round(progress * 100)}%` }} />
+        <div className="mt-1.5 grid gap-1" style={{ gridTemplateColumns: `repeat(${STOP_LABELS.length}, minmax(0, 1fr))` }} aria-hidden="true">
+          {STOP_LABELS.map((l, i) => (
+            <span key={l} className="h-0.5 overflow-hidden rounded-full bg-white/20">
+              <span
+                className="block h-full rounded-full bg-brand-500"
+                style={{ width: i < stop ? "100%" : i > stop ? "0%" : `${Math.max(0, Math.min(100, (progress * STOP_LABELS.length - i) * 100))}%` }}
+              />
+            </span>
+          ))}
         </div>
       </div>
       <button
@@ -162,6 +207,11 @@ export default function HeroSection() {
       <div className="absolute inset-0">
         <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(180deg,#4f6f96_0%,#b98f86_55%,#e9aa78_100%)]" />
         {mode === "fallback" && <Image src="/images/house-2.jpg" alt="" fill priority sizes="100vw" className="object-cover" />}
+        {mode === "fallback" && loadError && process.env.NODE_ENV !== "production" && (
+          <p className="absolute bottom-3 right-3 z-30 max-w-md rounded-lg bg-red-600 px-3 py-2 text-[12px] font-semibold leading-snug text-white shadow-lg">
+            3D did not load (only you see this in development): {loadError}
+          </p>
+        )}
         <canvas
           ref={canvasRef}
           aria-hidden="true"
@@ -197,7 +247,7 @@ export default function HeroSection() {
         {controls && <div className="mb-3 flex justify-center lg:hidden">{controls}</div>}
 
         <div id="hero-search" className="w-full scroll-mt-24 sm:mx-auto sm:max-w-xl lg:mx-0 lg:mt-8 lg:max-w-[580px] lg:[@media(max-height:760px)]:mt-5">
-          <HeroSearch />
+          <HeroSearch tone="dark" />
           <ul className="mt-5 hidden flex-wrap lg:[@media(max-height:760px)]:mt-3.5 gap-x-5 gap-y-2 text-sm font-semibold text-white/90 lg:flex">
             {POINTS.map((p) => (
               <li key={p.text} className="inline-flex items-center gap-2">

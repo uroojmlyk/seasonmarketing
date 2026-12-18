@@ -59,6 +59,8 @@ export interface FilterPopoverProps {
   shortLabel?: string;
   /** Wrapper div ki class (jaise mobile par chhupana) */
   wrapperClassName?: string;
+  /** "dark": home hero ke andhere (glass) background ke liye trigger ka rang */
+  tone?: "light" | "dark";
 }
 
 export function FilterPopover({
@@ -77,7 +79,9 @@ export function FilterPopover({
   badge,
   shortLabel,
   wrapperClassName = "",
+  tone = "light",
 }: FilterPopoverProps) {
+  const dark = tone === "dark";
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
@@ -152,12 +156,16 @@ export function FilterPopover({
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => onOpenChange(!open)}
-        className={`flex h-14 w-full min-w-0 items-center gap-3 rounded-xl bg-neutral-100 px-4 text-left ring-1 ring-transparent transition hover:bg-neutral-200/70 ${open ? "bg-white ring-brand-500" : ""} ${className}`}
+        className={`flex h-14 w-full min-w-0 items-center gap-3 rounded-xl px-4 text-left ring-1 transition duration-300 ${
+          dark
+            ? `bg-white/[0.07] hover:bg-white/[0.12] ${open ? "ring-brand-500" : "ring-white/15 hover:ring-white/30"}`
+            : `bg-neutral-100 hover:bg-neutral-200/70 ${open ? "bg-white ring-brand-500" : "ring-transparent"}`
+        } ${className}`}
       >
         {icon && <FontAwesomeIcon icon={icon} className="h-4 w-4 shrink-0 text-brand-500" />}
         <span className="min-w-0 flex-1">
-          <span className="block text-[11px] font-bold uppercase leading-none tracking-[0.08em] text-neutral-600">{label}</span>
-          <span className={`mt-1 block truncate text-base leading-tight ${filled ? "font-semibold text-ink" : "font-medium text-neutral-500"}`}>{value || placeholder}</span>
+          <span className={`block text-[11px] font-bold uppercase leading-none tracking-[0.08em] ${dark ? "text-white/70" : "text-neutral-600"}`}>{label}</span>
+          <span className={`mt-1 block truncate text-base leading-tight ${filled ? `font-semibold ${dark ? "text-white" : "text-ink"}` : `font-medium ${dark ? "text-white/60" : "text-neutral-500"}`}`}>{value || placeholder}</span>
         </span>
         {filled && onClear && (
           <span
@@ -175,7 +183,7 @@ export function FilterPopover({
                 onClear();
               }
             }}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white text-neutral-600 hover:text-ink"
+            className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${dark ? "bg-white/15 text-white hover:bg-white/25" : "bg-white text-neutral-600 hover:text-ink"}`}
           >
             <FontAwesomeIcon icon={faXmark} className="h-3 w-3" />
           </span>
@@ -208,11 +216,17 @@ export function FilterPopover({
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => onOpenChange(!open)}
-        className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-colors sm:h-11 sm:px-4 ${
-          filled || badge ? "border-ink bg-ink text-white" : "border-neutral-300 bg-white text-ink hover:border-ink"
+        className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-colors duration-300 sm:h-11 sm:px-4 ${
+          dark
+            ? filled || badge
+              ? "border-white bg-white text-ink"
+              : "border-white/20 bg-white/[0.06] text-white hover:border-white/45 hover:bg-white/[0.12]"
+            : filled || badge
+              ? "border-ink bg-ink text-white"
+              : "border-neutral-300 bg-white text-ink hover:border-ink"
         } ${className}`}
       >
-        {icon && <FontAwesomeIcon icon={icon} className={`h-3.5 w-3.5 ${filled || badge ? "text-brand-400" : "text-neutral-500"}`} />}
+        {icon && <FontAwesomeIcon icon={icon} className={`h-3.5 w-3.5 ${filled || badge ? (dark ? "text-brand-500" : "text-brand-400") : dark ? "text-white/70" : "text-neutral-500"}`} />}
         {value ? (
           <span className="max-w-[180px] truncate">{value}</span>
         ) : shortLabel ? (
@@ -237,11 +251,11 @@ export function FilterPopover({
             role="dialog"
             aria-label={title ?? label}
             style={mobile ? undefined : { top: pos!.top, bottom: pos!.bottom, left: pos!.left, width: Math.min(width, window.innerWidth / pageZoom() - 24), maxHeight: pos!.maxH }}
-            className={
+            className={`${
               mobile
                 ? "fixed inset-x-0 bottom-0 z-[150] flex max-h-[calc(88dvh/var(--z))] flex-col rounded-t-3xl bg-white text-ink shadow-2xl"
                 : "fixed z-[150] flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white text-ink shadow-[0_24px_60px_-20px_rgba(0,0,0,0.35)]"
-            }
+            } ${dark ? "sm-dark" : ""}`}
           >
             <div className="flex items-center justify-between gap-3 border-b border-neutral-100 px-5 py-3.5">
               {mobile && <span aria-hidden="true" className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-neutral-300" />}
@@ -338,10 +352,10 @@ export function Segmented<T extends string>({
             aria-selected={on}
             onClick={() => onChange(o.value)}
             className={`inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold transition-colors sm:px-5 ${
-              on ? "bg-ink text-white shadow-sm" : dark ? "text-white/80 hover:text-white" : "text-neutral-700 hover:text-ink"
+              on ? (dark ? "bg-white text-ink shadow-sm" : "bg-ink text-white shadow-sm") : dark ? "text-white/80 hover:text-white" : "text-neutral-700 hover:text-ink"
             }`}
           >
-            {o.icon && <FontAwesomeIcon icon={o.icon} className={`h-3 w-3 ${on ? "text-brand-400" : ""}`} />}
+            {o.icon && <FontAwesomeIcon icon={o.icon} className={`h-3 w-3 ${on ? (dark ? "text-brand-500" : "text-brand-400") : ""}`} />}
             {o.label}
           </button>
         );

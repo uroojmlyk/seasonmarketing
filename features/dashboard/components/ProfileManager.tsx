@@ -57,6 +57,7 @@ import { profileCompleteness, useAccountProfile, type AccountProfile, type Profi
 import EnrolmentProfile from "./EnrolmentProfile";
 import EnrolPreview from "@/features/auth/components/enrolment/EnrolPreview";
 import { draftFromProfile } from "@/features/auth/components/enrolment/mapping";
+import { dataUrlToFile } from "@/features/auth/components/enrolment/imageTools";
 
 const MOBILE_RE = /^03\d{9}$/;
 
@@ -462,6 +463,27 @@ function ProfileView({ profile, reload }: { profile: AccountProfile; reload: () 
     }
   }
 
+  /** Enrollment users: profile picture foran upload / remove */
+  const photoDoc = (profile.documents ?? []).find((x) => x.kind === "profile_photo") ?? null;
+  const photoActions = {
+    upload: async (dataUrl: string) => {
+      const r = await uploadDocument("profile_photo", dataUrlToFile(dataUrl, "passport-photo.jpg"));
+      if (r.ok) reload();
+      return r;
+    },
+    remove: async (id: string) => {
+      try {
+        const res = await fetch(`/api/account/documents?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+        const json = await res.json().catch(() => null);
+        if (!res.ok || !json?.success) return { ok: false, error: json?.error ?? "Could not remove your photo." };
+        reload();
+        return { ok: true };
+      } catch {
+        return { ok: false, error: "Network error. Please try again." };
+      }
+    },
+  };
+
   const sectionProps = (id: ProfileSectionId) => ({
     id,
     editing: editing === id,
@@ -545,6 +567,8 @@ function ProfileView({ profile, reload }: { profile: AccountProfile; reload: () 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         {/* Main column */}
         <div className="min-w-0 space-y-6">
+          {/* Enrollment form wale users ke liye naam, photo, WhatsApp neeche form ke Section 1 / 2 me hain */}
+          {!enr && (
           <Section
             {...sectionProps("personal")}
             title="Personal details"
@@ -569,8 +593,9 @@ function ProfileView({ profile, reload }: { profile: AccountProfile; reload: () 
               </div>
             }
           />
+          )}
 
-          {cfg && (
+          {cfg && !enr && (
             <Section
               {...sectionProps("whatsapp")}
               title="WhatsApp"
@@ -616,8 +641,21 @@ function ProfileView({ profile, reload }: { profile: AccountProfile; reload: () 
           {cfg && enr && (
             <EnrolmentProfile
               key={JSON.stringify(enr) + profile.business.city}
-              data={{ role: profile.role, province: profile.business.province, city: profile.business.city, interests: profile.business.interests ?? [], enrolment: enr }}
+              data={{
+                role: profile.role,
+                province: profile.business.province,
+                city: profile.business.city,
+                interests: profile.business.interests ?? [],
+                enrolment: enr,
+                name: profile.name,
+                email: profile.email,
+                phone: profile.phone,
+                whatsapp: profile.business.whatsapp,
+                cnicMasked: profile.cnicMasked,
+                photo: photoDoc ? { id: photoDoc.id, url: photoDoc.url ?? profile.avatarUrl ?? "" } : null,
+              }}
               onSave={saveEnrol}
+              onPhoto={photoActions}
             />
           )}
 
@@ -833,7 +871,8 @@ function ProfileView({ profile, reload }: { profile: AccountProfile; reload: () 
             />
           )}
 
-          {cfg && <DocumentsCard profile={profile} kinds={docKinds} reload={reload} />}
+          {/* Enrollment form wale users: photo Section 1 me hai, form me documents nahi hote */}
+          {cfg && !enr && <DocumentsCard profile={profile} kinds={docKinds} reload={reload} />}
         </div>
 
         {/* Side column */}
