@@ -81,8 +81,26 @@ export interface IUserProfile {
 }
 
 export interface IEnrolment {
-  /** 1 = purana 3 step form, 2 = 8 section enrollment form */
+  /** 1 = purana 3 step form, 2 = 8 section enrollment form, 3 = registration forms A / B / C / D */
   version: number;
+  /** Version 3: form aur asal category (jaise "Sub-Dealer") */
+  form?: "A" | "B" | "C" | "D";
+  category?: string;
+  /** Form D: authorised projects */
+  projects?: {
+    name: string;
+    developer: string;
+    code?: string;
+    authorisedFor?: string[];
+    unitsSold?: string;
+    salesStaff?: string;
+    siteOffice?: string;
+  }[];
+  otherProjects?: string[];
+  /** Form C: kya banate hain, main projects aur Season Marketing se kaunsi services chahiye */
+  buildTypes?: string[];
+  mainProjects?: { name: string; location?: string; status?: string }[];
+  servicesNeeded?: string[];
   fatherName?: string;
   dob?: string;
   district?: string;
@@ -100,6 +118,9 @@ export interface IEnrolment {
     phone?: string;
     officeAddress?: string;
     societies?: string[];
+    establishedYear?: string;
+    city?: string;
+    staff?: string;
   };
   deals?: Partial<Record<"buying" | "selling" | "rent" | "construction", string[]>>;
   /** Professional experience: type -> kitne deals / projects */

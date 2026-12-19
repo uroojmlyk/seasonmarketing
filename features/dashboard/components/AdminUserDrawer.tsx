@@ -126,12 +126,21 @@ function EnrolmentBlocks({ e }: { e: IEnrolment }) {
   const list = (x?: string[]) => (x && x.length ? x.join(", ") : "");
   const exp = EXPERIENCE_GROUPS.map((g) => ({ g, rows: Object.entries(e.experience?.[g.key] ?? {}).filter(([, n]) => n > 0) }));
   const social = e.social ?? [];
+  const v3 = e.version === 3;
   return (
     <>
+      {v3 && (
+        <Block title="Registration form">
+          <dl>
+            <Row label="Form">{e.form ? `Form ${e.form}` : ""}</Row>
+            <Row label="Registering as">{e.category}</Row>
+          </dl>
+        </Block>
+      )}
       <Block title="1. Personal Information">
         <dl>
           <Row label="Father's name">{e.fatherName}</Row>
-          <Row label="Date of birth">{fmtDate(e.dob)}</Row>
+          {!v3 && <Row label="Date of birth">{fmtDate(e.dob)}</Row>}
         </dl>
       </Block>
       <Block title="2. Contact Details & Address">
@@ -151,7 +160,9 @@ function EnrolmentBlocks({ e }: { e: IEnrolment }) {
       <Block title="4. Business Information">
         <dl>
           <Row label="Business name">{b.name}</Row>
-          <Row label="Established">{fmtDate(b.establishedOn)}</Row>
+          <Row label="Established">{b.establishedYear || fmtDate(b.establishedOn)}</Row>
+          {b.city && <Row label="Head office city">{b.city}</Row>}
+          {b.staff && <Row label="Agents / staff">{b.staff}</Row>}
           <Row label="Years of experience">{b.yearsExperience}</Row>
           <Row label="Role">{b.role}</Row>
           <Row label="Business address">{b.address || b.officeAddress}</Row>
@@ -175,6 +186,41 @@ function EnrolmentBlocks({ e }: { e: IEnrolment }) {
           ))}
         </dl>
       </Block>
+      {v3 && e.form === "D" && (
+        <Block title="Project Authorisation">
+          <dl>
+            {(e.projects ?? []).map((p, i) => (
+              <Row key={i} label={`Project ${i + 1}`}>
+                {[
+                  p.name,
+                  p.developer && `Developer: ${p.developer}`,
+                  p.code && `Dealer code: ${p.code}`,
+                  p.authorisedFor?.length ? `Authorised for: ${p.authorisedFor.join(", ")}` : "",
+                  p.unitsSold && `Units / files sold: ${p.unitsSold}`,
+                  p.salesStaff && `Sales staff: ${p.salesStaff}`,
+                  p.siteOffice && `Site office: ${p.siteOffice}`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </Row>
+            ))}
+            <Row label="Other projects">{list(e.otherProjects ?? undefined)}</Row>
+          </dl>
+        </Block>
+      )}
+      {v3 && e.form === "C" && (
+        <Block title="What you build and main projects">
+          <dl>
+            <Row label="What do you build?">{list(e.buildTypes ?? undefined)}</Row>
+            {(e.mainProjects ?? []).map((m, i) => (
+              <Row key={i} label={`Project ${i + 1}`}>
+                {[m.name, m.location, m.status].filter(Boolean).join(" · ")}
+              </Row>
+            ))}
+            <Row label="Services needed">{list(e.servicesNeeded ?? undefined)}</Row>
+          </dl>
+        </Block>
+      )}
       <Block title="6. Social Media Accounts">
         <dl>
           {social.length === 0 && <Row label="Accounts">{""}</Row>}

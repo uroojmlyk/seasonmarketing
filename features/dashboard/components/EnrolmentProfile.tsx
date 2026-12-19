@@ -8,11 +8,13 @@
 // Section 2 me mobile, WhatsApp ("Same as personal number"), email, province, district, address.
 // Har section ka apna "Edit". Wahi fields, dropdowns aur placeholders jo form me hain.
 // Purane (3 step) form wale users ki details bhi sahi khane me dikhti hain.
+// Registration forms (version 3: Form A / B / D) wale users: unhi ke form ke section, naam aur tarteeb
+//   (Personal & Contact, Business, Social Media, Experience, Project Authorisation (Form D), Interests, Education (Form A)).
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faEnvelope, faPen, faPhone } from "@fortawesome/free-solid-svg-icons";
+import { faCheck, faEnvelope, faPen, faPhone, faPlus, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import { PROVINCES, ROLE_FORMS, isBusinessRole, provinceLabel } from "@/lib/auth/role-fields";
 import { isPublicRoleId } from "@/lib/auth/role-config";
 import { ALL_CITIES, districtsOf } from "@/lib/constants/pakistan-locations";
@@ -29,7 +31,16 @@ import {
 import { Combo, Dropdown, F, In, MultiSelect, StackedLabels } from "@/features/auth/components/enrolment/EnrolUI";
 import EnrolExperience from "@/features/auth/components/enrolment/EnrolExperience";
 import { SocialBadge } from "@/features/auth/components/enrolment/SocialIcons";
-import { ENROL_SECTIONS } from "@/features/auth/components/enrolment/types";
+import { ENROL_SECTIONS, REG_SECTIONS, type RegSectionKey } from "@/features/auth/components/enrolment/types";
+import {
+  BUILD_PROJECT_STATUS,
+  BUILD_TYPES,
+  PROJECT_AUTHORISED_FOR,
+  SERVICES_NEEDED,
+  SITE_OFFICE_OPTIONS,
+  isNewFormId,
+  regForm,
+} from "@/lib/constants/registration-forms";
 import {
   cityFromDistrict,
   dealsInFromExperience,
@@ -66,9 +77,17 @@ const fmtDate = (iso?: string) => {
   return Number.isNaN(t) ? "" : new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 };
 
-type SectionId = "identity" | "contact" | "education" | "business" | "experience" | "social" | "interests";
+type SectionId = "identity" | "contact" | "education" | "business" | "experience" | "social" | "interests" | "projects" | "services";
+/** Card ka number, naam aur tarteeb (form ke hisaab se) */
+interface CardMeta {
+  n: number;
+  title: string;
+  text: string;
+  optional?: boolean;
+  order: number;
+}
 /** Card id -> form section number */
-const SECTION_NO: Record<SectionId, number> = { identity: 0, contact: 1, education: 2, business: 3, experience: 4, social: 5, interests: 6 };
+const SECTION_NO: Record<SectionId, number> = { identity: 0, contact: 1, education: 2, business: 3, experience: 4, social: 5, interests: 6, projects: 4, services: 6 };
 
 /* ---------------- small parts ---------------- */
 
@@ -83,8 +102,10 @@ function Card({
   view,
   edit,
   top,
+  meta,
 }: {
   id: SectionId;
+  meta: CardMeta;
   editing: boolean;
   onEdit: () => void;
   onCancel: () => void;
@@ -96,19 +117,18 @@ function Card({
   /** Edit / view dono me upar (jaise profile picture) */
   top?: ReactNode;
 }) {
-  const n = SECTION_NO[id];
-  const s = ENROL_SECTIONS[n];
+  const { n, title, text, optional, order } = meta;
   return (
-    <section id={`section-enrol-${id}`} className="scroll-mt-24 overflow-hidden rounded-2xl border border-neutral-200 bg-white">
+    <section id={`section-enrol-${id}`} style={{ order }} className="scroll-mt-24 overflow-hidden rounded-2xl border border-neutral-200 bg-white">
       <div className="flex items-center justify-between gap-3 border-b border-neutral-100 px-4 py-3.5 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[14px] font-bold text-white">{n + 1}</span>
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-600 text-[14px] font-bold text-white">{n}</span>
           <div className="min-w-0">
             <h2 className="text-[15px] font-bold leading-tight text-ink sm:text-base">
-              {s.title}
-              {"optional" in s && s.optional && <span className="ml-1 text-[12px] font-semibold text-neutral-400">(optional)</span>}
+              {title}
+              {optional && <span className="ml-1 text-[12px] font-semibold text-neutral-500">(optional)</span>}
             </h2>
-            <p className="line-clamp-1 text-[12.5px] text-neutral-500">{s.text}</p>
+            <p className="line-clamp-1 text-[12.5px] text-neutral-600">{text}</p>
           </div>
         </div>
         {!editing && (
@@ -158,6 +178,33 @@ function V({ label, children, wide }: { label: string; children?: ReactNode; wid
     <div className={wide ? "sm:col-span-2" : undefined}>
       <dt className="text-[11px] font-bold uppercase tracking-[0.06em] text-neutral-500">{label}</dt>
       <dd className={`mt-0.5 break-words text-[14px] ${empty ? "text-neutral-400" : "font-semibold text-ink"}`}>{empty ? "Not added" : children}</dd>
+    </div>
+  );
+}
+
+/** Checkbox jaise chips (Form C: What do you build?, Services Needed) */
+function ToggleChips({ options, values, onChange }: { options: readonly string[]; values: string[]; onChange: (v: string[]) => void }) {
+  return (
+    <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+      {options.map((opt) => {
+        const on = values.includes(opt);
+        return (
+          <button
+            key={opt}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onChange(on ? values.filter((x) => x !== opt) : [...values, opt])}
+            className={`flex min-h-11 items-center gap-3 border px-3.5 py-2 text-left text-[13.5px] font-semibold transition-colors duration-300 ${
+              on ? "border-ink bg-ink text-white" : "border-[#8f8f8f] bg-white text-ink hover:border-brand-500"
+            }`}
+          >
+            <span className={`flex h-4 w-4 shrink-0 items-center justify-center border ${on ? "border-brand-500 bg-brand-500" : "border-neutral-500"}`}>
+              {on && <FontAwesomeIcon icon={faCheck} className="h-2.5 w-2.5 text-white" />}
+            </span>
+            {opt}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -212,6 +259,31 @@ export default function EnrolmentProfile({
   const business = role ? isBusinessRole(role) : false;
   const e = data.enrolment ?? {};
   const b = e.business ?? {};
+  // Registration forms (version 3): Form A / B / D
+  const formId = e.version === 3 && isNewFormId(e.form) ? e.form : null;
+  const regSecs = formId ? REG_SECTIONS[formId] : null;
+  /** Card ka number / naam / tarteeb */
+  const metaOf = (id: SectionId): CardMeta => {
+    if (!regSecs || !formId) {
+      const i = SECTION_NO[id === "projects" ? "experience" : id === "services" ? "interests" : id];
+      const s = ENROL_SECTIONS[i];
+      return { n: i + 1, title: s.title, text: s.text, optional: "optional" in s && s.optional, order: i * 2 };
+    }
+    const key: RegSectionKey = id === "identity" || id === "contact" ? "personal" : id === "projects" ? "experience" : (id as RegSectionKey);
+    const i = Math.max(0, regSecs.findIndex((x) => x.key === key));
+    const s = regSecs[i];
+    if (id === "identity") return { n: 1, title: formId === "B" ? "Owner / CEO – Personal Information" : formId === "C" ? "Owner / Director – Personal Information" : "Personal Information", text: "Write your details exactly as on your CNIC.", order: 0 };
+    if (id === "contact") return { n: 1, title: "Contact & Address", text: "Your mobile and WhatsApp are used to send you leads.", order: 1 };
+    if (id === "projects") return { n: i + 1, title: "Project Authorisation", text: "The project you are authorised to sell", order: i * 2 + 1 };
+    return { n: i + 1, title: s.title, text: s.text, optional: s.tag === "Optional", order: i * 2 };
+  };
+  /** Dashboard se badalne layak categories: isi form ki, aur isi account type (role) ki */
+  /** Form B / C: company (head office + city); Form A / D: work area + societies */
+  const isCompany = formId === "B" || formId === "C";
+  const hasWorkArea = formId === "A" || formId === "D";
+  const bNameLabel = formId === "A" ? "Business Name / Working Under" : formId === "B" ? "Company Name" : formId === "C" ? "Company / Society Name" : "Dealer / Firm Name";
+  const bAddrLabel = formId === "A" ? "Business Address" : isCompany ? "Head Office Address" : "Office Address";
+  const sameRoleCategories = formId ? regForm(formId).categories.filter((c) => c.role === data.role).map((c) => c.label) : [];
   const savedExp = useMemo(() => experienceDraft(e.experience), [e.experience]);
   const savedLinks = useMemo(() => linksFromSocial(e.social), [e.social]);
 
@@ -266,6 +338,23 @@ export default function EnrolmentProfile({
     bAddress: b.address ?? b.officeAddress ?? "",
     bWorkArea: b.workArea ?? "",
     bSocieties: b.societies ?? [],
+    category: e.category ?? "",
+    bEstYear: b.establishedYear ?? "",
+    bCity: b.city ?? "",
+    bStaff: b.staff ?? "",
+    projects: (e.projects ?? []).map((p) => ({
+      name: p.name ?? "",
+      developer: p.developer ?? "",
+      code: p.code ?? "",
+      authorisedFor: p.authorisedFor ?? [],
+      unitsSold: p.unitsSold ?? "",
+      salesStaff: p.salesStaff ?? "",
+      siteOffice: p.siteOffice ?? "",
+    })),
+    otherProjects: e.otherProjects ?? [],
+    buildTypes: e.buildTypes ?? [],
+    mainProjects: (e.mainProjects ?? []).map((m) => ({ name: m.name ?? "", location: m.location ?? "", status: m.status ?? "" })),
+    servicesNeeded: e.servicesNeeded ?? [],
     exp: savedExp,
     links: savedLinks,
     iCities: e.interest?.cities ?? [],
@@ -305,6 +394,8 @@ export default function EnrolmentProfile({
     }
     setSaving(true);
     setError("");
+    // Registration form wale users ka version 3 hi rahe
+    if (formId && body.enrolment && typeof body.enrolment === "object") body.enrolment = { ...(body.enrolment as object), version: 3 };
     const r = await onSave(body);
     setSaving(false);
     if (r.ok) setEditing(null);
@@ -314,6 +405,7 @@ export default function EnrolmentProfile({
   const t = (x: string) => x.trim();
   const card = (id: SectionId) => ({
     id,
+    meta: metaOf(id),
     editing: editing === id,
     onEdit: () => open(id),
     onCancel: cancel,
@@ -324,19 +416,21 @@ export default function EnrolmentProfile({
   const legacyDeals = Object.entries(e.deals ?? {});
 
   return (
-    <div className="space-y-5">
+    <div className="flex flex-col gap-5">
       {/* 1. Personal Information */}
       <Card
         {...card("identity")}
         onSave={() =>
-          run({ name: t(d.name), enrolment: { fatherName: t(d.fatherName), dob: d.dob } }, () => ({
+          run({ name: t(d.name), enrolment: formId ? { fatherName: t(d.fatherName) } : { fatherName: t(d.fatherName), dob: d.dob } }, () => ({
             name: t(d.name).length < 2 ? "Enter your full name as on your CNIC." : "",
             fatherName: t(d.fatherName).length < 2 ? "Enter your father's name." : "",
-            dob: !d.dob ? "Enter your date of birth." : "",
+            dob: !formId && !d.dob ? "Enter your date of birth." : "",
           }))
         }
         top={
-          onPhoto && (
+          onPhoto &&
+          formId !== "B" &&
+          formId !== "C" && (
             <div className="border-b border-neutral-100 pb-4">
               <PassportPhotoField value={photo} onChange={uploadPhoto} onRemove={removePhoto} busy={photoBusy} error={photoError} />
             </div>
@@ -347,7 +441,7 @@ export default function EnrolmentProfile({
             <V label="Full name">{data.name}</V>
             <V label="Father's name">{e.fatherName}</V>
             <V label="CNIC number">{data.cnicMasked ? <span className="font-mono">{data.cnicMasked}</span> : ""}</V>
-            <V label="Date of birth">{fmtDate(e.dob)}</V>
+            {!formId && <V label="Date of birth">{fmtDate(e.dob)}</V>}
           </dl>
         }
         edit={
@@ -362,9 +456,11 @@ export default function EnrolmentProfile({
               <F id="ep-cnic" label="CNIC number" hint="To change your CNIC, please contact support.">
                 <In id="ep-cnic" value={data.cnicMasked ?? ""} onValue={() => undefined} disabled placeholder="00000-0000000-0" />
               </F>
-              <F id="ep-dob" label="Date of birth" error={errs.dob}>
-                <In id="ep-dob" type="date" max={new Date().toISOString().slice(0, 10)} min="1900-01-01" value={d.dob} onValue={(v) => set("dob", v)} error={errs.dob} />
-              </F>
+              {!formId && (
+                <F id="ep-dob" label="Date of birth" error={errs.dob}>
+                  <In id="ep-dob" type="date" max={new Date().toISOString().slice(0, 10)} min="1900-01-01" value={d.dob} onValue={(v) => set("dob", v)} error={errs.dob} />
+                </F>
+              )}
             </Grid>
           </div>
         }
@@ -466,13 +562,14 @@ export default function EnrolmentProfile({
         }
       />
 
-      {/* 3. Educational Qualification */}
+      {/* 3. Educational Qualification (registration forms: sirf Form A) */}
+      {(!formId || formId === "A") && (
       <Card
         {...card("education")}
         onSave={() =>
           run({ enrolment: { qualification: { level: d.qualLevel, subject: t(d.qualSubject), year: d.qualYear } } }, () => ({
             qualLevel: !d.qualLevel ? "Choose your highest qualification." : "",
-            qualYear: !/^(19|20)\d{2}$/.test(d.qualYear) || +d.qualYear > THIS_YEAR ? "Enter the year you passed, like 2018." : "",
+            qualYear: (formId ? !!d.qualYear : true) && (!/^(19|20)\d{2}$/.test(d.qualYear) || +d.qualYear > THIS_YEAR) ? "Enter the year you passed, like 2018." : "",
           }))
         }
         view={
@@ -496,8 +593,248 @@ export default function EnrolmentProfile({
           </Grid>
         }
       />
+      )}
 
-      {/* 4. Business Information (optional) */}
+      {/* 4. Business Information: registration forms (A / B / C / D) */}
+      {formId && (
+        <Card
+          {...card("business")}
+          onSave={() => {
+            const yearOk = (y: string) => /^(19|20)\d{2}$/.test(y) && +y <= THIS_YEAR;
+            const body: Record<string, unknown> = {
+              enrolment: {
+                category: d.category || undefined,
+                business: {
+                  ...b,
+                  name: t(d.bName),
+                  establishedYear: d.bEstYear,
+                  address: t(d.bAddress),
+                  workArea: hasWorkArea ? t(d.bWorkArea) : b.workArea ?? "",
+                  societies: hasWorkArea ? d.bSocieties : b.societies ?? [],
+                  city: isCompany ? d.bCity : b.city ?? "",
+                  staff: formId === "B" ? d.bStaff : b.staff ?? "",
+                },
+              },
+            };
+            if (cfg?.businessName) body.businessName = t(d.bName);
+            if (business) body.officeAddress = t(d.bAddress);
+            if (cfg?.areas && hasWorkArea) body.areas = [t(d.bWorkArea), ...d.bSocieties].filter(Boolean).join(", ").slice(0, 300);
+            if (cfg?.areas && formId === "C" && d.bCity) body.areas = d.bCity;
+            return run(body, () => ({
+              bEstYear: (isCompany || d.bEstYear) && !yearOk(d.bEstYear) ? "Enter a year like 2018." : "",
+              bName:
+                formId !== "A" && t(d.bName).length < 2
+                  ? formId === "B"
+                    ? "Enter your company name."
+                    : formId === "C"
+                      ? "Enter your company or society name."
+                      : "Enter your dealer or firm name."
+                  : "",
+              bAddress: formId !== "A" && t(d.bAddress).length < 5 ? (isCompany ? "Enter your head office address." : "Enter your office address.") : "",
+              bCity: isCompany && !d.bCity ? "Choose the city of your head office." : "",
+            }));
+          }}
+          view={
+            <dl className="grid gap-x-6 gap-y-3.5 sm:grid-cols-2 xl:grid-cols-3">
+              <V label="Registering As">{e.category}</V>
+              <V label={bNameLabel}>{b.name}</V>
+              <V label="Established Since (Year)">{b.establishedYear || (b.establishedOn ? fmtDate(b.establishedOn) : "")}</V>
+              <V label={bAddrLabel}>{b.address || b.officeAddress}</V>
+              {isCompany ? (
+                <>
+                  <V label="City">{b.city}</V>
+                  {formId === "B" && <V label="Number of Agents / Staff">{b.staff}</V>}
+                </>
+              ) : (
+                <>
+                  <V label="Business Work Area">{b.workArea}</V>
+                  <V label="Housing Societies You Work In">{b.societies?.length ? <Chips list={b.societies} /> : ""}</V>
+                </>
+              )}
+            </dl>
+          }
+          edit={
+            <Grid>
+              <F id="ep-cat" label="Registering As" hint={sameRoleCategories.length < 2 ? "To register under a different type, please contact support." : undefined}>
+                <Dropdown id="ep-cat" value={d.category} onChange={(v) => set("category", v)} options={sameRoleCategories.length ? sameRoleCategories : [d.category].filter(Boolean)} placeholder="Select" disabled={sameRoleCategories.length < 2} />
+              </F>
+              <F id="ep-bname" label={bNameLabel} error={errs.bName}>
+                <In
+                  id="ep-bname"
+                  placeholder={formId === "A" ? "Your business, or the dealer you work under" : isCompany ? "Registered name" : "Name used with the developer"}
+                  value={d.bName}
+                  onValue={(v) => set("bName", v)}
+                  maxLength={150}
+                  error={errs.bName}
+                />
+              </F>
+              <F id="ep-byear" label="Established Since (Year)" error={errs.bEstYear}>
+                <In id="ep-byear" inputMode="numeric" placeholder={formId === "B" ? "e.g. 2015" : formId === "C" ? "e.g. 2010" : formId === "D" ? "e.g. 2016" : "e.g. 2018"} value={d.bEstYear} onValue={(v) => set("bEstYear", v.replace(/\D/g, "").slice(0, 4))} maxLength={4} error={errs.bEstYear} />
+              </F>
+              <F id="ep-baddr" label={bAddrLabel} error={errs.bAddress}>
+                <In id="ep-baddr" placeholder="Office no., building, road" value={d.bAddress} onValue={(v) => set("bAddress", v)} maxLength={250} error={errs.bAddress} />
+              </F>
+              {isCompany ? (
+                <>
+                  <F id="ep-bcity" label="City" error={errs.bCity}>
+                    <Dropdown id="ep-bcity" value={d.bCity} onChange={(v) => set("bCity", v)} options={ALL_CITIES} placeholder="Select city" allowOther error={errs.bCity} />
+                  </F>
+                  {formId === "B" && (
+                    <F id="ep-bstaff" label="Number of Agents / Staff">
+                      <In id="ep-bstaff" inputMode="numeric" placeholder="e.g. 12" value={d.bStaff} onValue={(v) => set("bStaff", v.replace(/\D/g, "").slice(0, 6))} maxLength={6} />
+                    </F>
+                  )}
+                </>
+              ) : (
+                <>
+                  <F id="ep-barea" label="Business Work Area">
+                    <In id="ep-barea" placeholder={formId === "D" ? "e.g. Project site office, Bahria Town" : "e.g. F-6, F-7, Faisal Town"} value={d.bWorkArea} onValue={(v) => set("bWorkArea", v)} maxLength={250} />
+                  </F>
+                  <F id="ep-bsoc" label="Housing Societies You Work In" wide>
+                    <MultiSelect id="ep-bsoc" values={d.bSocieties} onChange={(v) => set("bSocieties", v)} options={[]} groups={topFirst([data.city, e.district ?? ""])} placeholder="e.g. Faisal Town, DHA" allowOther />
+                  </F>
+                </>
+              )}
+            </Grid>
+          }
+        />
+      )}
+
+      {/* 4b. Project Authorisation (Form D) */}
+      {formId === "D" && (
+        <Card
+          {...card("projects")}
+          onSave={() =>
+            run(
+              {
+                enrolment: {
+                  projects: d.projects.map((p) => ({
+                    name: t(p.name),
+                    developer: t(p.developer),
+                    code: t(p.code),
+                    authorisedFor: p.authorisedFor,
+                    unitsSold: p.unitsSold,
+                    salesStaff: p.salesStaff,
+                    siteOffice: p.siteOffice,
+                  })),
+                  otherProjects: d.otherProjects,
+                },
+              },
+              () => {
+                const v: Record<string, string> = {};
+                if (!d.projects.length) v.projects = "Add the project you are authorised to sell.";
+                d.projects.forEach((p, i) => {
+                  if (t(p.name).length < 2) v[`p${i}.name`] = "Enter the project or society name.";
+                  if (t(p.developer).length < 2) v[`p${i}.developer`] = "Enter the developer name.";
+                  if (!p.unitsSold) v[`p${i}.unitsSold`] = "Enter how many units or files you sold.";
+                });
+                return v;
+              }
+            )
+          }
+          view={
+            <div className="space-y-3">
+              {(e.projects ?? []).length === 0 && <p className="text-[14px] text-neutral-500">Not added</p>}
+              {(e.projects ?? []).map((p, i) => (
+                <dl key={i} className="grid gap-x-6 gap-y-3 rounded-xl bg-neutral-50 px-4 py-3.5 ring-1 ring-black/[0.04] sm:grid-cols-2 xl:grid-cols-3">
+                  <V label="Project / Society Name">{p.name}</V>
+                  <V label="Developer Name">{p.developer}</V>
+                  <V label="Dealer Code (If Any)">{p.code}</V>
+                  <V label="Authorised for">{p.authorisedFor?.length ? <Chips list={p.authorisedFor} /> : ""}</V>
+                  <V label="Units / Files Sold in This Project">{p.unitsSold}</V>
+                  <V label="Sales Staff">{p.salesStaff}</V>
+                  <V label="Site Office in the Project?">{p.siteOffice}</V>
+                </dl>
+              ))}
+              <dl>
+                <V label="Other Projects You Are Authorised For">{e.otherProjects?.length ? <Chips list={e.otherProjects} /> : ""}</V>
+              </dl>
+            </div>
+          }
+          edit={
+            <div className="space-y-5">
+              {errs.projects && <Alert>{errs.projects}</Alert>}
+              {d.projects.map((p, i) => {
+                const up = (patch: Partial<typeof p>) => {
+                  setD((x) => ({ ...x, projects: x.projects.map((y, j) => (j === i ? { ...y, ...patch } : y)) }));
+                  Object.keys(patch).forEach((k) => errs[`p${i}.${k}`] && setErrs((z) => ({ ...z, [`p${i}.${k}`]: "" })));
+                };
+                return (
+                  <div key={i} className={i > 0 ? "border-t border-dashed border-neutral-300 pt-5" : ""}>
+                    <div className="mb-3 flex items-center justify-between">
+                      <p className="text-[13.5px] font-bold text-ink">Authorised project {i + 1}</p>
+                      {d.projects.length > 1 && (
+                        <button type="button" onClick={() => setD((x) => ({ ...x, projects: x.projects.filter((_, j) => j !== i) }))} className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-red-700 hover:underline">
+                          <FontAwesomeIcon icon={faTrashCan} className="h-3 w-3" /> Remove
+                        </button>
+                      )}
+                    </div>
+                    <div className="space-y-4">
+                      <Grid>
+                        <F id={`ep-p${i}-name`} label="Project / Society Name" error={errs[`p${i}.name`]}>
+                          <In id={`ep-p${i}-name`} placeholder="e.g. Faisal Town Phase 2" value={p.name} onValue={(v) => up({ name: v })} maxLength={150} error={errs[`p${i}.name`]} />
+                        </F>
+                        <F id={`ep-p${i}-dev`} label="Developer Name" error={errs[`p${i}.developer`]}>
+                          <In id={`ep-p${i}-dev`} placeholder="Company that authorised you" value={p.developer} onValue={(v) => up({ developer: v })} maxLength={150} error={errs[`p${i}.developer`]} />
+                        </F>
+                        <F id={`ep-p${i}-code`} label="Dealer Code (If Any)">
+                          <In id={`ep-p${i}-code`} placeholder="Code given by the developer" value={p.code} onValue={(v) => up({ code: v })} maxLength={60} />
+                        </F>
+                        <F id={`ep-p${i}-units`} label="Units / Files Sold in This Project" error={errs[`p${i}.unitsSold`]}>
+                          <In id={`ep-p${i}-units`} inputMode="numeric" placeholder="e.g. 85" value={p.unitsSold} onValue={(v) => up({ unitsSold: v.replace(/\D/g, "").slice(0, 6) })} maxLength={6} error={errs[`p${i}.unitsSold`]} />
+                        </F>
+                        <F id={`ep-p${i}-staff`} label="Sales Staff">
+                          <In id={`ep-p${i}-staff`} inputMode="numeric" placeholder="e.g. 6" value={p.salesStaff} onValue={(v) => up({ salesStaff: v.replace(/\D/g, "").slice(0, 5) })} maxLength={5} />
+                        </F>
+                        <F id={`ep-p${i}-site`} label="Site Office in the Project?">
+                          <Dropdown id={`ep-p${i}-site`} value={p.siteOffice} onChange={(v) => up({ siteOffice: v })} options={[...SITE_OFFICE_OPTIONS]} placeholder="Select" />
+                        </F>
+                      </Grid>
+                      <div>
+                        <p className="mb-2 px-0.5 text-[13px] font-semibold text-ink">Authorised for</p>
+                        <div className="flex flex-wrap gap-2">
+                          {PROJECT_AUTHORISED_FOR.map((opt) => {
+                            const on = p.authorisedFor.includes(opt);
+                            return (
+                              <button
+                                key={opt}
+                                type="button"
+                                aria-pressed={on}
+                                onClick={() => up({ authorisedFor: on ? p.authorisedFor.filter((x) => x !== opt) : [...p.authorisedFor, opt] })}
+                                className={`inline-flex h-9 items-center gap-2 border px-3 text-[13px] font-semibold transition-colors ${on ? "border-ink bg-ink text-white" : "border-[#8f8f8f] bg-white text-ink hover:border-brand-500"}`}
+                              >
+                                <span className={`flex h-3.5 w-3.5 items-center justify-center border ${on ? "border-brand-500 bg-brand-500" : "border-neutral-500"}`}>
+                                  {on && <FontAwesomeIcon icon={faCheck} className="h-2 w-2 text-white" />}
+                                </span>
+                                {opt}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+              {d.projects.length < 10 && (
+                <button
+                  type="button"
+                  onClick={() => setD((x) => ({ ...x, projects: [...x.projects, { name: "", developer: "", code: "", authorisedFor: [], unitsSold: "", salesStaff: "", siteOffice: "" }] }))}
+                  className="inline-flex h-10 items-center gap-2 border border-dashed border-ink px-4 text-[13.5px] font-bold text-ink hover:bg-white"
+                >
+                  <FontAwesomeIcon icon={faPlus} className="h-3 w-3" /> Add another authorised project
+                </button>
+              )}
+              <F id="ep-otherproj" label="Other Projects You Are Authorised For">
+                <MultiSelect id="ep-otherproj" values={d.otherProjects} onChange={(v) => set("otherProjects", v)} options={[]} groups={allSocieties} placeholder="e.g. Capital Smart City, Blue World City" allowOther max={30} />
+              </F>
+            </div>
+          }
+        />
+      )}
+
+      {/* 4. Business Information (purana form, optional) */}
+      {!formId && (
       <Card
         {...card("business")}
         onSave={() => {
@@ -570,8 +907,122 @@ export default function EnrolmentProfile({
           </Grid>
         }
       />
+      )}
+
+      {/* 5. Professional Experience: Form C (What do you build? + Your Main Projects) */}
+      {formId === "C" && (
+        <Card
+          {...card("experience")}
+          onSave={() =>
+            run(
+              {
+                enrolment: {
+                  buildTypes: d.buildTypes,
+                  mainProjects: d.mainProjects.filter((m) => t(m.name)).map((m) => ({ name: t(m.name), location: t(m.location), status: m.status })),
+                },
+              },
+              () => {
+                const v: Record<string, string> = {};
+                if (!d.buildTypes.length) v.buildTypes = "Choose at least one thing you build.";
+                if (!d.mainProjects.some((m) => t(m.name).length >= 2)) v.mainProjects = "Add at least one of your main projects.";
+                d.mainProjects.forEach((m, i) => {
+                  if ((t(m.location) || m.status) && t(m.name).length < 2) v[`m${i}.name`] = "Enter the project name.";
+                });
+                return v;
+              }
+            )
+          }
+          view={
+            <div className="space-y-4">
+              <dl>
+                <V label="What do you build?">{e.buildTypes?.length ? <Chips list={e.buildTypes} /> : ""}</V>
+              </dl>
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-500">Your Main Projects</p>
+                {(e.mainProjects ?? []).length ? (
+                  <div className="mt-2 overflow-hidden rounded-xl ring-1 ring-black/[0.06]">
+                    <table className="w-full text-left text-[13.5px]">
+                      <thead className="bg-neutral-50 text-[11.5px] font-bold uppercase tracking-[0.06em] text-neutral-600">
+                        <tr>
+                          <th className="px-3.5 py-2.5">Project Name</th>
+                          <th className="px-3.5 py-2.5">Location</th>
+                          <th className="px-3.5 py-2.5">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-neutral-100">
+                        {(e.mainProjects ?? []).map((m, i) => (
+                          <tr key={i}>
+                            <td className="px-3.5 py-2.5 font-semibold text-ink">{m.name}</td>
+                            <td className="px-3.5 py-2.5 text-neutral-700">{m.location || "Not added"}</td>
+                            <td className="px-3.5 py-2.5 text-neutral-700">{m.status || "Not added"}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className="mt-1 text-[14px] text-neutral-500">Not added</p>
+                )}
+              </div>
+            </div>
+          }
+          edit={
+            <div className="space-y-6">
+              <div>
+                <p className="mb-2 text-[13px] font-semibold text-ink">What do you build?</p>
+                <ToggleChips options={BUILD_TYPES} values={d.buildTypes} onChange={(v) => set("buildTypes", v)} />
+                {errs.buildTypes && <p className="mt-1.5 text-[12.5px] font-medium text-red-700">{errs.buildTypes}</p>}
+              </div>
+              <div>
+                <p className="mb-2 text-[13px] font-semibold text-ink">Your Main Projects</p>
+                {errs.mainProjects && <Alert>{errs.mainProjects}</Alert>}
+                <div className="space-y-3">
+                  {d.mainProjects.map((m, i) => {
+                    const up = (patch: Partial<typeof m>) => {
+                      setD((x) => ({ ...x, mainProjects: x.mainProjects.map((y, j) => (j === i ? { ...y, ...patch } : y)) }));
+                      if (errs[`m${i}.name`]) setErrs((z) => ({ ...z, [`m${i}.name`]: "" }));
+                    };
+                    return (
+                      <div key={i} className="grid gap-3 border-b border-dashed border-neutral-300 pb-3 sm:grid-cols-[1.25fr_1fr_1.15fr_auto] sm:items-start">
+                        <F id={`ep-m${i}-name`} label="Project Name" error={errs[`m${i}.name`]}>
+                          <In id={`ep-m${i}-name`} placeholder="Project name" value={m.name} onValue={(v) => up({ name: v })} maxLength={150} error={errs[`m${i}.name`]} />
+                        </F>
+                        <F id={`ep-m${i}-loc`} label="Location">
+                          <Combo id={`ep-m${i}-loc`} value={m.location} onChange={(v) => up({ location: v })} options={ALL_CITIES} placeholder="City / location" maxLength={150} />
+                        </F>
+                        <F id={`ep-m${i}-status`} label="Status">
+                          <Dropdown id={`ep-m${i}-status`} value={m.status} onChange={(v) => up({ status: v })} options={[...BUILD_PROJECT_STATUS]} placeholder="Status" />
+                        </F>
+                        <button
+                          type="button"
+                          aria-label={`Remove project ${i + 1}`}
+                          onClick={() => setD((x) => ({ ...x, mainProjects: x.mainProjects.filter((_, j) => j !== i) }))}
+                          className="inline-flex h-9 items-center gap-1.5 self-end text-[12.5px] font-semibold text-neutral-500 hover:text-red-700 sm:mb-1.5"
+                        >
+                          <FontAwesomeIcon icon={faTrashCan} className="h-3.5 w-3.5" />
+                          <span className="sm:sr-only">Remove</span>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+                {d.mainProjects.length < 20 && (
+                  <button
+                    type="button"
+                    onClick={() => setD((x) => ({ ...x, mainProjects: [...x.mainProjects, { name: "", location: "", status: "" }] }))}
+                    className="mt-3 inline-flex h-10 items-center gap-2 border border-dashed border-ink px-4 text-[13.5px] font-bold text-ink hover:bg-white"
+                  >
+                    <FontAwesomeIcon icon={faPlus} className="h-3 w-3" /> Add project
+                  </button>
+                )}
+              </div>
+            </div>
+          }
+        />
+      )}
 
       {/* 5. Professional Experience */}
+      {formId !== "C" && (
       <Card
         {...card("experience")}
         onSave={() => {
@@ -617,6 +1068,7 @@ export default function EnrolmentProfile({
         }
         edit={<EnrolExperience value={d.exp} onChange={(v) => set("exp", v)} idPrefix="ep-exp" />}
       />
+      )}
 
       {/* 6. Social Media Accounts (optional) */}
       <Card
@@ -687,7 +1139,27 @@ export default function EnrolmentProfile({
         }
       />
 
-      {/* 7. Future Business Interests */}
+      {/* Form C: Services Needed */}
+      {formId === "C" && (
+        <Card
+          {...card("services")}
+          onSave={() => run({ enrolment: { servicesNeeded: d.servicesNeeded } }, () => ({ servicesNeeded: d.servicesNeeded.length ? "" : "Choose at least one service you need." }))}
+          view={
+            <dl>
+              <V label="What do you want Season Marketing to do for you?">{e.servicesNeeded?.length ? <Chips list={e.servicesNeeded} /> : ""}</V>
+            </dl>
+          }
+          edit={
+            <div>
+              <ToggleChips options={SERVICES_NEEDED} values={d.servicesNeeded} onChange={(v) => set("servicesNeeded", v)} />
+              {errs.servicesNeeded && <p className="mt-1.5 text-[12.5px] font-medium text-red-700">{errs.servicesNeeded}</p>}
+            </div>
+          }
+        />
+      )}
+
+      {/* 7. Future Business Interests (Form C me nahi) */}
+      {formId !== "C" && (
       <Card
         {...card("interests")}
         onSave={() =>
@@ -750,6 +1222,7 @@ export default function EnrolmentProfile({
           </Grid>
         }
       />
+      )}
 
     </div>
   );

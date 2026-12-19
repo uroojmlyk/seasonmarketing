@@ -7,6 +7,26 @@
 import type { DealKey, ExperienceKey, SocialFieldKey } from "@/lib/constants/enrolment-options";
 
 export type ExperienceDraft = Record<ExperienceKey, Record<string, string>>;
+
+/** Form D: ek authorised project */
+export interface ProjectDraft {
+  name: string;
+  developer: string;
+  code: string;
+  authorisedFor: string[];
+  unitsSold: string;
+  salesStaff: string;
+  siteOffice: string;
+}
+export const EMPTY_PROJECT: ProjectDraft = { name: "", developer: "", code: "", authorisedFor: [], unitsSold: "", salesStaff: "", siteOffice: "" };
+
+/** Form C: "Your Main Projects" ki ek row */
+export interface MainProjectDraft {
+  name: string;
+  location: string;
+  status: string;
+}
+export const EMPTY_MAIN_PROJECT: MainProjectDraft = { name: "", location: "", status: "" };
 export type LinksDraft = Record<SocialFieldKey, string>;
 
 export interface EnrolDraft {
@@ -43,6 +63,26 @@ export interface EnrolDraft {
   bAddress: string;
   bWorkArea: string;
   bSocieties: string[];
+
+  /* Registration forms (A / B / D) */
+  /** "Registering As": asal category, jaise "Sub-Dealer" */
+  category: string;
+  /** "Established Since (Year)" */
+  bEstYear: string;
+  /** Form B: head office ka shehar */
+  bCity: string;
+  /** Form B: "Number of Agents / Staff" */
+  bStaff: string;
+  /** Form D: authorised projects (pehla lazmi) */
+  projects: ProjectDraft[];
+  /** Form D: "Other Projects You Are Authorised For" */
+  otherProjects: string[];
+  /** Form C: What do you build? */
+  buildTypes: string[];
+  /** Form C: Your Main Projects */
+  mainProjects: MainProjectDraft[];
+  /** Form C: Services Needed */
+  servicesNeeded: string[];
 
   /* 5. Professional Experience */
   exp: ExperienceDraft;
@@ -103,6 +143,15 @@ export const EMPTY_DRAFT: EnrolDraft = {
   bAddress: "",
   bWorkArea: "",
   bSocieties: [],
+  category: "",
+  bEstYear: "",
+  bCity: "",
+  bStaff: "",
+  projects: [EMPTY_PROJECT],
+  otherProjects: [],
+  buildTypes: [],
+  mainProjects: [EMPTY_MAIN_PROJECT, EMPTY_MAIN_PROJECT],
+  servicesNeeded: [],
   exp: EMPTY_EXP,
   links: EMPTY_LINKS,
   iCities: [],
@@ -140,6 +189,59 @@ export const ENROL_SECTIONS = [
   { title: "Declaration", short: "Declaration", text: "Please read and tick before you submit." },
 ] as const;
 
+/* ---------------- Registration forms A / B / D (PDF ke sections) ---------------- */
+
+export type RegSectionKey = "personal" | "business" | "social" | "experience" | "interests" | "education" | "services" | "declaration";
+export interface RegSection {
+  key: RegSectionKey;
+  title: string;
+  short: string;
+  text: string;
+  /** Section ke saath chhota tag: Required, Optional, If applicable */
+  tag: "Required" | "Optional" | "If applicable";
+}
+
+const SOCIAL_SEC: RegSection = { key: "social", title: "Social Media Accounts", short: "Social Media", text: "Add links to the accounts you use for your business.", tag: "Optional" };
+const INTERESTS_SEC: RegSection = { key: "interests", title: "Future Business Interests", short: "Interests", text: "Where and in what do you want to grow your business next?", tag: "Required" };
+const DECL_SEC: RegSection = { key: "declaration", title: "Declaration", short: "Declaration", text: "Please read and tick before you submit.", tag: "Required" };
+const EXP_TEXT = "Open each one and enter how many deals or projects you have done of each type. Leave it empty if none.";
+
+export const REG_SECTIONS: Record<"A" | "B" | "C" | "D", RegSection[]> = {
+  A: [
+    { key: "personal", title: "Personal & Contact Information", short: "Personal & Contact", text: "Write your details exactly as on your CNIC, then how we can reach you.", tag: "Required" },
+    { key: "business", title: "Business Information", short: "Business", text: "Fill only if you run or work for a property business.", tag: "Optional" },
+    SOCIAL_SEC,
+    { key: "experience", title: "Professional Experience", short: "Experience", text: EXP_TEXT, tag: "If applicable" },
+    INTERESTS_SEC,
+    { key: "education", title: "Educational Qualification", short: "Education", text: "Your highest completed qualification.", tag: "Required" },
+    DECL_SEC,
+  ],
+  B: [
+    { key: "personal", title: "Owner / CEO – Personal & Contact Information", short: "Personal & Contact", text: "Details of the owner, exactly as on the CNIC.", tag: "Required" },
+    { key: "business", title: "Business Information", short: "Business", text: "Your company details.", tag: "Required" },
+    SOCIAL_SEC,
+    { key: "experience", title: "Professional Experience", short: "Experience", text: EXP_TEXT, tag: "If applicable" },
+    INTERESTS_SEC,
+    DECL_SEC,
+  ],
+  C: [
+    { key: "personal", title: "Owner / Director – Personal & Contact Information", short: "Personal & Contact", text: "Details of the owner, exactly as on the CNIC.", tag: "Required" },
+    { key: "business", title: "Business Information", short: "Business", text: "Company registration details.", tag: "Required" },
+    SOCIAL_SEC,
+    { key: "experience", title: "Professional Experience", short: "Experience", text: "What you build and your main projects.", tag: "Required" },
+    { key: "services", title: "Services Needed", short: "Services Needed", text: "What do you want Season Marketing to do for you?", tag: "Required" },
+    DECL_SEC,
+  ],
+  D: [
+    { key: "personal", title: "Personal & Contact Information", short: "Personal & Contact", text: "Write your details exactly as on your CNIC, then how we can reach you.", tag: "Required" },
+    { key: "business", title: "Business Information", short: "Business", text: "Your dealership details.", tag: "Required" },
+    SOCIAL_SEC,
+    { key: "experience", title: "Professional Experience", short: "Experience", text: EXP_TEXT, tag: "Required" },
+    INTERESTS_SEC,
+    DECL_SEC,
+  ],
+};
+
 export const DRAFT_KEY = "sm-enrol-draft-v1";
 
 export interface SavedDraft {
@@ -147,6 +249,8 @@ export interface SavedDraft {
   step: number;
   data: EnrolDraft;
   savedAt: number;
+  /** Registration forms: "A" | "B" | "D" (purane 8 section form me nahi hota) */
+  form?: string;
 }
 
 export function loadDraft(): SavedDraft | null {
@@ -160,7 +264,11 @@ export function loadDraft(): SavedDraft | null {
     const data = { ...EMPTY_DRAFT, ...d.data };
     data.exp = { ...EMPTY_EXP, ...(d.data.exp ?? {}) };
     data.links = { ...EMPTY_LINKS, ...(d.data.links ?? {}) };
-    return { ...d, step: Math.min(Math.max(0, d.step ?? 0), ENROL_SECTIONS.length - 1), data };
+    data.projects = Array.isArray(d.data.projects) && d.data.projects.length ? d.data.projects.map((p) => ({ ...EMPTY_PROJECT, ...p })) : [EMPTY_PROJECT];
+    data.mainProjects =
+      Array.isArray(d.data.mainProjects) && d.data.mainProjects.length ? d.data.mainProjects.map((p) => ({ ...EMPTY_MAIN_PROJECT, ...p })) : [EMPTY_MAIN_PROJECT, EMPTY_MAIN_PROJECT];
+    const max = d.form === "A" || d.form === "B" || d.form === "C" || d.form === "D" ? REG_SECTIONS[d.form].length - 1 : ENROL_SECTIONS.length - 1;
+    return { ...d, step: Math.min(Math.max(0, d.step ?? 0), max), data };
   } catch {
     return null;
   }

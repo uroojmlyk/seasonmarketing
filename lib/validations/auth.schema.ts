@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { ROLES } from "@/lib/db/models/User";
 import { PUBLIC_ROLE_IDS, type PublicRoleId } from "@/lib/auth/role-config";
+import { ALL_CATEGORY_LABELS, BUILD_PROJECT_STATUS, BUILD_TYPES, PROJECT_AUTHORISED_FOR, SERVICES_NEEDED, SITE_OFFICE_OPTIONS, findCategory } from "@/lib/constants/registration-forms";
 import {
   DEALS_IN,
   DEALS_IN_VALUES,
@@ -149,10 +150,45 @@ const dealList = z.array(z.enum(ALL_DEAL_OPTIONS)).max(ALL_DEAL_OPTIONS.length);
 /** Professional experience: type -> kitne deals / projects */
 const countMap = z.partialRecord(z.enum(EXPERIENCE_TYPES), z.number().int().min(0, "Enter 0 or more").max(100000));
 const isoDate = z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, "Please enter a valid date");
+const optionalYear = z
+  .string()
+  .trim()
+  .regex(/^(19|20)\d{2}$/, "Please enter a valid year, like 2018")
+  .refine((v) => +v <= new Date().getFullYear(), "This year has not come yet")
+  .optional()
+  .or(z.literal("").transform(() => undefined));
+const optionalCount = (maxDigits: number) =>
+  z
+    .string()
+    .trim()
+    .regex(new RegExp(`^\\d{1,${maxDigits}}$`), "Enter a number")
+    .optional()
+    .or(z.literal("").transform(() => undefined));
+
+/** Form D: ek authorised project */
+const projectSchema = z.object({
+  name: placeText(150).min(2, "Please enter the project or society name"),
+  developer: placeText(150).min(2, "Please enter the developer name"),
+  code: optionalText(60),
+  authorisedFor: z.array(z.enum(PROJECT_AUTHORISED_FOR)).max(PROJECT_AUTHORISED_FOR.length).optional(),
+  unitsSold: optionalCount(6),
+  salesStaff: optionalCount(5),
+  siteOffice: z.enum(SITE_OFFICE_OPTIONS).optional().or(z.literal("").transform(() => undefined)),
+});
+
+/** Form C: "Your Main Projects" ki ek row */
+const mainProjectSchema = z.object({
+  name: placeText(150).min(2, "Please enter the project name"),
+  location: optionalText(150),
+  status: z.enum(BUILD_PROJECT_STATUS).optional().or(z.literal("").transform(() => undefined)),
+});
 
 export const enrolmentSchema = z.object({
-  /** 1 = purana 3 step form, 2 = 8 section enrollment form */
-  version: z.union([z.literal(1), z.literal(2)]),
+  /** 1 = purana 3 step form, 2 = 8 section enrollment form, 3 = registration forms A / B / C / D */
+  version: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+  /** Version 3: kaunsa form aur asal category (jaise "Sub-Dealer") */
+  form: z.enum(["A", "B", "C", "D"]).optional(),
+  category: z.enum(ALL_CATEGORY_LABELS as [string, ...string[]]).optional(),
   fatherName: z.string().trim().min(2, "Please enter your father's name").max(100),
   dob: isoDate
     .refine((v) => {
@@ -198,8 +234,24 @@ export const enrolmentSchema = z.object({
       phone: pkMobile.optional().or(z.literal("").transform(() => undefined)),
       officeAddress: optionalText(250),
       societies: textList(40, 100).optional(),
+      /** Version 3: "Established Since (Year)" */
+      establishedYear: optionalYear,
+      /** Form B: head office ka shehar */
+      city: placeText(60).optional().or(z.literal("").transform(() => undefined)),
+      /** Form B: "Number of Agents / Staff" */
+      staff: optionalCount(6),
     })
     .optional(),
+  /** Form D: "Project Authorisation" (pehla lazmi, baqi "+ Add another authorised project") */
+  projects: z.array(projectSchema).max(10).optional(),
+  /** Form D: "Other Projects You Are Authorised For" */
+  otherProjects: textList(30, 150).optional(),
+  /** Form C: "What do you build?" */
+  buildTypes: z.array(z.enum(BUILD_TYPES)).max(BUILD_TYPES.length).optional(),
+  /** Form C: "Your Main Projects" (+ Add project) */
+  mainProjects: z.array(mainProjectSchema).max(20).optional(),
+  /** Form C: "Services Needed" */
+  servicesNeeded: z.array(z.enum(SERVICES_NEEDED)).max(SERVICES_NEEDED.length).optional(),
   deals: z
     .object({
       buying: dealList.optional(),
@@ -247,6 +299,12 @@ export type EnrolmentInput = z.infer<typeof enrolmentSchema>;
 /** Dashboard se tukron me update (har hissa optional) */
 export const enrolmentPatchSchema = enrolmentSchema.partial();
 export const ENROLMENT_KEYS = [
+  "category",
+  "projects",
+  "otherProjects",
+  "buildTypes",
+  "mainProjects",
+  "servicesNeeded",
   "fatherName",
   "dob",
   "district",
@@ -299,8 +357,39 @@ export const registerSchema = z
   })
   .superRefine((data, ctx) => {
     if (data.enrolment) {
-      // Naya individual form: purane role "details" ke required sawal nahi poochte
-      if (!isIndividualEnrolRole(data.role)) {
+      const e = data.enrolment;
+      const add = (path: (string | number)[], message: string) => ctx.addIssue({ code: "custom", path, message });
+      if (e.version === 3) {
+        // Registration forms A / B / D: category us form ki ho aur role usi category ka
+        const found = findCategory(e.category);
+        if (!found || found.form.id !== e.form) add(["enrolment", "category"], "Please choose what you are registering as");
+        else if (found.category.role !== data.role) add(["role"], "This category does not match the account type");
+        if (e.form === "A" && !e.qualification?.level) add(["enrolment", "qualification", "level"], "Please choose your highest qualification");
+        if (e.form === "B") {
+          if (!e.business?.name) add(["enrolment", "business", "name"], "Please enter your company name");
+          if (!e.business?.establishedYear) add(["enrolment", "business", "establishedYear"], "Please enter the year you started");
+          if (!e.business?.address) add(["enrolment", "business", "address"], "Please enter your head office address");
+          if (!e.business?.city) add(["enrolment", "business", "city"], "Please choose the city of your head office");
+        }
+        if (e.form === "C") {
+          if (!e.business?.name) add(["enrolment", "business", "name"], "Please enter your company or society name");
+          if (!e.business?.establishedYear) add(["enrolment", "business", "establishedYear"], "Please enter the year you started");
+          if (!e.business?.address) add(["enrolment", "business", "address"], "Please enter your head office address");
+          if (!e.business?.city) add(["enrolment", "business", "city"], "Please choose the city of your head office");
+          if (!e.buildTypes?.length) add(["enrolment", "buildTypes"], "Please choose what you build");
+          if (!e.mainProjects?.length) add(["enrolment", "mainProjects"], "Please add at least one of your main projects");
+          if (!e.servicesNeeded?.length) add(["enrolment", "servicesNeeded"], "Please choose the services you need");
+        }
+        if (e.form === "D") {
+          if (!e.business?.name) add(["enrolment", "business", "name"], "Please enter your dealer or firm name");
+          if (!e.business?.address) add(["enrolment", "business", "address"], "Please enter your office address");
+          if (!e.projects?.length) add(["enrolment", "projects"], "Please add the project you are authorised to sell");
+          e.projects?.forEach((p, i) => {
+            if (!p.unitsSold) add(["enrolment", "projects", i, "unitsSold"], "Please enter how many units or files you sold");
+          });
+        }
+      } else if (!isIndividualEnrolRole(data.role)) {
+        // Purana individual form: purane role "details" ke required sawal nahi poochte
         ctx.addIssue({ code: "custom", path: ["role"], message: "This form is only for individual accounts" });
       }
       checkRoleProfile(data.role, data, ctx, false);

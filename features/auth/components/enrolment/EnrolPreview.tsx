@@ -133,7 +133,7 @@ export default function EnrolPreview({
           <div className="min-w-0 flex-1">
             <p className="line-clamp-2 text-[14.5px] font-bold leading-tight [overflow-wrap:normal] [word-break:normal]">{d.name || "Your name"}</p>
             <p className="mt-0.5 line-clamp-2 text-[12px] leading-snug text-white/70">{d.fatherName ? `S/O ${d.fatherName}` : "Father's name"}</p>
-            <span className="mt-1.5 inline-block max-w-full truncate rounded-md bg-brand-500 px-2 py-0.5 text-[10.5px] font-bold">{ROLE_META[role].label}</span>
+            <span className="mt-1.5 inline-block max-w-full truncate rounded-md bg-brand-500 px-2 py-0.5 text-[10.5px] font-bold">{d.category || ROLE_META[role].label}</span>
           </div>
           <Ring pct={pct} />
         </div>
@@ -145,14 +145,16 @@ export default function EnrolPreview({
           <Item label="Mobile" value={d.phone} />
           <Item label="WhatsApp" value={whatsapp} />
           <Item label="District" value={d.district ? [d.district, provinceLabel(d.province)].filter(Boolean).join(", ") : ""} />
-          <Item label="Date of birth" value={d.dob ? fmtDate(d.dob) : ""} />
+          {(d.dob || !d.category) && <Item label="Date of birth" value={d.dob ? fmtDate(d.dob) : ""} />}
           <Item label="Email" value={d.email} />
-          <div className="col-span-2">
-            <Item label="Education" value={d.qualLevel ? [d.qualLevel, subject, d.qualYear].filter(Boolean).join(", ") : ""} />
-          </div>
+          {(d.qualLevel || !d.category) && (
+            <div className="col-span-2">
+              <Item label="Education" value={d.qualLevel ? [d.qualLevel, subject, d.qualYear].filter(Boolean).join(", ") : ""} />
+            </div>
+          )}
         </dl>
 
-        {(d.bName || d.bRole || exp.length > 0 || links.length > 0) && (
+        {(d.bName || d.bRole || d.projects.some((x) => x.name) || d.buildTypes.length > 0 || exp.length > 0 || links.length > 0) && (
           <div className="border-t border-neutral-100 pt-3">
             <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-neutral-400">
               <FontAwesomeIcon icon={faBriefcase} className="h-2.5 w-2.5" /> Business
@@ -163,6 +165,8 @@ export default function EnrolPreview({
                 {d.bYears && <span className="font-normal text-neutral-500"> · {d.bYears} yrs</span>}
               </p>
             )}
+            {d.buildTypes.length > 0 && <Chips list={d.buildTypes} />}
+            {d.projects.some((x) => x.name) && <Chips list={d.projects.filter((x) => x.name).map((x) => `Authorised: ${x.name}`)} />}
             {exp.length > 0 && <Chips list={exp.map((x) => `${x.label}: ${x.n}`)} />}
             {links.length > 0 && (
               <div className="mt-2 flex gap-1.5">
@@ -182,6 +186,15 @@ export default function EnrolPreview({
               {d.iTypes.length > 0 && <Chips list={d.iTypes} />}
               {d.iSocieties.length > 0 && <Chips list={d.iSocieties} />}
             </div>
+          </div>
+        )}
+
+        {d.servicesNeeded.length > 0 && (
+          <div className="border-t border-neutral-100 pt-3">
+            <p className="mb-1.5 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.08em] text-neutral-400">
+              <FontAwesomeIcon icon={faHeart} className="h-2.5 w-2.5" /> Services needed
+            </p>
+            <Chips list={d.servicesNeeded} tone="brand" />
           </div>
         )}
 

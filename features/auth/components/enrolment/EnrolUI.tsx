@@ -113,9 +113,15 @@ export function F({
   children,
   badge,
   aside,
+  req,
+  srLabel,
 }: {
   id: string;
   label: string;
+  /** Table jaisi row: label sirf mobile par dikhe, desktop par column ka naam upar hota hai */
+  srLabel?: boolean;
+  /** Lazmi field: label ke saath * (registration forms) */
+  req?: boolean;
   optional?: boolean;
   error?: string;
   hint?: ReactNode;
@@ -129,9 +135,16 @@ export function F({
   return (
     <div className={`min-w-0 ${wide ? "sm:col-span-2" : ""}`}>
       {stacked && (
-        <div className="mb-1.5 flex min-h-5 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-0.5">
-          <label htmlFor={id} className="flex min-w-0 items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold leading-tight text-ink sm:text-[13.5px]">
-            {label}
+        <div className={`mb-1.5 flex min-h-5 flex-wrap items-center justify-between gap-x-2 gap-y-1 px-0.5 ${srLabel ? "md:sr-only" : ""}`}>
+          <label htmlFor={id} className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] font-semibold leading-tight text-ink sm:text-[13.5px]">
+            <span>
+              {label}
+              {req && (
+                <span aria-hidden="true" className="ml-0.5 text-brand-600">
+                  *
+                </span>
+              )}
+            </span>
             {optional && <span className="font-normal text-neutral-600">(optional)</span>}
             {badge}
           </label>

@@ -1,119 +1,132 @@
 // FILE PATH: features/auth/components/enrolment/CategoryPicker.tsx   (REPLACE)
-// Sign up ka pehla qadam: 12 categories EK hi screen par.
-// Individuals pehle (Investor / Buyer, Property / Direct Owner, Agent, Consultant, Online Individual),
-// phir Companies and businesses. Upar "8 short sections · about 5 minutes" taake user ghabraye nahi.
-// Pehle se bhara hua form ho to "Continue" usi data ke saath khulta hai.
+// Sign up ka pehla qadam: "Choose Your Registration Form".
+// 4 forms (A, B, C, D) aur un ki categories. Category par click = usi naam se form khulta hai
+// (jaise Form A me "Sub-Dealer" chuna to "Sub-Dealer Registration").
+// Neeche: kharidne / apni property bechne walon ke liye chhota rasta (purana form, kuch toota nahi).
 "use client";
 
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowRight, faCheck, faClock } from "@fortawesome/free-solid-svg-icons";
-import { ROLE_ICONS } from "@/features/auth/components/RoleSelector";
+import { faArrowRight, faCheck } from "@fortawesome/free-solid-svg-icons";
 import type { PublicRole } from "@/features/auth/types/auth.types";
-import { ROLE_META } from "@/lib/auth/role-config";
-import { BUSINESS_ENROL_ROLES, INDIVIDUAL_ENROL_ROLES } from "@/lib/constants/enrolment-options";
+import { HELP_EMAIL, HELP_PHONE, REG_FORMS, type RegFormId } from "@/lib/constants/registration-forms";
+import { SeasonMark } from "./IndividualEnrolment";
 
 /** Purana export (kahin aur use ho to na toote) */
 export const ENROL_STEPS = ["Personal information", "Business experience", "Interests"];
 
-function Tile({ id, active, onPick }: { id: PublicRole; active: boolean; onPick: () => void }) {
-  const meta = ROLE_META[id];
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={active}
-      onClick={onPick}
-      title={meta.examples}
-      className={`group relative flex h-full min-h-[52px] items-center gap-2 rounded-xl border px-2 py-1.5 text-left transition-all duration-200 sm:min-h-[64px] sm:gap-3 sm:px-3 ${
-        active
-          ? "border-brand-500 bg-brand-50 shadow-[0_0_0_3px_rgba(255,106,0,0.15)]"
-          : "border-neutral-200 bg-white hover:-translate-y-0.5 hover:border-neutral-400 hover:shadow-[0_8px_20px_-12px_rgba(0,0,0,0.25)]"
-      }`}
-    >
-      <span
-        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg transition-colors sm:h-10 sm:w-10 ${
-          active ? "bg-brand-500 text-white" : "bg-neutral-100 text-ink group-hover:bg-ink group-hover:text-brand-400"
-        }`}
-      >
-        <FontAwesomeIcon icon={ROLE_ICONS[id]} className="h-4 w-4" />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[12.5px] font-bold leading-tight text-ink sm:text-sm">{meta.label}</span>
-        <span className="mt-0.5 hidden truncate text-xs text-neutral-600 lg:block">{meta.examples}</span>
-      </span>
-      {active && (
-        <span className="absolute right-1.5 top-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-brand-500 text-white sm:static sm:h-5 sm:w-5">
-          <FontAwesomeIcon icon={faCheck} className="h-2 w-2 sm:h-2.5 sm:w-2.5" />
-        </span>
-      )}
-    </button>
-  );
+export interface PickedCategory {
+  form: RegFormId;
+  label: string;
+  role: PublicRole;
 }
 
-export default function CategoryPicker({ value, onChange, onContinue }: { value?: PublicRole; onChange: (r: PublicRole) => void; onContinue: () => void }) {
-  const meta = value ? ROLE_META[value] : null;
+export default function CategoryPicker({
+  selected,
+  onPick,
+  onSimple,
+}: {
+  /** Pehle se bhara hua form ho to us ki category par nishan */
+  selected?: string;
+  /** Category chuni: form khulta hai */
+  onPick: (c: PickedCategory) => void;
+  /** Investor / Buyer ya Property Owner (apni property) */
+  onSimple: (role: PublicRole) => void;
+}) {
   return (
     <div className="flex flex-col">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between sm:gap-3">
-        <div>
-          <h1 className="font-display text-[1.375rem] font-extrabold leading-tight tracking-tight text-ink sm:text-[1.85rem]">Who are you joining as?</h1>
-          <p className="mt-1 hidden text-sm text-neutral-600 sm:block">Choose one. The form then asks only what fits you.</p>
-        </div>
-        {/* Pehle se pata ho kitna kaam hai */}
-        <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-neutral-700 sm:text-[13px]">
-          <FontAwesomeIcon icon={faClock} className="h-3 w-3 text-brand-600" /> Free registration · 8 short sections · about 5 minutes
-        </p>
-      </div>
-
-      <div role="radiogroup" aria-label="Account type" className="mt-3 grid gap-3 sm:mt-4 sm:gap-4 lg:mt-5 lg:grid-cols-[0.8fr_1.2fr] lg:gap-5">
-        <div>
-          <p className="mb-1.5 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.1em] text-brand-600 sm:mb-2 sm:text-xs">
-            For individuals <span className="h-px flex-1 bg-brand-200" />
-          </p>
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-1 lg:gap-2.5">
-            {INDIVIDUAL_ENROL_ROLES.map((id) => (
-              <Tile key={id} id={id} active={value === id} onPick={() => onChange(id)} />
-            ))}
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 pb-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <SeasonMark className="h-10 w-10 shrink-0 sm:h-11 sm:w-11" />
+          <div className="min-w-0">
+            <p className="truncate text-[15px] font-extrabold leading-tight text-ink sm:text-base">Season Marketing Services</p>
+            <p className="truncate text-[12.5px] text-neutral-700 sm:text-[13px]">Real Estate Marketing Company</p>
           </div>
         </div>
-        <div>
-          <p className="mb-1.5 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.1em] text-neutral-600 sm:mb-2 sm:text-xs">
-            Companies and businesses <span className="h-px flex-1 bg-neutral-200" />
-          </p>
-          <div className="grid grid-cols-2 gap-2 lg:gap-2.5">
-            {BUSINESS_ENROL_ROLES.map((id) => (
-              <Tile key={id} id={id} active={value === id} onPick={() => onChange(id)} />
-            ))}
-          </div>
+        <div className="text-[12.5px] leading-snug sm:text-right">
+          <p className="font-bold uppercase tracking-[0.08em] text-brand-700">Free Registration</p>
+          <p className="text-neutral-700">www.seasonmarketing.com.pk</p>
         </div>
       </div>
 
-      <div className="sticky bottom-0 -mx-4 mt-3 flex flex-col gap-3 rounded-b-3xl border-t border-neutral-100 bg-white px-4 pb-1 pt-3 sm:static sm:mx-0 sm:mt-4 sm:flex-row sm:items-center sm:justify-between sm:px-0 sm:pb-0 sm:pt-4 lg:mt-5">
-        <p className="hidden min-h-[20px] text-[13px] text-neutral-600 sm:block">
-          {meta ? (
-            <>
-              <span className="font-semibold text-ink">{meta.label}:</span> {meta.examples}
-            </>
-          ) : (
-            <>
-              Already have an account?{" "}
-              <Link href="/sign-in" className="font-semibold text-brand-700 hover:underline">
-                Sign in
-              </Link>
-            </>
-          )}
-        </p>
-        <button
-          type="button"
-          disabled={!value}
-          onClick={onContinue}
-          className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-500 px-7 text-[15px] font-bold text-white shadow-lg shadow-brand-500/25 transition-all hover:bg-brand-600 disabled:cursor-not-allowed disabled:bg-neutral-300 disabled:shadow-none"
-        >
-          Continue
-          <FontAwesomeIcon icon={faArrowRight} className="h-3.5 w-3.5" />
-        </button>
+      <h1 className="mt-5 font-display text-[1.6rem] font-extrabold leading-tight tracking-tight text-ink sm:mt-6 sm:text-[2.1rem]">Choose Your Registration Form</h1>
+      <p className="mt-1 text-[14px] text-neutral-800 sm:text-[15px]">Pick the form that matches how you work. Each form only asks what applies to you.</p>
+
+      {/* 4 forms */}
+      <div className="mt-5 grid gap-3 sm:mt-6 sm:gap-4 md:grid-cols-2">
+        {REG_FORMS.map((f) => (
+          <section key={f.id} aria-labelledby={`form-${f.id}`} className="flex flex-col border border-neutral-300 bg-white transition-colors duration-300 hover:border-neutral-500">
+            <div className="flex items-start gap-3 border-b border-neutral-200 px-4 pb-3 pt-4 sm:px-5">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center bg-ink font-display text-[18px] font-extrabold text-white">{f.id}</span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand-700">Form {f.id}</p>
+                <h2 id={`form-${f.id}`} className="text-[16.5px] font-extrabold leading-tight text-ink sm:text-[17.5px]">
+                  {f.title}
+                </h2>
+                <p className="mt-0.5 text-[13px] text-neutral-700">{f.blurb}</p>
+              </div>
+            </div>
+            <ul className="flex-1 divide-y divide-neutral-100 px-2 py-1.5">
+              {f.categories.map((c) => {
+                const on = selected === c.label;
+                return (
+                  <li key={c.label}>
+                    <button
+                      type="button"
+                      onClick={() => onPick({ form: f.id, label: c.label, role: c.role })}
+                      className={`group flex w-full items-center justify-between gap-3 px-2.5 py-2.5 text-left transition-colors duration-200 sm:px-3 ${
+                        on ? "bg-brand-50" : "hover:bg-[#f6f5f2]"
+                      }`}
+                    >
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <span className={`flex h-4 w-4 shrink-0 items-center justify-center border ${on ? "border-brand-500 bg-brand-500" : "border-neutral-500 group-hover:border-ink"}`}>
+                          {on && <FontAwesomeIcon icon={faCheck} className="h-2.5 w-2.5 text-white" />}
+                        </span>
+                        <span className="text-[14.5px] font-semibold text-ink">{c.label}</span>
+                        {on && <span className="text-[11.5px] font-semibold text-brand-700">Your saved form</span>}
+                      </span>
+                      <span className="inline-flex shrink-0 items-center gap-1.5 text-[12.5px] font-bold text-neutral-500 transition-colors group-hover:text-brand-700">
+                        Open form <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3 transition-transform duration-200 group-hover:translate-x-0.5" />
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
       </div>
+
+      {/* Neeche: help + kharidne / apni property walon ka rasta */}
+      <div className="mt-5 flex flex-col gap-3 border-t border-neutral-200 pt-4 text-[13.5px] sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-neutral-800">
+          Not sure which form? Call or WhatsApp{" "}
+          <a href={`tel:${HELP_PHONE.replace(/-/g, "")}`} className="font-semibold text-ink underline decoration-neutral-400 underline-offset-4 hover:decoration-brand-500">
+            {HELP_PHONE}
+          </a>{" "}
+          ·{" "}
+          <a href={`mailto:${HELP_EMAIL}`} className="font-semibold text-ink underline decoration-neutral-400 underline-offset-4 hover:decoration-brand-500">
+            {HELP_EMAIL}
+          </a>
+        </p>
+        <p className="text-neutral-700">
+          Buying, or selling your own property?{" "}
+          <button type="button" onClick={() => onSimple("buyer_tenant")} className="font-semibold text-ink underline decoration-neutral-400 underline-offset-4 hover:decoration-brand-500">
+            Investor / Buyer
+          </button>{" "}
+          ·{" "}
+          <button type="button" onClick={() => onSimple("owner")} className="font-semibold text-ink underline decoration-neutral-400 underline-offset-4 hover:decoration-brand-500">
+            Property Owner
+          </button>
+        </p>
+      </div>
+      <p className="mt-3 text-[13px] text-neutral-700">
+        Already have an account?{" "}
+        <Link href="/sign-in" className="font-semibold text-brand-700 hover:underline">
+          Sign in
+        </Link>
+      </p>
     </div>
   );
 }

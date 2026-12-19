@@ -6,6 +6,7 @@ import { requireAuth } from "@/lib/auth/session";
 import { isPublicRoleId, ROLE_META } from "@/lib/auth/role-config";
 import { checkRoleProfile, profileUpdateSchema } from "@/lib/validations/auth.schema";
 import { profileSet } from "@/lib/auth/profile-fields";
+import { findCategory } from "@/lib/constants/registration-forms";
 import { apiSuccess, apiError, apiServerError } from "@/lib/utils/api-response";
 import { enforceRateLimit } from "@/lib/utils/rate-limit";
 
@@ -158,6 +159,15 @@ export async function PATCH(req: NextRequest) {
           });
           if (taken) return apiError("This WhatsApp number is already linked to another account.", 409, "PHONE_EXISTS");
         }
+      }
+
+      // Registration form ki category sirf apne hi account type (role) ki ho sakti hai
+      const cat = d.enrolment?.category;
+      if (cat && findCategory(cat)?.category.role !== role) {
+        return NextResponse.json(
+          { success: false, error: "This category does not match your account type.", code: "VALIDATION_ERROR", fieldErrors: { category: "This category does not match your account type." } },
+          { status: 400 }
+        );
       }
 
       // Baqi sab fields ek jagah se (lib/auth/profile-fields.ts)

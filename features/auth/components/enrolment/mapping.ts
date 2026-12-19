@@ -136,8 +136,27 @@ export function dealsInFrom(deals: EnrolDraft["deals"]): string[] {
 
 /* ---------------- Saved enrolment (database) ---------------- */
 
+export interface SavedProject {
+  name: string;
+  developer: string;
+  code?: string;
+  authorisedFor?: string[];
+  unitsSold?: string;
+  salesStaff?: string;
+  siteOffice?: string;
+}
+
 export interface SavedEnrolment {
   version?: number;
+  /** Version 3: registration form (A / B / D) aur asal category */
+  form?: string;
+  category?: string;
+  projects?: SavedProject[] | null;
+  otherProjects?: string[] | null;
+  /** Form C */
+  buildTypes?: string[] | null;
+  mainProjects?: { name: string; location?: string; status?: string }[] | null;
+  servicesNeeded?: string[] | null;
   fatherName?: string;
   dob?: string;
   district?: string;
@@ -155,6 +174,9 @@ export interface SavedEnrolment {
     phone?: string;
     officeAddress?: string;
     societies?: string[];
+    establishedYear?: string;
+    city?: string;
+    staff?: string;
   } | null;
   deals?: Partial<Record<"buying" | "selling" | "rent" | "construction", string[]>> | null;
   experience?: Partial<Record<ExperienceKey, Record<string, number>>> | null;
@@ -203,6 +225,23 @@ export function draftFromProfile(p: {
     bAddress: b.address ?? b.officeAddress ?? "",
     bWorkArea: b.workArea ?? "",
     bSocieties: b.societies ?? [],
+    category: e.category ?? "",
+    bEstYear: b.establishedYear ?? "",
+    bCity: b.city ?? "",
+    bStaff: b.staff ?? "",
+    projects: (e.projects ?? []).map((x) => ({
+      name: x.name ?? "",
+      developer: x.developer ?? "",
+      code: x.code ?? "",
+      authorisedFor: x.authorisedFor ?? [],
+      unitsSold: x.unitsSold ?? "",
+      salesStaff: x.salesStaff ?? "",
+      siteOffice: x.siteOffice ?? "",
+    })),
+    otherProjects: e.otherProjects ?? [],
+    buildTypes: e.buildTypes ?? [],
+    mainProjects: (e.mainProjects ?? []).map((m) => ({ name: m.name ?? "", location: m.location ?? "", status: m.status ?? "" })),
+    servicesNeeded: e.servicesNeeded ?? [],
     exp: e.experience ? experienceDraft(e.experience) : EMPTY_EXP,
     links: linksFromSocial(e.social),
     iCities: e.interest?.cities ?? [],

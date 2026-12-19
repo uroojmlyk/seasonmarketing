@@ -71,7 +71,9 @@ export type ProfileSectionId =
   | "enrol-business"
   | "enrol-experience"
   | "enrol-social"
-  | "enrol-interests";
+  | "enrol-interests"
+  | "enrol-projects"
+  | "enrol-services";
 
 /** Profile ek baar load karo (partner dashboard aur profile page dono use karte hain) */
 export function useAccountProfile() {
@@ -109,21 +111,55 @@ export function profileCompleteness(p: AccountProfile): { pct: number; missing: 
   if (e) {
     // Enrollment form wale users: form ke lazmi khane (section 4 aur 6 optional hain)
     const docs = p.documents ?? [];
-    const list: { ok: boolean; label: string; section: ProfileSectionId }[] = [
-      // Enrollment form ki tarah: photo, naam aur WhatsApp form ke Section 1 / 2 me (CNIC photos ab form me nahi)
-      { ok: !!p.name, label: "Full name", section: "enrol-identity" },
-      { ok: docs.some((d) => d.kind === "profile_photo"), label: "Profile picture", section: "enrol-identity" },
-      { ok: !!e.fatherName, label: "Father's name", section: "enrol-identity" },
-      { ok: !!e.dob, label: "Date of birth", section: "enrol-identity" },
-      { ok: !!p.business.whatsapp, label: "WhatsApp number", section: "enrol-contact" },
-      { ok: !!e.district, label: "District", section: "enrol-contact" },
-      { ok: !!e.address, label: "Complete address", section: "enrol-contact" },
-      { ok: !!e.qualification?.level, label: "Highest qualification", section: "enrol-education" },
-      { ok: !!e.qualification?.year, label: "Passing year", section: "enrol-education" },
-      { ok: !!e.interest?.cities?.length, label: "Future city", section: "enrol-interests" },
-      { ok: !!e.interest?.societies?.length, label: "Housing societies you want", section: "enrol-interests" },
-      { ok: !!(e.interest?.types?.length || e.interest?.propertyTypes?.length), label: "Business interest type", section: "enrol-interests" },
-    ];
+    // Registration forms (version 3): Form A / B / D ke apne lazmi khane
+    const form = e.version === 3 ? e.form : undefined;
+    const list: { ok: boolean; label: string; section: ProfileSectionId }[] = form
+      ? [
+          { ok: !!p.name, label: "Full name", section: "enrol-identity" },
+          ...(form === "A" || form === "D" ? [{ ok: docs.some((d) => d.kind === "profile_photo"), label: "Profile picture", section: "enrol-identity" as ProfileSectionId }] : []),
+          { ok: !!e.fatherName, label: "Father's name", section: "enrol-identity" },
+          { ok: !!p.business.whatsapp, label: "WhatsApp number", section: "enrol-contact" },
+          { ok: !!e.district, label: "District", section: "enrol-contact" },
+          { ok: !!e.address, label: "Complete address", section: "enrol-contact" },
+          ...(form !== "A"
+            ? [
+                { ok: !!e.business?.name, label: form === "B" ? "Company name" : form === "C" ? "Company / society name" : "Dealer / firm name", section: "enrol-business" as ProfileSectionId },
+                { ok: !!(e.business?.address || e.business?.officeAddress), label: form === "D" ? "Office address" : "Head office address", section: "enrol-business" as ProfileSectionId },
+              ]
+            : []),
+          ...(form === "D" ? [{ ok: !!e.projects?.length, label: "Authorised project", section: "enrol-projects" as ProfileSectionId }] : []),
+          ...(form === "A" ? [{ ok: !!e.qualification?.level, label: "Highest qualification", section: "enrol-education" as ProfileSectionId }] : []),
+          ...(form === "C"
+            ? [
+                { ok: !!e.buildTypes?.length, label: "What you build", section: "enrol-experience" as ProfileSectionId },
+                { ok: !!e.mainProjects?.length, label: "Your main projects", section: "enrol-experience" as ProfileSectionId },
+                { ok: !!e.servicesNeeded?.length, label: "Services needed", section: "enrol-services" as ProfileSectionId },
+              ]
+            : [
+                { ok: !!e.interest?.cities?.length, label: "Future city", section: "enrol-interests" as ProfileSectionId },
+                { ok: !!e.interest?.societies?.length, label: "Housing societies you want", section: "enrol-interests" as ProfileSectionId },
+                {
+                  ok: !!(e.interest?.types?.length || e.interest?.propertyTypes?.length),
+                  label: "Business interest type",
+                  section: "enrol-interests" as ProfileSectionId,
+                },
+              ]),
+        ]
+      : [
+          // Enrollment form ki tarah: photo, naam aur WhatsApp form ke Section 1 / 2 me (CNIC photos ab form me nahi)
+          { ok: !!p.name, label: "Full name", section: "enrol-identity" },
+          { ok: docs.some((d) => d.kind === "profile_photo"), label: "Profile picture", section: "enrol-identity" },
+          { ok: !!e.fatherName, label: "Father's name", section: "enrol-identity" },
+          { ok: !!e.dob, label: "Date of birth", section: "enrol-identity" },
+          { ok: !!p.business.whatsapp, label: "WhatsApp number", section: "enrol-contact" },
+          { ok: !!e.district, label: "District", section: "enrol-contact" },
+          { ok: !!e.address, label: "Complete address", section: "enrol-contact" },
+          { ok: !!e.qualification?.level, label: "Highest qualification", section: "enrol-education" },
+          { ok: !!e.qualification?.year, label: "Passing year", section: "enrol-education" },
+          { ok: !!e.interest?.cities?.length, label: "Future city", section: "enrol-interests" },
+          { ok: !!e.interest?.societies?.length, label: "Housing societies you want", section: "enrol-interests" },
+          { ok: !!(e.interest?.types?.length || e.interest?.propertyTypes?.length), label: "Business interest type", section: "enrol-interests" },
+        ];
     const ok = list.filter((c) => c.ok).length;
     return { pct: Math.round((ok / list.length) * 100), missing: list.filter((c) => !c.ok).map(({ label, section }) => ({ label, section })) };
   }

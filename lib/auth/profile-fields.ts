@@ -92,8 +92,8 @@ export function profileSet(role: string, d: Input, body: unknown, opts: { extras
         set[`profile.enrolment.${key}`] = parsed[key] ?? null;
         any = true;
       }
-      // Dashboard naye (8 section) structure me save karta hai
-      if (any) set["profile.enrolment.version"] = 2;
+      // Dashboard naye structure me save karta hai: registration forms (3) wale 3 hi rehte hain, baqi 2
+      if (any) set["profile.enrolment.version"] = parsed.version === 3 ? 3 : 2;
     }
   }
 
