@@ -305,3 +305,90 @@ h1, h2, h3, h4 {
   right: 20%;
   animation-duration: 20s;
 }
+/* ============================================================
+   HOME PAGE (naya design): rang, wide font aur hero ki animation.
+   Sirf home ke sections ye classes use karte hain, baqi pages par koi asar nahi.
+   ============================================================ */
+@theme {
+  --color-night: #0f1311;
+  --color-pine: #1d2722;
+  --color-marble: #f4f4f1;
+  --color-stone: #e8e6e0;
+  --font-wide: var(--font-archivo), var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Bari headings: chaura font (Archivo, width 118) */
+.font-wide {
+  font-family: var(--font-wide);
+  font-variation-settings: "wdth" 118;
+  letter-spacing: -0.025em;
+}
+
+/* Hero headline: har line neeche se upar aati hai (sirf page khulne par ek dafa) */
+.hero-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.06em;
+}
+.hero-line > span {
+  display: block;
+  animation: hero-rise 1s cubic-bezier(0.2, 0.75, 0.15, 1) both;
+}
+.hero-line:nth-child(2) > span { animation-delay: 0.08s; }
+.hero-fade {
+  animation: hero-fade 0.9s ease-out 0.25s both;
+}
+@keyframes hero-rise {
+  from { transform: translateY(105%); }
+  to { transform: translateY(0); }
+}
+@keyframes hero-fade {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Hero ki tasveer: video aane tak bohat aahista zoom (zinda lagta hai, koi JS nahi) */
+.hero-drift {
+  animation: hero-drift 18s ease-out both;
+}
+@keyframes hero-drift {
+  from { transform: scale(1.08); }
+  to { transform: scale(1); }
+}
+
+/* Chapter line: har scene ke sath bharti hai */
+.chapter-fill {
+  transform-origin: 0 50%;
+  animation: chapter-fill linear both;
+}
+@keyframes chapter-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Horizontal rails (listings, cities): scrollbar chhupa */
+.rail {
+  scrollbar-width: none;
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+
+/* Hero render: page khulte hi camera halka sa andar aata hai (reference jaisa "arrive" feel) */
+.hero-arrive {
+  transform-origin: 70% 55%;
+  animation: hero-arrive 2.4s cubic-bezier(0.16, 0.8, 0.2, 1) both;
+}
+@keyframes hero-arrive {
+  from { transform: scale(1.14); filter: brightness(0.6); }
+  to { transform: scale(1); filter: none; }
+}
+
+/* Hero: shuru me thora andhera, phir roshni (camera ki "arrive" ke sath) */
+.hero-dawn {
+  animation: hero-dawn 2.2s ease-out both;
+}
+@keyframes hero-dawn {
+  from { filter: brightness(0.55); }
+  to { filter: none; }
+}

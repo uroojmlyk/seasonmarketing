@@ -1,4 +1,5 @@
-// FILE PATH: features/societies/components/JumpNav.tsx   (NEW)
+// FILE PATH: features/societies/components/JumpNav.tsx   (REPLACE)
+// Sticky section nav (society page). Naya rang: night / marble.
 "use client";
 
 import { useEffect, useState } from "react";
@@ -37,27 +38,25 @@ export function JumpNav({
   }, [items]);
 
   return (
-    <div className="sticky top-[76px] z-30 border-b border-neutral-200 bg-white/95 backdrop-blur sm:top-[92px]">
+    <div className="sticky top-[76px] z-30 border-b border-night/10 bg-white/90 backdrop-blur-md sm:top-[92px]">
       <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-2.5 sm:px-6 lg:px-8">
         <nav aria-label="Page sections" className="flex min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none]">
-          {items.map((item, i) => (
+          {items.map((item) => (
             <a
               key={item.id}
               href={`#${item.id}`}
-              className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${
-                active === item.id
-                  ? "border-ink bg-ink text-white"
-                  : "border-neutral-200 bg-white text-neutral-600 hover:border-neutral-400 hover:text-ink"
+              className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${
+                active === item.id ? "bg-night text-white" : "text-night/60 hover:bg-stone/70 hover:text-night"
               }`}
             >
-              {i + 1}. {item.label}
+              {item.label}
             </a>
           ))}
         </nav>
         {toggle && (
           <Link
             href={toggle.href}
-            className="hidden shrink-0 rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1.5 text-xs font-bold text-brand-700 transition hover:bg-brand-100 md:inline-flex"
+            className="hidden shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-brand-700 ring-1 ring-brand-200 transition-colors hover:bg-brand-50 md:inline-flex"
           >
             {toggle.label}
           </Link>

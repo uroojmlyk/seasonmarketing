@@ -1,8 +1,16 @@
 // FILE PATH: features/societies/components/PaymentSections.tsx   (REPLACE)
+//
+// "Which block suits you" + "Payment plans".
+// Naya design: blocks ke saaf cards (price ke sath), ek halki "at a glance" table, aur har block ka
+// poora plan ek khulne / band hone wale panel me (pehle page 17,000px lamba tha, ab sirf woh khulta
+// hai jo dekhna ho). #block-<id> link se woh panel khud khul jata hai (BlockHashOpener).
 
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faChevronDown, faLocationDot } from "@fortawesome/free-solid-svg-icons";
 import type { Block, Society } from "@/lib/constants/societies/types";
 import { whatsappLink } from "@/lib/constants/season";
-import { Callout, DataTable, Section, expandUnits } from "./SocietyUI";
+import { Callout, DataTable, Section, WhatsAppIcon, expandUnits } from "./SocietyUI";
+import { BlockHashOpener } from "./BlockHashOpener";
 
 function groupBlocks(blocks: Block[]) {
   const out: { group: string; blocks: Block[] }[] = [];
@@ -18,116 +26,91 @@ function groupBlocks(blocks: Block[]) {
 
 export function BlockGuideSection({ society, index }: { society: Society; index: number }) {
   return (
-    <Section id="blocks" index={index} eyebrow="Choose your block" title="Which Block Suits You?">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {society.blocks.map((b, i) => (
+    <Section id="blocks" index={index} title="Which block suits you?" subtitle="Tap a block to open its plot sizes and full payment plan.">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {society.blocks.map((b) => (
           <a
             key={b.id}
             href={`#block-${b.id}`}
-            className="block min-w-0 rounded-lg border border-neutral-300 bg-white p-3.5 hover:border-brand-500"
+            className="group flex min-w-0 flex-col rounded-2xl border border-night/10 bg-white p-5 transition-colors hover:border-brand-400"
           >
-            <p className="text-xs font-bold text-brand-700">
-              {String(i + 1).padStart(2, "0")} · {expandUnits(b.kicker)}
-            </p>
-            <p className="mt-1 break-words text-base font-extrabold leading-snug text-ink">{b.name}</p>
-            <p className="mt-0.5 text-sm font-medium text-neutral-700">{expandUnits(b.sizes)}</p>
+            <span className="text-[12.5px] text-night/55">{expandUnits(b.kicker)}</span>
+            <span className="mt-1 break-words text-[17px] font-semibold leading-snug text-night group-hover:text-brand-700">{b.name}</span>
+            <span className="mt-1 text-sm text-night/65">{expandUnits(b.sizes)}</span>
+            <span className="mt-auto block pt-4">
+              <span className="block border-t border-night/[0.07] pt-3 text-[11.5px] text-night/50">Starts from</span>
+              <span className="block break-words font-semibold tabular-nums text-night">{expandUnits(b.startsFrom)}</span>
+              {b.payment && b.payment !== "-" && <span className="mt-0.5 block text-[12.5px] text-night/55">{expandUnits(b.payment)}</span>}
+            </span>
           </a>
         ))}
       </div>
 
-      <h3 className="mb-2 mt-7 text-[15px] font-extrabold text-ink">All blocks at a glance</h3>
-
-      {/* Mobile: cards */}
-      <ul className="space-y-2.5 sm:hidden">
-        {society.blocks.map((b) => (
-          <li key={b.id} className="rounded-lg border border-neutral-300 bg-white p-3.5">
-            <a href={`#block-${b.id}`} className="font-extrabold text-brand-700 underline underline-offset-2">
-              {b.name}
-            </a>
-            <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[13px]">
-              <div><dt className="text-neutral-500">Type</dt><dd className="font-semibold text-ink">{b.group}</dd></div>
-              <div><dt className="text-neutral-500">Plot sizes</dt><dd className="font-semibold text-ink">{expandUnits(b.sizes)}</dd></div>
-              <div><dt className="text-neutral-500">Payment</dt><dd className="font-semibold text-ink">{b.payment}</dd></div>
-              <div><dt className="text-neutral-500">Starts from (PKR)</dt><dd className="font-semibold text-ink">{expandUnits(b.startsFrom)}</dd></div>
-            </dl>
-          </li>
-        ))}
-      </ul>
-
-      {/* Tablet / desktop: table */}
-      <div className="hidden overflow-x-auto rounded-lg border border-neutral-300 bg-white sm:block">
-        <table className="w-full min-w-[640px] border-collapse text-left text-sm">
-          <thead>
-            <tr className="bg-ink text-white">
-              {["Block", "Type", "Plot sizes", "Payment", "Starts from (PKR)"].map((h) => (
-                <th key={h} scope="col" className="px-3 py-2.5 text-xs font-bold">{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {society.blocks.map((b, i) => (
-              <tr key={b.id} className={`border-t border-neutral-200 text-sm font-medium ${i % 2 ? "bg-neutral-50" : "bg-white"}`}>
-                <td className="px-3 py-2.5 font-bold">
-                  <a href={`#block-${b.id}`} className="text-brand-700 underline underline-offset-2">{b.name}</a>
-                </td>
-                <td className="px-3 py-2.5 text-neutral-800">{b.group}</td>
-                <td className="px-3 py-2.5 text-neutral-800">{expandUnits(b.sizes)}</td>
-                <td className="px-3 py-2.5 text-neutral-800">{expandUnits(b.payment)}</td>
-                <td className="px-3 py-2.5 font-bold text-ink">{expandUnits(b.startsFrom)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <h3 className="mb-3 mt-10 text-[15px] font-semibold text-night">All blocks at a glance</h3>
+      <DataTable
+        columns={["Block", "Type", "Plot sizes", "Payment", "Starts from (PKR)"]}
+        rows={society.blocks.map((b) => [b.name, b.group, expandUnits(b.sizes), expandUnits(b.payment), expandUnits(b.startsFrom)])}
+      />
     </Section>
   );
 }
 
 /* ---------- Payment plans ---------- */
 
-function BlockCard({ society, block, number }: { society: Society; block: Block; number: number }) {
+function BlockPanel({ society, block, open }: { society: Society; block: Block; open: boolean }) {
   const ask = whatsappLink(`Hi Season Marketing, please share the latest plan for ${block.name} (${society.name}).`);
   return (
-    <article id={`block-${block.id}`} className="scroll-mt-24 rounded-xl border border-neutral-300 bg-white p-4 sm:p-5">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-        <div className="min-w-0">
-          <p className="text-xs font-bold text-brand-700">
-            {String(number).padStart(2, "0")} · {expandUnits(block.kicker)}
+    <details id={`block-${block.id}`} open={open} className="group scroll-mt-40 overflow-hidden rounded-2xl border border-night/10 bg-white [&_summary::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4 transition-colors hover:bg-marble/60 sm:px-6 sm:py-5">
+        <span className="min-w-0 flex-1 basis-56">
+          <span className="block text-[12.5px] text-night/55">{expandUnits(block.kicker)}</span>
+          <span className="mt-0.5 block break-words text-lg font-semibold text-night">{block.name}</span>
+        </span>
+        <span className="hidden min-w-0 text-sm text-night/65 md:block md:basis-48">{expandUnits(block.sizes)}</span>
+        <span className="shrink-0 text-right">
+          <span className="block text-[11.5px] text-night/50">Starts from</span>
+          <span className="block font-semibold tabular-nums text-night">{expandUnits(block.startsFrom)}</span>
+        </span>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-stone/70 text-night transition-transform group-open:rotate-180">
+          <FontAwesomeIcon icon={faChevronDown} className="h-3 w-3" />
+        </span>
+      </summary>
+
+      <div className="border-t border-night/[0.07] px-5 pb-6 pt-5 sm:px-6">
+        {block.intro && <p className="max-w-4xl text-[15px] leading-relaxed text-night/80">{block.intro}</p>}
+
+        {block.tables && block.tables.length > 0 && (
+          <div className={`space-y-6 ${block.intro ? "mt-5" : ""}`}>
+            {block.tables.map((t, i) => (
+              <DataTable key={`${t.title}-${i}`} caption={t.title} columns={t.columns} rows={t.rows} note={t.note} />
+            ))}
+          </div>
+        )}
+
+        {block.notes?.map((n) => (
+          <p key={n} className="mt-3 text-sm leading-relaxed text-night/70">
+            {n}
           </p>
-          <h3 className="mt-0.5 break-words text-xl font-extrabold tracking-tight text-ink">{block.name}</h3>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <a href="#location" className="inline-flex h-10 items-center rounded-full bg-brand-50 px-4 text-xs font-bold text-brand-700 transition hover:bg-brand-100">
-            View map
-          </a>
-          <a
-            href={ask}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex h-10 items-center rounded-full bg-ink px-4 text-xs font-bold text-white transition hover:bg-neutral-800"
-          >
+        ))}
+        {block.askNote && (
+          <div className="mt-4">
+            <Callout>{block.askNote}</Callout>
+          </div>
+        )}
+
+        <div className="mt-6 flex flex-wrap items-center gap-3 border-t border-night/[0.07] pt-5">
+          <a href={ask} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center gap-2 rounded-full bg-night px-5 text-[13px] font-semibold text-white transition-colors hover:bg-pine">
+            <WhatsAppIcon className="h-4 w-4" />
             Ask about this block
           </a>
+          <a href="#location" className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-[13px] font-semibold text-night ring-1 ring-night/15 transition-colors hover:bg-white hover:ring-night/40">
+            <FontAwesomeIcon icon={faLocationDot} className="h-3 w-3 text-brand-500" />
+            View on map
+          </a>
+          <span className="text-xs text-night/50 sm:ml-auto">Confirm current prices before payment.</span>
         </div>
       </div>
-
-      {block.intro && <p className="mt-3 max-w-4xl text-[15px] font-medium leading-relaxed text-neutral-800">{block.intro}</p>}
-
-      {block.tables && block.tables.length > 0 && (
-        <div className="mt-4 space-y-5">
-          {block.tables.map((t, i) => (
-            <DataTable key={`${t.title}-${i}`} caption={t.title} columns={t.columns} rows={t.rows} note={t.note} />
-          ))}
-        </div>
-      )}
-
-      {block.notes?.map((n) => (
-        <p key={n} className="mt-3 text-sm font-medium leading-relaxed text-neutral-700">{n}</p>
-      ))}
-      {block.askNote && <div className="mt-3"><Callout>{block.askNote}</Callout></div>}
-
-      <p className="mt-3 text-xs font-medium text-neutral-500">Confirm current prices before payment.</p>
-    </article>
+    </details>
   );
 }
 
@@ -140,32 +123,32 @@ export function PaymentPlansSection({ society, index }: { society: Society; inde
     <Section
       id="payment"
       index={index}
-      eyebrow="Payment plans"
-      title={`${society.name} Payment Plans`}
+      title={`${society.name} payment plans`}
       subtitle={`Plot sizes, prices and payment plan for every block. All prices in PKR. ${society.plansPeriod}, checked ${society.updated}.`}
     >
+      <BlockHashOpener />
       {(pi.title || pi.text) && (
-        <div className="rounded-lg border border-neutral-300 bg-white px-3.5 py-3">
-          {pi.title && <p className="text-sm font-extrabold text-ink">{pi.title}</p>}
-          {pi.text && <p className="mt-1 text-sm font-medium leading-relaxed text-neutral-700">{pi.text}</p>}
-        </div>
+        <Callout tone="info">
+          {pi.title && <p className="font-semibold text-night">{pi.title}</p>}
+          {pi.text && <p className={pi.title ? "mt-1" : ""}>{pi.text}</p>}
+        </Callout>
       )}
       {pi.tables && pi.tables.length > 0 && (
-        <div className="mt-4 space-y-5">
+        <div className="mt-6 space-y-6">
           {pi.tables.map((t, i) => (
             <DataTable key={`${t.title}-${i}`} caption={t.title} columns={t.columns} rows={t.rows} note={t.note} />
           ))}
         </div>
       )}
 
-      <div className="mt-6 space-y-7">
+      <div className="mt-8 space-y-9">
         {groups.map((g) => (
           <div key={g.group}>
-            {groups.length > 1 && <h3 className="mb-3 text-lg font-extrabold text-brand-700">{g.group}</h3>}
-            <div className="space-y-4">
+            {groups.length > 1 && <h3 className="mb-3 text-[15px] font-semibold text-night/70">{g.group}</h3>}
+            <div className="space-y-3">
               {g.blocks.map((b) => {
                 counter += 1;
-                return <BlockCard key={b.id} society={society} block={b} number={counter} />;
+                return <BlockPanel key={b.id} society={society} block={b} open={counter === 1} />;
               })}
             </div>
           </div>

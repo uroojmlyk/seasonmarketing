@@ -1,70 +1,77 @@
 // FILE PATH: features/home/components/TrustSection.tsx   (REPLACE)
-// "Why you can trust a listing here". Pakistan me sab se bara dar: fake file / fake owner.
-// Pehle dar ka naam, phir hum kya check karte hain, phir 3 aasaan steps.
+// "Har listing check hoti hai". Pakistan me sab se bara dar: fake file / fake owner.
+// Baayen: heading aur listing live hone ka asal process (4 qadam, is liye number).
+// Daayen: tasveer ke upar ek "verification card" jo dikhata hai ke ek listing par kya kya check hua.
 // (Ye sab asli features hain: listing ke saath CNIC + ownership documents lazmi, admin review.)
+import Image from "next/image";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
-import { faCamera, faFileShield, faFlag, faIdCard } from "@fortawesome/free-solid-svg-icons";
-import { BODY_GAP, FadeIn, Section, SectionHeader } from "./HomeUI";
-
-const CHECKS: { icon: IconDefinition; title: string; text: string }[] = [
-  { icon: faIdCard, title: "Owner identity", text: "We check the CNIC of whoever posts the listing, front and back." },
-  { icon: faFileShield, title: "Ownership papers", text: "Registry, transfer letter or allotment letter, or a signed authority letter from the owner." },
-  { icon: faCamera, title: "Real details", text: "Our team reviews photos, price and location before anything goes live." },
-  { icon: faFlag, title: "Report anything", text: "See something wrong? Report it and we look into it. Fake listings are removed." },
-];
+import { faCircleCheck, faShieldHalved } from "@fortawesome/free-solid-svg-icons";
+import { Section } from "./HomeUI";
 
 const STEPS: { title: string; text: string }[] = [
-  { title: "Search", text: "Use the search box or the map. Only City is needed to start." },
-  { title: "Visit", text: "Call or WhatsApp the owner and see the property in person." },
-  { title: "Deal safely", text: "Check the papers yourself before you pay anything. Our guides show how." },
+  { title: "The owner or agent posts", text: "Photos, price, location and size, plus their CNIC, front and back." },
+  { title: "We check who they are", text: "The CNIC has to match the person posting, or come with a signed authority letter from the owner." },
+  { title: "We check the papers", text: "Registry, transfer letter or allotment letter for the property." },
+  { title: "Only then it goes live", text: "With a Verified badge. Anything reported later is checked again, and fake listings are removed." },
 ];
+
+const CHECKED = ["Owner CNIC matches", "Allotment letter on file", "Photos match the location", "Price reviewed"];
 
 export default function TrustSection() {
   return (
-    <Section tone="peach">
-      <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-14">
-        {/* Left: dar ka naam + 3 steps */}
+    <Section tone="stone">
+      <div className="grid grid-cols-1 gap-14 lg:grid-cols-2 lg:gap-20">
         <div>
-          <SectionHeader
-            eyebrow="Your safety first"
-            title={
-              <>
-                Fake files and fake owners stop <span className="text-brand-600">here.</span>
-              </>
-            }
-            text="Property fraud is a real risk in Pakistan. No listing goes live on Season Marketing until our team has checked it."
-          />
-          <ol className={`${BODY_GAP} space-y-4`}>
+          <h2 className="font-wide text-[2rem] font-semibold leading-[1.02] sm:text-[2.6rem] lg:text-[3.25rem]">No listing goes live until we have checked it</h2>
+          <p className="mt-4 max-w-lg text-base leading-relaxed text-night/70 sm:text-[17px]">
+            Fake files and fake owners are the biggest risk when buying property in Pakistan. This is what happens before you ever see a listing here.
+          </p>
+
+          <ol className="relative mt-10 space-y-8 before:absolute before:bottom-3 before:left-[15px] before:top-3 before:w-px before:bg-night/20">
             {STEPS.map((s, i) => (
-              <li key={s.title} className="flex gap-4">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-bold text-white">{i + 1}</span>
-                <span>
-                  <span className="block text-[15px] font-semibold text-ink">{s.title}</span>
-                  <span className="mt-0.5 block text-sm leading-relaxed text-neutral-700">{s.text}</span>
+              <li key={s.title} className="relative flex gap-5">
+                <span className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${i === STEPS.length - 1 ? "bg-brand-500 text-white" : "bg-night text-white"}`}>
+                  {i + 1}
+                </span>
+                <span className="pt-0.5">
+                  <span className="block text-[17px] font-semibold">{s.title}</span>
+                  <span className="mt-1 block max-w-md text-[15px] leading-relaxed text-night/70">{s.text}</span>
                 </span>
               </li>
             ))}
           </ol>
-          <Link href="/help" className="mt-8 inline-flex h-10 items-center rounded-full bg-ink px-5 text-sm font-semibold text-white hover:bg-neutral-800">
+
+          <Link href="/help" className="mt-10 inline-flex h-12 items-center rounded-full bg-night px-6 text-[15px] font-semibold text-white transition-colors hover:bg-pine">
             Read the buyer safety guide
           </Link>
         </div>
 
-        {/* Right: hum kya check karte hain */}
-        <div className="grid content-start grid-cols-2 gap-3 sm:gap-4">
-          {CHECKS.map((c, i) => (
-            <FadeIn key={c.title} delay={i * 60} className="h-full">
-              <div className="h-full rounded-2xl bg-white p-4 ring-1 ring-brand-200/60 sm:p-6">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-500 text-white sm:h-10 sm:w-10">
-                  <FontAwesomeIcon icon={c.icon} className="h-4 w-4" />
-                </span>
-                <h3 className="mt-3 text-[15px] font-semibold text-ink sm:mt-4 sm:text-base">{c.title}</h3>
-                <p className="mt-1 text-[13px] leading-relaxed text-neutral-700 sm:mt-1.5 sm:text-sm">{c.text}</p>
+        {/* Tasveer + verification card */}
+        <div className="relative min-h-[460px] overflow-hidden rounded-[28px] bg-night lg:min-h-0">
+          <Image src="/images/guide-1.jpg" alt="Property papers being checked" fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover opacity-90" />
+          <div className="absolute inset-0 bg-gradient-to-t from-night/70 via-transparent to-transparent" />
+
+          <div className="absolute inset-x-4 bottom-4 rounded-2xl bg-white p-5 text-night shadow-[0_30px_60px_-30px_rgba(15,19,17,0.6)] sm:inset-x-auto sm:bottom-8 sm:right-8 sm:w-[340px] sm:p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-[13px] text-night/60">5 Marla house, Bahria Town</p>
+                <p className="mt-0.5 font-semibold">Example review</p>
               </div>
-            </FadeIn>
-          ))}
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                <FontAwesomeIcon icon={faShieldHalved} className="h-3 w-3" />
+                Verified
+              </span>
+            </div>
+            <ul className="mt-4 space-y-2.5 border-t border-night/10 pt-4">
+              {CHECKED.map((c) => (
+                <li key={c} className="flex items-center gap-2.5 text-[14px]">
+                  <FontAwesomeIcon icon={faCircleCheck} className="h-4 w-4 text-emerald-600" />
+                  {c}
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </div>
     </Section>

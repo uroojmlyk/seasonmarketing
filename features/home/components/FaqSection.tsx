@@ -1,11 +1,11 @@
 // FILE PATH: features/home/components/FaqSection.tsx   (REPLACE)
-// Aam sawal + page ka aakhri qadam (search / map / contact) ek hi dark section me.
+// Aam sawal + page ka aakhri qadam (search / map / contact), stone background par.
 // <details> use kiya: koi JavaScript nahi, keyboard friendly.
 // (Alag FinalCtaSection ab zaroori nahi.)
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faMagnifyingGlass, faMapLocationDot, faPlus } from "@fortawesome/free-solid-svg-icons";
-import { BODY_GAP, Section, SectionHeader } from "./HomeUI";
+import { Section } from "./HomeUI";
 
 const FAQS = [
   { q: "Is it free to search for property?", a: "Yes. Searching, saving properties and contacting owners is completely free." },
@@ -24,41 +24,42 @@ const FAQS = [
 
 export default function FaqSection() {
   return (
-    <Section tone="dark">
-      <div className="grid gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:gap-14">
-        <div>
-          <SectionHeader dark eyebrow="Questions" title="Good to know" text="Still not sure? Our team answers on WhatsApp and phone during working hours." />
+    <Section tone="stone">
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
+        <div className="lg:sticky lg:top-28 lg:self-start">
+          <h2 className="font-wide text-[2rem] font-semibold leading-[1.02] sm:text-[2.6rem] lg:text-[3.25rem]">Questions people ask us</h2>
+          <p className="mt-4 max-w-md text-base leading-relaxed text-night/70 sm:text-[17px]">Still not sure? Our team answers on WhatsApp and phone during working hours.</p>
 
           {/* Aakhri qadam */}
-          <div className={`${BODY_GAP} rounded-2xl bg-brand-500 p-6 sm:p-7`}>
-            <p className="font-display text-xl font-bold leading-snug sm:text-2xl">Ready to find your place?</p>
-            <p className="mt-1.5 text-sm text-white/85">Start with your city. It takes less than a minute.</p>
-            <div className="mt-5 flex flex-wrap gap-2.5">
-              <Link href="#hero-search" className="inline-flex h-10 items-center gap-2 rounded-full bg-ink px-5 text-sm font-semibold text-white hover:bg-neutral-800">
+          <div className="mt-10 rounded-[22px] bg-night p-6 text-white sm:p-8">
+            <p className="font-wide text-2xl font-semibold leading-tight">Ready to look?</p>
+            <p className="mt-2 text-[15px] text-white/70">Start with your city. It takes less than a minute.</p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Link href="#hero-search" className="inline-flex h-11 items-center gap-2 rounded-full bg-brand-500 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-600">
                 <FontAwesomeIcon icon={faMagnifyingGlass} className="h-3.5 w-3.5" />
                 Start searching
               </Link>
-              <Link href="/map-search" className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-ink hover:bg-neutral-100">
-                <FontAwesomeIcon icon={faMapLocationDot} className="h-3.5 w-3.5 text-brand-500" />
+              <Link href="/map-search" className="inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold text-white ring-1 ring-white/30 transition-colors hover:bg-white hover:text-night">
+                <FontAwesomeIcon icon={faMapLocationDot} className="h-3.5 w-3.5" />
                 Search on map
               </Link>
-              <Link href="/contact" className="inline-flex h-10 items-center rounded-full px-3 text-sm font-semibold text-white underline-offset-4 hover:underline">
+              <Link href="/contact" className="px-2 text-sm font-semibold text-white underline decoration-white/30 underline-offset-4 hover:decoration-brand-400">
                 Contact us
               </Link>
             </div>
           </div>
         </div>
 
-        <div className="divide-y divide-white/10 rounded-2xl bg-white/[0.04] px-5 ring-1 ring-white/10 sm:px-6">
+        <div className="border-b border-night/15">
           {FAQS.map((f) => (
-            <details key={f.q} className="group py-4 sm:py-5 [&_summary::-webkit-details-marker]:hidden">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-left text-[15px] font-semibold text-white sm:text-base">
+            <details key={f.q} className="group border-t border-night/15 [&_summary::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-6 text-left text-[17px] font-semibold sm:text-lg">
                 {f.q}
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition-transform group-open:rotate-45 group-open:bg-brand-500">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 ring-night/20 transition-[transform,background-color,color] group-open:rotate-45 group-open:bg-night group-open:text-white group-open:ring-night">
                   <FontAwesomeIcon icon={faPlus} className="h-3 w-3" />
                 </span>
               </summary>
-              <p className="mt-2.5 pr-10 text-sm leading-relaxed text-white/80">{f.a}</p>
+              <p className="-mt-2 max-w-xl pb-6 pr-12 text-[15px] leading-relaxed text-night/70">{f.a}</p>
             </details>
           ))}
         </div>

@@ -1,6 +1,7 @@
 // FILE PATH: features/societies/components/SocietyPage.tsx   (REPLACE)
 //
 // Section order: default = guideline section 6; overseas = section 8 (legal + developer pehle).
+// Naya design: hero ke neeche sticky section nav (standard / overseas switch ke sath).
 
 import Link from "next/link";
 import type { Society } from "@/lib/constants/societies/types";
@@ -72,18 +73,21 @@ export function SocietyPage({ society, view = "default" }: { society: Society; v
   return (
     <div className="overflow-x-clip bg-white">
       <SocietyJsonLd society={society} />
-      <SocietyHero society={society} jump={jump} />
+      <SocietyHero
+        society={society}
+        jump={jump}
+        toggle={{
+          href: overseas ? `/societies/${society.slug}` : `/societies/${society.slug}/overseas`,
+          label: overseas ? "Standard view" : "Overseas buyer view",
+        }}
+      />
       {keys.map((k, i) => render(k, i + 1))}
 
-      <div className="bg-black px-4 py-6 text-center text-[11px] text-neutral-400 sm:px-6">
-        <Link
-          href={overseas ? `/societies/${society.slug}` : `/societies/${society.slug}/overseas`}
-          className="font-bold text-brand-400 hover:text-brand-300"
-        >
+      <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 bg-night px-4 py-5 text-[12.5px] text-white/55 sm:px-6">
+        <Link href={overseas ? `/societies/${society.slug}` : `/societies/${society.slug}/overseas`} className="font-semibold text-brand-400 hover:text-brand-300">
           {overseas ? "Switch to standard view" : "Overseas buyer view"}
         </Link>
-        <span className="mx-2">·</span>
-        Prices updated: {society.updated}
+        <span>Prices updated {society.updated}</span>
       </div>
       <FloatingWhatsApp societyName={society.name} />
     </div>

@@ -1,19 +1,21 @@
 // FILE PATH: app/(public)/page.tsx   (REPLACE)
-// Home page ka sequence (user ki soch ke hisab se) aur har section ka rang:
-// 1 Hero: 3D ghar ka tour + search (black)
-// 2 Quick start: "kya chahiye?" ek click me sahi jagah (charcoal)
-// 3 Featured: listings (sand)
-// 4 Cities: apni city chuno (black)
-// 5 Trust: fraud ka dar aur hum kya check karte hain (peach)
-// 6 New projects (charcoal)
-// 7 Owners aur agents ke liye (orange)
-// 8 Guides: pehle jaanein, phir paise dein (sand)
-// 9 FAQ + aakhri qadam (black)
+// Home page ka sequence aur har section ka rang (naya design):
+// 1 Hero: showreel video + search aur sab filters (night)
+// 2 Start with what you need (marble)
+// 3 Featured listings rail (stone)
+// 4 3D towers: apartment ghar baithe chuno (night)
+// 5 Search by city (marble)
+// 6 Har listing check hoti hai (stone)
+// 7 New projects (night)
+// 8 Owners aur agents ke liye (tasveer)
+// 9 Guides (marble)
+// 10 FAQ + aakhri qadam (stone)
 // Purane sections (MarqueeStrip, HomeTour, CategoriesSection, ProjectsSection, WantedSection,
-// AppCtaSection, HowItWorksSection, FinalCtaSection) ab is page par nahi; files rehne dein ya delete kar dein.
+// AppCtaSection, HowItWorksSection, FinalCtaSection) is page par nahi; files rehne dein ya delete kar dein.
 import HeroSection from "@/features/home/components/HeroSection";
 import QuickStartSection from "@/features/home/components/QuickStartSection";
 import FeaturedSection from "@/features/home/components/FeaturedSection";
+import Explore3DSection from "@/features/home/components/Explore3DSection";
 import CitiesSection from "@/features/home/components/CitiesSection";
 import TrustSection from "@/features/home/components/TrustSection";
 import NewProjectsSection from "@/features/home/components/NewProjectsSection";
@@ -27,6 +29,7 @@ export default function HomePage() {
       <HeroSection />
       <QuickStartSection />
       <FeaturedSection />
+      <Explore3DSection />
       <CitiesSection />
       <TrustSection />
       <NewProjectsSection />

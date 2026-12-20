@@ -1,11 +1,13 @@
 // FILE PATH: features/home/components/FeaturedSection.tsx   (REPLACE)
 // Featured listings. Data logic pehle jaisa (DB ki approved listings pehle, phir promoted).
-// Design: sand background, Buy/Rent tabs, 8 chhote cards (desktop 4 column, tablet 3 column me 6 card).
-// Mobile par cards ek line me swipe hote hain (page bohat lamba nahi hota).
+// Design (naya): stone background, "For sale / For rent" tabs, ek horizontal rail (8 cards).
+// Desktop par 4 card nazar aate hain aur teer buttons se aage peeche, mobile par ungli se swipe.
 "use client";
 
-import { useEffect, useState } from "react";
-import { BODY_GAP, FadeIn, Section, SectionHeader } from "./HomeUI";
+import { useEffect, useRef, useState } from "react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faChevronLeft, faChevronRight } from "@fortawesome/free-solid-svg-icons";
+import { BODY_GAP, Section, SectionHeader } from "./HomeUI";
 import PropertyCard from "@/features/properties/components/PropertyCard";
 import { allProperties } from "@/lib/constants/data";
 import type { Property } from "@/lib/constants/data";
@@ -19,10 +21,44 @@ const getDaysAgo = (dateStr: string) => {
   return Math.floor(diff / (1000 * 3600 * 24));
 };
 
+// Pehli dafa aane wali har tasveer ek dafa. Kam pare to baqi se bhar do.
+function uniqueImages(list: Property[], n: number): Property[] {
+  const seen = new Set<string>();
+  const slugs = new Set<string>();
+  const out: Property[] = [];
+  for (const p of list) {
+    if (out.length >= n) break;
+    if (seen.has(p.image) || slugs.has(p.slug)) continue;
+    seen.add(p.image);
+    slugs.add(p.slug);
+    out.push(p);
+  }
+  for (const p of list) {
+    if (out.length >= n) break;
+    if (!slugs.has(p.slug)) {
+      slugs.add(p.slug);
+      out.push(p);
+    }
+  }
+  return out;
+}
+
 export default function FeaturedSection() {
   const [tab, setTab] = useState<Tab>("buy");
   const [realProperties, setRealProperties] = useState<Property[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const railRef = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ start: true, end: false });
+
+  const updateEdge = () => {
+    const r = railRef.current;
+    if (!r) return;
+    setEdge({ start: r.scrollLeft < 8, end: r.scrollLeft + r.clientWidth >= r.scrollWidth - 8 });
+  };
+  const slide = (dir: 1 | -1) => {
+    const r = railRef.current;
+    if (r) r.scrollBy({ left: dir * r.clientWidth * 0.9, behavior: "smooth" });
+  };
 
   // Fetch new approved properties from DB
   useEffect(() => {
@@ -68,53 +104,70 @@ export default function FeaturedSection() {
   
   // Real (approved) pehle, phir promoted dummy. Kul 8 cards.
   const featuredReal = realFiltered.slice(0, 8);
-  const featuredDummy = pickDiverse(dummyFiltered.filter((p) => p.promoted), 8);
+  // Dummy cards: alag alag tasveerein (ek hi ghar ki 4 tasveerein saath saath bura lagta tha).
+  // Pehle promoted, phir zaroorat ho to baqi dummy listings se, har city se barabar.
+  const featuredDummy = uniqueImages(
+    [...pickDiverse(dummyFiltered.filter((p) => p.promoted), 40), ...pickDiverse(dummyFiltered, 80)],
+    8
+  );
   
   // Promoted listings na hon to aam listings se bhar do, warna section khali dikhta tha
   const combinedFeatured =
     featuredReal.length + featuredDummy.length > 0 ? [...featuredReal, ...featuredDummy] : pickDiverse(dummyFiltered, 8);
 
+  const cards = isLoading && combinedFeatured.length === 0 ? null : combinedFeatured.slice(0, 8);
+
   return (
-    <Section tone="sand">
+    <Section tone="stone">
       <SectionHeader
-        eyebrow="Featured this week"
-        title={
-          <>
-            Homes people are <span className="text-brand-600">asking about</span>
-          </>
-        }
-        text="Newly approved listings and promoted properties from across Pakistan."
-        action={{ label: "View all", href: `/properties?intent=${tab}` }}
+        title="Homes people are asking about"
+        text="Newly approved listings first, then promoted homes from across Pakistan."
+        action={{ label: tab === "buy" ? "See all homes for sale" : "See all rentals", href: `/properties?intent=${tab}` }}
       />
 
-      <div role="tablist" aria-label="For sale or for rent" className={`${BODY_GAP} inline-flex rounded-full bg-white p-1 ring-1 ring-black/5`}>
-        {(["buy", "rent"] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            role="tab"
-            aria-selected={tab === t}
-            onClick={() => setTab(t)}
-            className={`h-9 rounded-full px-5 text-sm font-semibold transition-colors ${tab === t ? "bg-ink text-white" : "text-neutral-700 hover:text-ink"}`}
-          >
-            {t === "buy" ? "For sale" : "For rent"}
+      <div className={`${BODY_GAP} flex items-center justify-between gap-4`}>
+        <div role="tablist" aria-label="For sale or for rent" className="flex gap-6 border-b border-night/15">
+          {(["buy", "rent"] as const).map((t) => (
+            <button
+              key={t}
+              type="button"
+              role="tab"
+              aria-selected={tab === t}
+              onClick={() => {
+                setTab(t);
+                railRef.current?.scrollTo({ left: 0 });
+                setEdge({ start: true, end: false });
+              }}
+              className={`-mb-px border-b-2 pb-3 text-[15px] font-semibold transition-colors ${tab === t ? "border-brand-500 text-night" : "border-transparent text-night/55 hover:text-night"}`}
+            >
+              {t === "buy" ? "For sale" : "For rent"}
+            </button>
+          ))}
+        </div>
+        <div className="hidden gap-2 sm:flex">
+          <button type="button" aria-label="Previous listings" disabled={edge.start} onClick={() => slide(-1)} className="flex h-11 w-11 items-center justify-center rounded-full border border-night/20 text-night transition-colors hover:border-night hover:bg-night hover:text-white disabled:pointer-events-none disabled:opacity-30">
+            <FontAwesomeIcon icon={faChevronLeft} className="h-3.5 w-3.5" />
           </button>
-        ))}
+          <button type="button" aria-label="Next listings" disabled={edge.end} onClick={() => slide(1)} className="flex h-11 w-11 items-center justify-center rounded-full border border-night/20 text-night transition-colors hover:border-night hover:bg-night hover:text-white disabled:pointer-events-none disabled:opacity-30">
+            <FontAwesomeIcon icon={faChevronRight} className="h-3.5 w-3.5" />
+          </button>
+        </div>
       </div>
 
-      {/* Mobile: swipe row. sm+: grid (2 / 4 column) */}
-      <div className="-mx-4 mt-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 md:grid-cols-3 lg:grid-cols-4 lg:gap-5 [&::-webkit-scrollbar]:hidden">
-        {isLoading && combinedFeatured.length === 0
-          ? Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-[330px] w-[78%] shrink-0 animate-pulse rounded-2xl bg-white sm:w-auto" />)
-          : combinedFeatured.slice(0, 8).map((p, idx) => (
-              <FadeIn key={`${p.slug}-${idx}`} delay={(idx % 4) * 60} className={`relative w-[78%] shrink-0 snap-start sm:w-auto ${idx >= 6 ? "md:hidden lg:block" : ""}`}>
+      <div
+        ref={railRef}
+        onScroll={updateEdge}
+        className="rail -mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:gap-5 lg:px-0"
+      >
+        {cards === null
+          ? Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-[330px] w-[80%] shrink-0 animate-pulse rounded-2xl bg-white/70 sm:w-[46%] lg:w-[calc((100%-60px)/4)]" />)
+          : cards.map((p, idx) => (
+              <div key={`${p.slug}-${idx}`} className="relative w-[80%] shrink-0 snap-start sm:w-[46%] md:w-[31%] lg:w-[calc((100%-60px)/4)]">
                 {idx < featuredReal.length && (
-                  <span className="absolute -top-2 left-3 z-20 rounded-full bg-brand-500 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white shadow">
-                    Newly approved
-                  </span>
+                  <span className="absolute -top-2 left-3 z-20 rounded-full bg-brand-500 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow">Newly approved</span>
                 )}
                 <PropertyCard property={p} />
-              </FadeIn>
+              </div>
             ))}
       </div>
     </Section>

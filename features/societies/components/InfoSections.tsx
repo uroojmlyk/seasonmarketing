@@ -14,9 +14,9 @@ export function LegalSection({ society, index }: P) {
       <div className="grid gap-4 lg:grid-cols-2">
         {legal.rows.length > 0 && <FactTable rows={legal.rows} />}
         <Card>
-          <p className="text-[15px] font-medium leading-relaxed text-neutral-800">{legal.statement}</p>
+          <p className="text-[15px] leading-relaxed text-night/80">{legal.statement}</p>
           {legal.warning && <div className="mt-3"><Callout>{legal.warning}</Callout></div>}
-          <p className="mt-3 text-xs font-medium text-neutral-500">Verify with the authority before paying.</p>
+          <p className="mt-3 text-xs font-medium text-night/50">Verify with the authority before paying.</p>
         </Card>
       </div>
     </Section>
@@ -36,29 +36,29 @@ export function LocationSection({ society, index }: P) {
     <Section id="location" index={index} eyebrow="Location" title={`${society.name} Location`}>
       <div className="grid gap-5 lg:grid-cols-2 lg:gap-6">
         <div className="min-w-0">
-          <p className="text-[15px] font-medium leading-relaxed text-neutral-800">{location.intro}</p>
+          <p className="text-[15px] leading-relaxed text-night/80">{location.intro}</p>
           {location.driveTimes.length > 0 && (
             <div className="mt-4 grid grid-cols-2 gap-2">
               {location.driveTimes.map((d, i) => (
-                <div key={`${d.time}-${i}`} className="min-w-0 rounded-lg border border-neutral-300 bg-white px-3 py-2.5">
-                  <p className="text-lg font-extrabold leading-tight text-ink">{d.time}</p>
-                  <p className="mt-0.5 break-words text-[13px] font-medium text-neutral-700">{d.label}</p>
+                <div key={`${d.time}-${i}`} className="min-w-0 rounded-2xl border border-night/10 bg-white px-4 py-3.5">
+                  <p className="font-wide text-xl font-semibold leading-tight text-night">{d.time}</p>
+                  <p className="mt-0.5 break-words text-[13px] font-medium text-night/70">{d.label}</p>
                 </div>
               ))}
             </div>
           )}
           {location.nearby.length > 0 && (
             <>
-              <h3 className="mt-5 text-[15px] font-extrabold text-ink">Nearby</h3>
+              <h3 className="mt-5 text-[15px] font-semibold text-night">Nearby</h3>
               <ul className="mt-2 flex flex-wrap gap-2">
                 {location.nearby.map((n) => (
-                  <li key={n} className="rounded-full bg-brand-50 px-3 py-1 text-[13px] font-bold text-brand-700">{n}</li>
+                  <li key={n} className="rounded-full bg-white px-3.5 py-1.5 text-[13px] font-medium text-night ring-1 ring-night/10">{n}</li>
                 ))}
               </ul>
             </>
           )}
         </div>
-        <div className="overflow-hidden rounded-xl border border-neutral-300 bg-neutral-100">
+        <div className="overflow-hidden rounded-2xl border border-night/10 bg-stone/50">
           {mapSrc ? (
             <iframe
               title={`${society.name} on Google Maps`}
@@ -70,8 +70,8 @@ export function LocationSection({ society, index }: P) {
           ) : (
             <div className="flex h-full min-h-[220px] items-center justify-center px-6 py-10 text-center">
               <div>
-                <p className="text-sm font-bold text-neutral-500">Map coming soon</p>
-                <p className="mt-1 text-xs text-neutral-400">Ask us on WhatsApp for exact location & directions.</p>
+                <p className="text-sm font-semibold text-night/60">Map coming soon</p>
+                <p className="mt-1 text-xs text-night/45">Ask us on WhatsApp for exact location & directions.</p>
               </div>
             </div>
           )}
@@ -90,16 +90,16 @@ export function MasterPlanSection({ society, index }: P) {
     <Section id="masterplan" index={index} eyebrow="Master plan" title={mp.title || `${society.name} Master Plan`}>
       <div className={hasImage ? "grid gap-5 lg:grid-cols-2 lg:gap-6" : ""}>
         {hasImage && (
-          <div className="overflow-hidden rounded-xl border border-neutral-300 bg-white">
+          <div className="overflow-hidden rounded-2xl border border-night/10 bg-white">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={mp.image} alt={`${society.name} master plan`} loading="lazy" className="h-full w-full object-contain" />
           </div>
         )}
         <div className="min-w-0">
-          {mp.description && <p className="max-w-4xl text-[15px] font-medium leading-relaxed text-neutral-800">{mp.description}</p>}
+          {mp.description && <p className="max-w-4xl text-[15px] leading-relaxed text-night/80">{mp.description}</p>}
           {mp.glance.length > 0 && (
             <div className="mt-4 max-w-3xl">
-              <h3 className="mb-2 text-[15px] font-extrabold text-ink">At a glance</h3>
+              <h3 className="mb-2 text-[15px] font-semibold text-night">At a glance</h3>
               <FactTable rows={mp.glance} />
             </div>
           )}
@@ -114,12 +114,12 @@ export function MasterPlanSection({ society, index }: P) {
         </div>
       )}
       {mp.notes?.map((n) => (
-        <p key={n} className="mt-3 text-sm font-medium leading-relaxed text-neutral-700">{n}</p>
+        <p key={n} className="mt-3 text-sm leading-relaxed text-night/70">{n}</p>
       ))}
 
       {mp.blockMaps.length > 0 && (
-        <p className="mt-5 text-sm font-medium text-neutral-700">
-          <span className="font-extrabold text-ink">Block / sector maps available: </span>
+        <p className="mt-5 text-sm font-medium text-night/70">
+          <span className="font-semibold text-night">Block / sector maps available: </span>
           {mp.blockMaps.join(", ")}. Ask us on WhatsApp for the official files.
         </p>
       )}
@@ -135,7 +135,7 @@ export function DeveloperSection({ society, index }: P) {
     <Section id="developer" index={index} eyebrow="Owner & developer" title={d.title || "Owner & Developer"}>
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
-          <p className="text-[15px] font-medium leading-relaxed text-neutral-800">{d.summary}</p>
+          <p className="text-[15px] leading-relaxed text-night/80">{d.summary}</p>
           {d.statusNote && <div className="mt-3"><Callout>{d.statusNote}</Callout></div>}
         </Card>
         {d.facts.length > 0 && <FactTable rows={d.facts} />}
@@ -150,7 +150,7 @@ export function DeveloperSection({ society, index }: P) {
       {d.notes && d.notes.length > 0 && (
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           {d.notes.map((n, i) => (
-            <Card key={i} className="!p-3.5 text-sm font-medium leading-relaxed text-neutral-800">{n}</Card>
+            <Card key={i} className="!p-3.5 text-sm leading-relaxed text-night/80">{n}</Card>
           ))}
         </div>
       )}
@@ -175,9 +175,9 @@ export function FacilitiesSection({ society, index }: P) {
     <Section id="facilities" index={index} eyebrow="Facilities" title="Features & Amenities">
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         {society.facilities.map((f, i) => (
-          <div key={`${f.title}-${i}`} className="min-w-0 rounded-lg border border-neutral-300 bg-white px-3.5 py-3">
-            <h3 className="text-[15px] font-extrabold text-ink">{f.title}</h3>
-            <p className="mt-0.5 text-sm font-medium leading-snug text-neutral-700">{f.text}</p>
+          <div key={`${f.title}-${i}`} className="min-w-0 rounded-2xl border border-night/10 bg-white px-5 py-4">
+            <h3 className="text-[15px] font-semibold text-night">{f.title}</h3>
+            <p className="mt-0.5 text-sm leading-snug text-night/70">{f.text}</p>
           </div>
         ))}
       </div>
@@ -195,8 +195,8 @@ export function CostsSection({ society, index }: P) {
         <DataTable columns={["Item", "Detail"]} rows={c.rows.map((r) => [r.label, r.value])} />
         {c.verifySteps.length > 0 && (
           <Card>
-            <h3 className="text-base font-extrabold text-ink">How to verify a plot</h3>
-            <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm font-medium text-neutral-800">
+            <h3 className="text-base font-semibold text-night">How to verify a plot</h3>
+            <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm font-medium text-night/80">
               {c.verifySteps.map((s) => (
                 <li key={s}>{s}</li>
               ))}
