@@ -697,6 +697,7 @@ export function Combo({
   placeholder,
   error,
   maxLength = 120,
+  emptyText = "No list here. Type your own.",
 }: {
   id: string;
   value: string;
@@ -705,8 +706,11 @@ export function Combo({
   placeholder?: string;
   error?: string;
   maxLength?: number;
+  /** List khaali ho (jaise qualification abhi nahi chuni) to khulne par yeh line dikhe */
+  emptyText?: string;
 }) {
   const stacked = !!useField()?.stacked;
+  const inputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const wrap = useRef<HTMLDivElement>(null);
@@ -721,6 +725,9 @@ export function Combo({
     return hit.length === 1 && hit[0].toLowerCase() === s ? [] : hit;
   }, [options, s]);
   const show = open && items.length > 0;
+  // Pehle list khaali ho to teer dabane par kuch nahi hota tha ("dropdown open nahi hoti").
+  // Ab khaali list par bhi chhota panel khulta hai jo batata hai kya karna hai.
+  const showEmpty = open && !options.length && !s;
 
   useEffect(() => {
     if (active >= 0) listRef.current?.querySelector<HTMLElement>(`[data-i="${active}"]`)?.scrollIntoView({ block: "nearest" });
@@ -735,6 +742,7 @@ export function Combo({
   return (
     <div ref={wrap} className="relative">
       <input
+        ref={inputRef}
         id={id}
         value={value}
         role="combobox"
@@ -771,11 +779,21 @@ export function Combo({
         type="button"
         tabIndex={-1}
         aria-label={show ? "Hide suggestions" : "Show suggestions"}
-        onClick={() => setOpen((o) => !o)}
-        className={`absolute right-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center transition-colors duration-300 ${stacked ? "" : "rounded-md"} ${show ? "bg-brand-500 text-white" : "bg-neutral-200 text-ink"}`}
+        onPointerDown={(e) => e.preventDefault()}
+        onClick={() => {
+          const next = !(show || showEmpty);
+          setOpen(next);
+          if (next) inputRef.current?.focus();
+        }}
+        className={`absolute right-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center transition-colors duration-300 ${stacked ? "" : "rounded-md"} ${show || showEmpty ? "bg-brand-500 text-white" : "bg-neutral-200 text-ink"}`}
       >
-        <FontAwesomeIcon icon={faChevronDown} className={`h-2.5 w-2.5 transition-transform duration-200 ${show ? "rotate-180" : ""}`} />
+        <FontAwesomeIcon icon={faChevronDown} className={`h-2.5 w-2.5 transition-transform duration-200 ${show || showEmpty ? "rotate-180" : ""}`} />
       </button>
+      {showEmpty && (
+        <div className={`absolute inset-x-0 top-[calc(100%+4px)] z-50 bg-white px-3.5 py-3 text-[13.5px] text-neutral-700 shadow-[0_18px_40px_-16px_rgba(0,0,0,0.3)] ${stacked ? "border border-neutral-400" : "rounded-2xl ring-1 ring-black/[0.08]"}`}>
+          {emptyText}
+        </div>
+      )}
       {show && (
         <div className={`absolute inset-x-0 top-[calc(100%+4px)] z-50 overflow-hidden bg-white shadow-[0_18px_40px_-16px_rgba(0,0,0,0.3)] ${stacked ? "border border-neutral-400" : "rounded-2xl ring-1 ring-black/[0.08]"}`}>
           <p className="border-b border-neutral-200 bg-neutral-50 px-3 py-1.5 text-[11.5px] font-medium text-neutral-700">Pick one, or keep typing your own</p>

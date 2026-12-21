@@ -31,7 +31,7 @@ import {
 import { Combo, Dropdown, F, In, MultiSelect, StackedLabels } from "@/features/auth/components/enrolment/EnrolUI";
 import EnrolExperience from "@/features/auth/components/enrolment/EnrolExperience";
 import { SocialBadge } from "@/features/auth/components/enrolment/SocialIcons";
-import { ENROL_SECTIONS, REG_SECTIONS, type RegSectionKey } from "@/features/auth/components/enrolment/types";
+import { ENROL_SECTIONS, REG_SECTIONS, partsOf, type RegSectionKey } from "@/features/auth/components/enrolment/types";
 import {
   BUILD_PROJECT_STATUS,
   BUILD_TYPES,
@@ -75,6 +75,15 @@ const provinceValue = (label: string) => PROVINCES.find((p) => p.label === label
 const fmtDate = (iso?: string) => {
   const t = iso ? Date.parse(iso) : NaN;
   return Number.isNaN(t) ? "" : new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+};
+
+/** Mile hue form steps ke andar har hisse ka apna naam (profile cards ke liye) */
+const PART_INFO: Partial<Record<RegSectionKey, { title: string; text: string; tag: "Required" | "Optional" | "If applicable" }>> = {
+  business: { title: "Business Information", text: "Your business details.", tag: "Optional" },
+  social: { title: "Social Media Accounts", text: "Add links to the accounts you use for your business.", tag: "Optional" },
+  interests: { title: "Future Business Interests", text: "Where and in what do you want to grow your business next?", tag: "Required" },
+  education: { title: "Educational Qualification", text: "Your highest completed qualification.", tag: "Required" },
+  services: { title: "Services Needed", text: "What do you want Season Marketing to do for you?", tag: "Required" },
 };
 
 type SectionId = "identity" | "contact" | "education" | "business" | "experience" | "social" | "interests" | "projects" | "services";
@@ -270,12 +279,20 @@ export default function EnrolmentProfile({
       return { n: i + 1, title: s.title, text: s.text, optional: "optional" in s && s.optional, order: i * 2 };
     }
     const key: RegSectionKey = id === "identity" || id === "contact" ? "personal" : id === "projects" ? "experience" : (id as RegSectionKey);
-    const i = Math.max(0, regSecs.findIndex((x) => x.key === key));
-    const s = regSecs[i];
+    // Form me kuch steps mila diye gaye hain (Business + Social, Interests + Education, Services + Social):
+    // profile par har card apne asal naam ke saath, usi step ke number par
+    const inSec = (x: (typeof regSecs)[number]) => x.key === key || partsOf(x).includes(key) || (x.key === "socialServices" && (key === "social" || key === "services"));
+    const i = Math.max(0, regSecs.findIndex(inSec));
+    const found = regSecs[i];
+    const merged = partsOf(found).length > 1 || found.key === "socialServices";
+    // Form E (Investor / Owner) ka interests card apne naam se
+    const info = formId === "E" && key === "interests" ? { title: "What You Are Looking For", text: "Cities, housing societies and property types you want.", tag: "Required" as const } : PART_INFO[key];
+    const s = merged && info ? { ...found, ...info, tag: key === "business" ? found.tag : info.tag } : found;
+    const sub = merged ? Math.max(0, key === "social" && found.key === "socialServices" ? 1 : partsOf(found).indexOf(key)) : 0;
     if (id === "identity") return { n: 1, title: formId === "B" ? "Owner / CEO – Personal Information" : formId === "C" ? "Owner / Director – Personal Information" : "Personal Information", text: "Write your details exactly as on your CNIC.", order: 0 };
     if (id === "contact") return { n: 1, title: "Contact & Address", text: "Your mobile and WhatsApp are used to send you leads.", order: 1 };
-    if (id === "projects") return { n: i + 1, title: "Project Authorisation", text: "The project you are authorised to sell", order: i * 2 + 1 };
-    return { n: i + 1, title: s.title, text: s.text, optional: s.tag === "Optional", order: i * 2 };
+    if (id === "projects") return { n: i + 1, title: "Project Authorisation", text: "The project you are authorised to sell", order: i * 4 + 2 };
+    return { n: i + 1, title: s.title, text: s.text, optional: s.tag === "Optional", order: i * 4 + sub };
   };
   /** Dashboard se badalne layak categories: isi form ki, aur isi account type (role) ki */
   /** Form B / C: company (head office + city); Form A / D: work area + societies */
@@ -596,7 +613,7 @@ export default function EnrolmentProfile({
       )}
 
       {/* 4. Business Information: registration forms (A / B / C / D) */}
-      {formId && (
+      {formId && formId !== "E" && (
         <Card
           {...card("business")}
           onSave={() => {
@@ -1021,8 +1038,8 @@ export default function EnrolmentProfile({
         />
       )}
 
-      {/* 5. Professional Experience */}
-      {formId !== "C" && (
+      {/* 5. Professional Experience (Form E: Investor / Owner me nahi) */}
+      {formId !== "C" && formId !== "E" && (
       <Card
         {...card("experience")}
         onSave={() => {
@@ -1070,7 +1087,8 @@ export default function EnrolmentProfile({
       />
       )}
 
-      {/* 6. Social Media Accounts (optional) */}
+      {/* 6. Social Media Accounts (optional, Form E me nahi) */}
+      {formId !== "E" && (
       <Card
         {...card("social")}
         onSave={() => {
@@ -1138,6 +1156,7 @@ export default function EnrolmentProfile({
           </Grid>
         }
       />
+      )}
 
       {/* Form C: Services Needed */}
       {formId === "C" && (

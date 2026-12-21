@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { ROLES } from "@/lib/db/models/User";
 import { PUBLIC_ROLE_IDS, type PublicRoleId } from "@/lib/auth/role-config";
-import { ALL_CATEGORY_LABELS, BUILD_PROJECT_STATUS, BUILD_TYPES, PROJECT_AUTHORISED_FOR, SERVICES_NEEDED, SITE_OFFICE_OPTIONS, findCategory } from "@/lib/constants/registration-forms";
+import { ALL_CATEGORY_LABELS, BUILD_PROJECT_STATUS, BUILD_TYPES, PROJECT_AUTHORISED_FOR, SERVICES_NEEDED, SITE_OFFICE_OPTIONS, findCategory, normalizeCategory } from "@/lib/constants/registration-forms";
 import {
   DEALS_IN,
   DEALS_IN_VALUES,
@@ -187,8 +187,9 @@ export const enrolmentSchema = z.object({
   /** 1 = purana 3 step form, 2 = 8 section enrollment form, 3 = registration forms A / B / C / D */
   version: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   /** Version 3: kaunsa form aur asal category (jaise "Sub-Dealer") */
-  form: z.enum(["A", "B", "C", "D"]).optional(),
-  category: z.enum(ALL_CATEGORY_LABELS as [string, ...string[]]).optional(),
+  form: z.enum(["A", "B", "C", "D", "E"]).optional(),
+  // Purana naam ("Property Consultant") khud naye naam me badal jata hai
+  category: z.preprocess(normalizeCategory, z.enum(ALL_CATEGORY_LABELS as [string, ...string[]]).optional()),
   fatherName: z.string().trim().min(2, "Please enter your father's name").max(100),
   dob: isoDate
     .refine((v) => {

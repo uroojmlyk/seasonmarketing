@@ -4,6 +4,7 @@
 
 import { citiesOf } from "@/lib/constants/pakistan-locations";
 import { EXPERIENCE_GROUPS, SOCIAL_FIELDS, type ExperienceKey, type SocialFieldKey } from "@/lib/constants/enrolment-options";
+import { normalizeCategory } from "@/lib/constants/registration-forms";
 import type { EnrolDraft, ExperienceDraft, LinksDraft } from "./types";
 import { EMPTY_DRAFT, EMPTY_EXP, EMPTY_LINKS } from "./types";
 
@@ -148,7 +149,7 @@ export interface SavedProject {
 
 export interface SavedEnrolment {
   version?: number;
-  /** Version 3: registration form (A / B / D) aur asal category */
+  /** Version 3: registration form (A / B / C / D / E) aur asal category */
   form?: string;
   category?: string;
   projects?: SavedProject[] | null;
@@ -225,7 +226,8 @@ export function draftFromProfile(p: {
     bAddress: b.address ?? b.officeAddress ?? "",
     bWorkArea: b.workArea ?? "",
     bSocieties: b.societies ?? [],
-    category: e.category ?? "",
+    // Purana naam ("Property Consultant") naye naam me
+    category: normalizeCategory(e.category) ?? "",
     bEstYear: b.establishedYear ?? "",
     bCity: b.city ?? "",
     bStaff: b.staff ?? "",

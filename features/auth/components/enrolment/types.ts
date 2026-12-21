@@ -191,7 +191,7 @@ export const ENROL_SECTIONS = [
 
 /* ---------------- Registration forms A / B / D (PDF ke sections) ---------------- */
 
-export type RegSectionKey = "personal" | "business" | "social" | "experience" | "interests" | "education" | "services" | "declaration";
+export type RegSectionKey = "personal" | "business" | "social" | "experience" | "interests" | "education" | "services" | "socialServices" | "declaration";
 export interface RegSection {
   key: RegSectionKey;
   title: string;
@@ -199,46 +199,99 @@ export interface RegSection {
   text: string;
   /** Section ke saath chhota tag: Required, Optional, If applicable */
   tag: "Required" | "Optional" | "If applicable";
+  /** Ek hi step me kai hisse (jaise Business + Social Media). Na ho to sirf `key`. */
+  parts?: RegSectionKey[];
 }
 
-const SOCIAL_SEC: RegSection = { key: "social", title: "Social Media Accounts", short: "Social Media", text: "Add links to the accounts you use for your business.", tag: "Optional" };
-const INTERESTS_SEC: RegSection = { key: "interests", title: "Future Business Interests", short: "Interests", text: "Where and in what do you want to grow your business next?", tag: "Required" };
+/** Section ke andar kaun kaun se hisse hain */
+export const partsOf = (s: RegSection): RegSectionKey[] => s.parts ?? [s.key];
+
+/** Interests + Declaration ek hi (aakhri) step: neeche hi tick aur password, alag page nahi */
+const INTERESTS_SEC: RegSection = {
+  key: "interests",
+  parts: ["interests", "declaration"],
+  title: "Future Interests & Declaration",
+  short: "Interests & Submit",
+  text: "Where you want to grow your business next, then read, tick and submit.",
+  tag: "Required",
+};
 const DECL_SEC: RegSection = { key: "declaration", title: "Declaration", short: "Declaration", text: "Please read and tick before you submit.", tag: "Required" };
 const EXP_TEXT = "Open each one and enter how many deals or projects you have done of each type. Leave it empty if none.";
 
-export const REG_SECTIONS: Record<"A" | "B" | "C" | "D", RegSection[]> = {
+export const REG_SECTIONS: Record<"A" | "B" | "C" | "D" | "E", RegSection[]> = {
+  // 7 se 4 steps: Business + Social Media ek step, Interests + Education + Declaration ek (aakhri) step
   A: [
     { key: "personal", title: "Personal & Contact Information", short: "Personal & Contact", text: "Write your details exactly as on your CNIC, then how we can reach you.", tag: "Required" },
-    { key: "business", title: "Business Information", short: "Business", text: "Fill only if you run or work for a property business.", tag: "Optional" },
-    SOCIAL_SEC,
+    {
+      key: "business",
+      parts: ["business", "social"],
+      title: "Business & Social Media",
+      short: "Business & Social",
+      text: "Fill only if you run or work for a property business. Social media links are optional.",
+      tag: "Optional",
+    },
     { key: "experience", title: "Professional Experience", short: "Experience", text: EXP_TEXT, tag: "If applicable" },
-    INTERESTS_SEC,
-    { key: "education", title: "Educational Qualification", short: "Education", text: "Your highest completed qualification.", tag: "Required" },
-    DECL_SEC,
+    {
+      key: "interests",
+      parts: ["interests", "education", "declaration"],
+      title: "Interests, Education & Declaration",
+      short: "Interests & Submit",
+      text: "Where you want to grow your business next, your highest qualification, then read, tick and submit.",
+      tag: "Required",
+    },
   ],
+  // 6 se 4 steps: Business + Social Media ek step, Interests + Declaration ek step
   B: [
     { key: "personal", title: "Owner / CEO – Personal & Contact Information", short: "Personal & Contact", text: "Details of the owner, exactly as on the CNIC.", tag: "Required" },
-    { key: "business", title: "Business Information", short: "Business", text: "Your company details.", tag: "Required" },
-    SOCIAL_SEC,
+    {
+      key: "business",
+      parts: ["business", "social"],
+      title: "Business Information & Social Media",
+      short: "Business & Social",
+      text: "Your company details, and its social media links if you have them.",
+      tag: "Required",
+    },
     { key: "experience", title: "Professional Experience", short: "Experience", text: EXP_TEXT, tag: "If applicable" },
     INTERESTS_SEC,
-    DECL_SEC,
   ],
   C: [
     { key: "personal", title: "Owner / Director – Personal & Contact Information", short: "Personal & Contact", text: "Details of the owner, exactly as on the CNIC.", tag: "Required" },
     { key: "business", title: "Business Information", short: "Business", text: "Company registration details.", tag: "Required" },
-    SOCIAL_SEC,
     { key: "experience", title: "Professional Experience", short: "Experience", text: "What you build and your main projects.", tag: "Required" },
-    { key: "services", title: "Services Needed", short: "Services Needed", text: "What do you want Season Marketing to do for you?", tag: "Required" },
+    {
+      key: "socialServices",
+      title: "Services Needed & Social Media",
+      short: "Services & Social",
+      text: "What do you want Season Marketing to do for you, and your social media links (if any).",
+      tag: "Required",
+    },
     DECL_SEC,
   ],
+  // 6 se 4 steps: Business + Social Media ek step, Interests + Declaration ek step
   D: [
     { key: "personal", title: "Personal & Contact Information", short: "Personal & Contact", text: "Write your details exactly as on your CNIC, then how we can reach you.", tag: "Required" },
-    { key: "business", title: "Business Information", short: "Business", text: "Your dealership details.", tag: "Required" },
-    SOCIAL_SEC,
+    {
+      key: "business",
+      parts: ["business", "social"],
+      title: "Dealership Details & Social Media",
+      short: "Business & Social",
+      text: "Your dealership details, and its social media links if you have them.",
+      tag: "Required",
+    },
     { key: "experience", title: "Professional Experience", short: "Experience", text: EXP_TEXT, tag: "Required" },
     INTERESTS_SEC,
-    DECL_SEC,
+  ],
+  // Investor / Property Owner: chhota form, sirf 2 steps
+  E: [
+    { key: "personal", title: "Personal & Contact Information", short: "Personal & Contact", text: "Write your details exactly as on your CNIC, then how we can reach you.", tag: "Required" },
+    {
+      key: "interests",
+      parts: ["interests", "declaration"],
+      title: "What You Are Looking For & Declaration",
+      short: "Your Needs & Submit",
+      text: "Cities, housing societies and property types you want to buy, sell or rent, then tick and submit.",
+      tag: "Required",
+    },
   ],
 };
 
@@ -267,7 +320,7 @@ export function loadDraft(): SavedDraft | null {
     data.projects = Array.isArray(d.data.projects) && d.data.projects.length ? d.data.projects.map((p) => ({ ...EMPTY_PROJECT, ...p })) : [EMPTY_PROJECT];
     data.mainProjects =
       Array.isArray(d.data.mainProjects) && d.data.mainProjects.length ? d.data.mainProjects.map((p) => ({ ...EMPTY_MAIN_PROJECT, ...p })) : [EMPTY_MAIN_PROJECT, EMPTY_MAIN_PROJECT];
-    const max = d.form === "A" || d.form === "B" || d.form === "C" || d.form === "D" ? REG_SECTIONS[d.form].length - 1 : ENROL_SECTIONS.length - 1;
+    const max = d.form === "A" || d.form === "B" || d.form === "C" || d.form === "D" || d.form === "E" ? REG_SECTIONS[d.form].length - 1 : ENROL_SECTIONS.length - 1;
     return { ...d, step: Math.min(Math.max(0, d.step ?? 0), max), data };
   } catch {
     return null;

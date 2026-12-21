@@ -18,9 +18,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faArrowLeft,
   faArrowRight,
-  faBuilding,
   faCheck,
-  faChevronDown,
   faCircleCheck,
   faCloud,
   faEnvelope,
@@ -39,7 +37,6 @@ import { ALL_CITIES, districtsOf, provinceFromCnic } from "@/lib/constants/pakis
 import {
   BUSINESS_INTEREST_GROUPS,
   BUSINESS_ROLES,
-  INDIVIDUAL_ENROL_ROLES,
   QUALIFICATIONS,
   SOCIAL_FIELDS,
   SOCIETIES_BY_CITY,
@@ -107,75 +104,30 @@ export function SeasonMark({ className = "h-10 w-10" }: { className?: string }) 
 
 /* ---------------- Category switch (form ke andar) ---------------- */
 
-function CategorySwitch({ role, onChange, onOther, compact }: { role: IndividualEnrolRole; onChange: (r: IndividualEnrolRole) => void; onOther: () => void; compact?: boolean }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const off = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("pointerdown", off);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("pointerdown", off);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open]);
-
+function CategorySwitch({ role, onOther, compact }: { role: IndividualEnrolRole; onChange: (r: IndividualEnrolRole) => void; onOther: () => void; compact?: boolean }) {
+  // Pehle yahan dropdown tha. Ab sab forms jaisa ek saaf button: wapas "Who are you registering as?"
+  // page par le jata hai. Jawab isi device par save rehte hain.
   return (
-    <div ref={ref} className="relative min-w-0 max-w-full">
+    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
+      {!compact && (
+        <span className="inline-flex min-w-0 items-center gap-2 text-[13px]">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-white">
+            <FontAwesomeIcon icon={ROLE_ICONS[role]} className="h-3 w-3" />
+          </span>
+          <span className="min-w-0 truncate">
+            <span className="text-neutral-700">Registering as </span>
+            <span className="font-bold text-ink">{ROLE_META[role].label}</span>
+          </span>
+        </span>
+      )}
       <button
         type="button"
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        title="Change category"
-        className={`inline-flex max-w-full items-center gap-2 border border-[#8f8f8f] bg-white pl-1 pr-3 text-left transition-colors duration-300 hover:border-brand-500 ${compact ? "h-9" : "h-10"}`}
+        onClick={onOther}
+        className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-ink/25 bg-white px-3.5 text-[12.5px] font-bold text-ink shadow-sm transition-colors duration-200 hover:border-brand-500 hover:bg-brand-50 hover:text-brand-700"
       >
-        <span className={`flex shrink-0 items-center justify-center bg-brand-500 text-white ${compact ? "h-7 w-7" : "h-8 w-8"}`}>
-          <FontAwesomeIcon icon={ROLE_ICONS[role]} className="h-3 w-3" />
-        </span>
-        <span className="min-w-0 truncate text-[13px]">
-          <span className={`text-neutral-700 ${compact ? "hidden" : "max-[379px]:hidden"}`}>Registering as </span>
-          <span className="font-bold text-ink">{ROLE_META[role].label}</span>
-        </span>
-        <FontAwesomeIcon icon={faChevronDown} className={`h-2.5 w-2.5 shrink-0 text-ink transition-transform ${open ? "rotate-180" : ""}`} />
+        <FontAwesomeIcon icon={faArrowLeft} className="h-3 w-3" />
+        Change category
       </button>
-      {open && (
-        <div className={`absolute top-[calc(100%+4px)] z-50 w-[min(320px,calc(100vw-2rem))] overflow-hidden border border-neutral-400 bg-white p-1 shadow-[0_18px_40px_-16px_rgba(0,0,0,0.3)] ${compact ? "right-0" : "left-0"}`}>
-          <p className="px-3 pb-1 pt-2 text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-700">Change category. Your answers stay.</p>
-          <ul role="listbox" aria-label="Category">
-            {INDIVIDUAL_ENROL_ROLES.map((r) => (
-              <li key={r}>
-                <button
-                  type="button"
-                  role="option"
-                  aria-selected={r === role}
-                  onClick={() => {
-                    onChange(r);
-                    setOpen(false);
-                  }}
-                  className={`flex w-full items-center gap-3 px-3 py-2.5 text-left text-[14px] transition-colors ${r === role ? "bg-brand-50 font-semibold text-brand-800" : "text-ink hover:bg-neutral-100"}`}
-                >
-                  <FontAwesomeIcon icon={ROLE_ICONS[r]} className="h-3.5 w-4 text-neutral-700" />
-                  <span className="flex-1">{ROLE_META[r].label}</span>
-                  {r === role && <FontAwesomeIcon icon={faCheck} className="h-3 w-3 text-brand-600" />}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <button
-            type="button"
-            onClick={onOther}
-            className="mt-1 flex w-full items-center justify-between gap-2 border-t border-neutral-200 px-3 py-2.5 text-left text-[13px] font-semibold text-brand-700 hover:bg-brand-50"
-          >
-            <span className="flex items-center gap-2">
-              <FontAwesomeIcon icon={faBuilding} className="h-3.5 w-3.5" /> A company or business? See all categories
-            </span>
-            <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3" />
-          </button>
-        </div>
-      )}
     </div>
   );
 }

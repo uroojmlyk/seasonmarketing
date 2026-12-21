@@ -4,7 +4,8 @@
 //   FORM A  Individual Agent            7 sections (Personal & Contact, Business, Social Media, Experience, Interests, Education, Declaration)
 //   FORM B  Agency & Marketing Company  6 sections (Owner / CEO details, company, Social, Experience, Interests, Declaration)
 //   FORM C  Builder & Developer         6 sections (Owner / Director details, company, Social, What you build + Main Projects, Services Needed, Declaration)
-//   FORM D  Authorised Project Dealer   6 sections (+ Project Authorisation, "+ Add another authorised project")
+//   FORM D  Authorised Project Dealer   5 sections (+ Project Authorisation, "+ Add another authorised project")
+//   FORM E  Investor & Property Owner   3 sections (Personal & Contact, What you are looking for, Declaration)
 // - Jo category chuni (jaise "Sub-Dealer") wahi form ka naam: "Sub-Dealer Registration".
 //   "Registering As" se form ke andar bhi badal sakte hain, data wahi rehta hai.
 // - Dropdowns: WhatsApp "Same as personal number", District, Housing societies (city wise, A to Z, khud bhi likh sakte),
@@ -61,11 +62,13 @@ import {
   EMPTY_PROJECT,
   REG_SECTIONS,
   clearDraft,
+  partsOf,
   saveDraft,
   type EnrolDraft,
   type MainProjectDraft,
   type ProjectDraft,
   type RegSection,
+  type RegSectionKey,
 } from "./types";
 import { cityFromDistrict, dealsInFromExperience, experiencePayload, socialFields, socialFromLinks } from "./mapping";
 import { SeasonMark } from "./IndividualEnrolment";
@@ -196,7 +199,8 @@ export default function RegistrationForm({
   const role = found?.category.role ?? form.categories[0].role;
   const cfg = ROLE_FORMS[role];
   // PDF: Form B aur C me profile picture nahi
-  const hasPhoto = formId !== "B" && formId !== "C";
+  // Form E (Investor / Owner, chhota form) me bhi photo nahi
+  const hasPhoto = formId !== "B" && formId !== "C" && formId !== "E";
 
   const [d, setD] = useState<EnrolDraft>(() => ({ ...EMPTY_DRAFT, ...(initial ?? {}), category }));
   const [step, setStep] = useState(Math.min(initialStep, LAST));
@@ -289,8 +293,9 @@ export default function RegistrationForm({
   /* ---------- validation ---------- */
   function validate(i: number): Errors {
     const e: Errors = {};
-    const key = sections[i].key;
-    if (key === "personal") {
+    const parts = partsOf(sections[i]);
+    const has = (k: RegSectionKey) => parts.includes(k);
+    if (has("personal")) {
       if (d.name.trim().length < 2) e.name = "Enter your full name as on your CNIC.";
       if (d.fatherName.trim().length < 2) e.fatherName = "Enter your father's name.";
       if (!CNIC_RE.test(d.cnic)) e.cnic = "Enter your CNIC as 00000-0000000-0.";
@@ -301,7 +306,7 @@ export default function RegistrationForm({
       if (!d.district) e.district = "Choose your district.";
       if (d.address.trim().length < 5) e.address = "Enter your complete current address.";
     }
-    if (key === "business") {
+    if (has("business")) {
       if (!d.category) e.category = "Choose what you are registering as.";
       if (d.bEstYear && !yearOk(d.bEstYear)) e.bEstYear = "Enter a year like 2018.";
       if (formId === "B") {
@@ -321,20 +326,20 @@ export default function RegistrationForm({
         if (d.bAddress.trim().length < 5) e.bAddress = "Enter your office address.";
       }
     }
-    if (key === "social") {
+    if (has("social") || has("socialServices")) {
       SOCIAL_FIELDS.forEach((f) => {
         const v = d.links[f.value]?.trim();
         if (v && !LINK_RE.test(v)) e[`link.${f.value}`] = "Remove spaces from the link.";
       });
     }
-    if (key === "experience" && formId === "D") {
+    if (has("experience") && formId === "D") {
       d.projects.forEach((p, j) => {
         if (p.name.trim().length < 2) e[`p${j}.name`] = "Enter the project or society name.";
         if (p.developer.trim().length < 2) e[`p${j}.developer`] = "Enter the developer name.";
         if (!p.unitsSold) e[`p${j}.unitsSold`] = "Enter how many units or files you sold.";
       });
     }
-    if (key === "experience" && formId === "C") {
+    if (has("experience") && formId === "C") {
       if (!d.buildTypes.length) e.buildTypes = "Choose at least one thing you build.";
       const filled = d.mainProjects.filter((m) => m.name.trim() || m.location.trim() || m.status);
       if (!filled.length) e.mainProjects = "Add at least one of your main projects.";
@@ -343,19 +348,19 @@ export default function RegistrationForm({
       });
       if (filled.length && !e.mainProjects && d.mainProjects[0] && !filled.some((m) => m.name.trim().length >= 2)) e["m0.name"] = "Enter the project name.";
     }
-    if (key === "services") {
+    if (has("services") || has("socialServices")) {
       if (!d.servicesNeeded.length) e.servicesNeeded = "Choose at least one service you need.";
     }
-    if (key === "interests") {
+    if (has("interests")) {
       if (!d.iCities.length) e.iCities = "Choose at least one city.";
       if (!d.iSocieties.length) e.iSocieties = "Choose or type at least one housing society.";
       if (!d.iTypes.length) e.iTypes = "Choose or type at least one business interest.";
     }
-    if (key === "education") {
+    if (has("education")) {
       if (!d.qualLevel) e.qualLevel = "Choose your highest qualification.";
       if (d.qualYear && !yearOk(d.qualYear)) e.qualYear = "Enter the year you passed, like 2018.";
     }
-    if (key === "declaration") {
+    if (has("declaration")) {
       if (!d.agreeTruth) e.agreeTruth = "Please tick to confirm before you submit.";
       if (!passwordOk(password)) e.password = "Your password does not meet all the rules.";
       if (password !== confirm) e.confirm = "Passwords do not match.";
@@ -467,7 +472,7 @@ export default function RegistrationForm({
           city: formId === "B" || formId === "C" ? t(d.bCity) : undefined,
           staff: formId === "B" ? t(d.bStaff) : undefined,
         },
-        experience: formId === "C" ? undefined : experiencePayload(d.exp),
+        experience: formId === "C" || formId === "E" ? undefined : experiencePayload(d.exp),
         social: social.length ? social : undefined,
         interest: formId === "C" ? undefined : { cities: d.iCities, societies: d.iSocieties, types: d.iTypes },
         buildTypes: formId === "C" ? d.buildTypes : undefined,
@@ -555,6 +560,10 @@ export default function RegistrationForm({
   }
 
   const sec = sections[step];
+  const secParts = partsOf(sec);
+  const secHas = (k: RegSectionKey) => secParts.includes(k);
+  /** Ek step me doosra hissa ho to us ka chhota heading */
+  const combined = secParts.length > 1;
   const next = step < LAST ? sections[step + 1] : null;
   const title = `${d.category || form.categories[0].label} Registration`;
 
@@ -587,13 +596,18 @@ export default function RegistrationForm({
         {/* ================= Side rail (halki): form, sections, phase 1, help ================= */}
         <aside className="border-b border-neutral-200 bg-[#f6f5f2] lg:border-b-0 lg:border-r">
           <div className="p-4 sm:px-6 lg:sticky lg:top-3 lg:max-h-[calc(calc(100dvh/var(--z))_-_24px)] lg:overflow-y-auto lg:p-6 [scrollbar-width:thin]">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 lg:flex-col lg:items-start">
               <div className="min-w-0">
-                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand-700">Form {formId}</p>
-                <p className="truncate text-[15px] font-extrabold text-ink">{d.category || form.title}</p>
+                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-brand-700">Registering as</p>
+                <p className="text-[16px] font-extrabold leading-snug text-ink">{d.category || form.title}</p>
               </div>
-              <button type="button" onClick={onChangeForm} className="shrink-0 text-[12.5px] font-semibold text-ink underline decoration-neutral-400 underline-offset-4 hover:decoration-brand-500">
-                Change form
+              <button
+                type="button"
+                onClick={onChangeForm}
+                className="inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-ink/25 bg-white px-3.5 text-[12.5px] font-bold text-ink shadow-sm transition-colors duration-200 hover:border-brand-500 hover:bg-brand-50 hover:text-brand-700"
+              >
+                <FontAwesomeIcon icon={faArrowLeft} className="h-3 w-3" />
+                Change category
               </button>
             </div>
 
@@ -737,7 +751,7 @@ export default function RegistrationForm({
                 <SectionHead n={step} s={sec} />
 
                 {/* ================= Personal & Contact ================= */}
-                {sec.key === "personal" && (
+                {secHas("personal") && (
                   <div>
                     {hasPhoto && (
                       <div className="mb-5" data-err={!!errors.photo}>
@@ -819,7 +833,7 @@ export default function RegistrationForm({
                           lead={<WhatsAppIcon className="h-[18px] w-[18px] text-[#25D366]" />}
                         />
                       </F>
-                      <F id="email" label="Business Email" req error={errors.email}>
+                      <F id="email" label={formId === "E" ? "Email" : "Business Email"} req error={errors.email}>
                         <In
                           id="email"
                           type="email"
@@ -878,7 +892,7 @@ export default function RegistrationForm({
                 )}
 
                 {/* ================= Business Information ================= */}
-                {sec.key === "business" && formId === "A" && (
+                {secHas("business") && formId === "A" && (
                   <Grid cols={3}>
                     {registeringAs}
                     <F id="bName" label="Business Name / Working Under" hint="Sub-dealers, sales and referral agents: name of your dealer">
@@ -897,7 +911,7 @@ export default function RegistrationForm({
                   </Grid>
                 )}
 
-                {sec.key === "business" && formId === "B" && (
+                {secHas("business") && formId === "B" && (
                   <Grid cols={3}>
                     {registeringAs}
                     <F id="bName" label="Company Name" req error={errors.bName}>
@@ -918,7 +932,7 @@ export default function RegistrationForm({
                   </Grid>
                 )}
 
-                {sec.key === "business" && formId === "C" && (
+                {secHas("business") && formId === "C" && (
                   <Grid cols={3}>
                     {registeringAs}
                     <F id="bName" label="Company / Society Name" req error={errors.bName}>
@@ -936,7 +950,7 @@ export default function RegistrationForm({
                   </Grid>
                 )}
 
-                {sec.key === "business" && formId === "D" && (
+                {secHas("business") && formId === "D" && (
                   <Grid cols={3}>
                     {registeringAs}
                     <F id="bName" label="Dealer / Firm Name" req error={errors.bName}>
@@ -956,7 +970,8 @@ export default function RegistrationForm({
                 )}
 
                 {/* ================= Social Media ================= */}
-                {sec.key === "social" && (
+                {secHas("social") && combined && <SubHead title="Social Media Accounts" text="Optional, add links to the accounts you use for your business." />}
+                {secHas("social") && (
                   <Grid>
                     {SOCIAL_FIELDS.map((f) => {
                       const err = errors[`link.${f.value}`];
@@ -998,7 +1013,7 @@ export default function RegistrationForm({
 
                 {/* ================= Professional Experience (+ Form D: Project Authorisation) ================= */}
                 {/* ================= Form C: What do you build? + Your Main Projects ================= */}
-                {sec.key === "experience" && formId === "C" && (
+                {secHas("experience") && formId === "C" && (
                   <div className="space-y-7">
                     <div>
                       <p className="mb-2.5 px-0.5 text-[13px] font-semibold text-ink sm:text-[13.5px]">
@@ -1062,18 +1077,57 @@ export default function RegistrationForm({
                   </div>
                 )}
 
-                {/* ================= Form C: Services Needed ================= */}
-                {sec.key === "services" && (
+                {/* ================= Form C: Services Needed + Social Media (ek hi step, taake khaali jagah na bache) ================= */}
+                {secHas("socialServices") && (
                   <div>
                     <p className="mb-2.5 px-0.5 text-[13px] font-semibold text-ink sm:text-[13.5px]">
                       Choose all that apply <span className="text-brand-600">*</span>
                     </p>
                     <CheckChips id="servicesNeeded" label="Services Needed" options={SERVICES_NEEDED} values={d.servicesNeeded} onChange={(v) => set("servicesNeeded", v)} error={errors.servicesNeeded} />
                     {errors.servicesNeeded && <p className="mt-1.5 px-0.5 text-[12.5px] font-medium text-red-700">{errors.servicesNeeded}</p>}
+
+                    <SubHead title="Social Media Accounts" text="Optional, add links to the accounts you use for your business." />
+                    <Grid>
+                      {SOCIAL_FIELDS.map((f) => {
+                        const err = errors[`link.${f.value}`];
+                        return (
+                          <F
+                            key={f.value}
+                            id={`link-${f.value}`}
+                            label={f.label}
+                            error={err}
+                            badge={
+                              <span className="flex items-center gap-1">
+                                {f.icons.map((ic) => (
+                                  <SocialBadge key={ic} platform={ic} size={18} />
+                                ))}
+                              </span>
+                            }
+                          >
+                            <In
+                              id={`link-${f.value}`}
+                              inputMode="url"
+                              autoCapitalize="none"
+                              autoCorrect="off"
+                              spellCheck={false}
+                              placeholder={f.placeholder}
+                              value={d.links[f.value]}
+                              onValue={(v) => {
+                                set("links", { ...d.links, [f.value]: v });
+                                clearErr(`link.${f.value}`);
+                              }}
+                              maxLength={300}
+                              error={err}
+                              ok={!!d.links[f.value]?.trim() && LINK_RE.test(d.links[f.value].trim())}
+                            />
+                          </F>
+                        );
+                      })}
+                    </Grid>
                   </div>
                 )}
 
-                {sec.key === "experience" && formId !== "C" && (
+                {secHas("experience") && formId !== "C" && (
                   <div>
                     <EnrolExperience value={d.exp} onChange={(v) => set("exp", v)} />
 
@@ -1192,7 +1246,7 @@ export default function RegistrationForm({
                 )}
 
                 {/* ================= Future Business Interests ================= */}
-                {sec.key === "interests" && (
+                {secHas("interests") && (
                   <Grid cols={3}>
                     <F id="iCity" label="City" req error={errors.iCities}>
                       <MultiSelect id="iCity" values={d.iCities} onChange={(v) => set("iCities", v)} options={ALL_CITIES} placeholder="Select city" allowOther max={40} error={errors.iCities} />
@@ -1209,7 +1263,7 @@ export default function RegistrationForm({
                         error={errors.iSocieties}
                       />
                     </F>
-                    <F id="iTypes" label="Business Interest Type" req error={errors.iTypes}>
+                    <F id="iTypes" label={formId === "E" ? "Property Type" : "Business Interest Type"} req error={errors.iTypes}>
                       <MultiSelect
                         id="iTypes"
                         values={d.iTypes}
@@ -1226,7 +1280,8 @@ export default function RegistrationForm({
                 )}
 
                 {/* ================= Educational Qualification (Form A) ================= */}
-                {sec.key === "education" && (
+                {secHas("education") && combined && <SubHead title="Educational Qualification" text="Your highest completed qualification." />}
+                {secHas("education") && (
                   <Grid cols={3}>
                     <F id="qualLevel" label="Highest Qualification" req error={errors.qualLevel}>
                       <Dropdown
@@ -1242,7 +1297,14 @@ export default function RegistrationForm({
                       />
                     </F>
                     <F id="qualSubject" label="Major Subjects">
-                      <Combo id="qualSubject" value={d.qualSubject} onChange={txt("qualSubject")} options={subjects} placeholder="e.g. Civil Technology" />
+                      <Combo
+                        id="qualSubject"
+                        value={d.qualSubject}
+                        onChange={txt("qualSubject")}
+                        options={subjects}
+                        placeholder={d.qualLevel ? "Choose or type your subjects" : "Choose qualification first"}
+                        emptyText={d.qualLevel ? "No list for this level. Type your subjects." : "First choose your Highest Qualification, then the subjects list opens here."}
+                      />
                     </F>
                     <F id="qualYear" label="Passing Year" error={errors.qualYear}>
                       <In id="qualYear" inputMode="numeric" placeholder="e.g. 2018" value={d.qualYear} onValue={(v) => set("qualYear", digits(v, 4))} ok={yearOk(d.qualYear)} maxLength={4} error={errors.qualYear} />
@@ -1251,7 +1313,8 @@ export default function RegistrationForm({
                 )}
 
                 {/* ================= Declaration ================= */}
-                {sec.key === "declaration" && (
+                {secHas("declaration") && combined && <SubHead title="Declaration" text="Please read and tick before you submit." />}
+                {secHas("declaration") && (
                   <div>
                     <label
                       data-err={!!errors.agreeTruth}

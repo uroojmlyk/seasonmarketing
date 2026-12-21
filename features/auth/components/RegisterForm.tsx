@@ -155,7 +155,7 @@ export default function RegisterForm({ initialRole }: RegisterFormProps) {
 
   const saved = typeof window !== "undefined" ? loadDraft() : null;
   return (
-    <div className="mx-auto w-full max-w-[1200px] border border-neutral-200 bg-white px-4 py-5 text-ink shadow-[0_30px_80px_-28px_rgba(0,0,0,0.55)] sm:px-7 sm:py-7 2xl:max-w-[1360px]">
+    <div className="mx-auto w-full max-w-[1200px] rounded-2xl border border-neutral-200 bg-white px-4 py-5 text-ink shadow-[0_30px_80px_-28px_rgba(0,0,0,0.55)] sm:rounded-3xl sm:px-8 sm:py-8 2xl:max-w-[1360px]">
       <CategoryPicker selected={saved?.form ? saved.data.category : undefined} onPick={pick} onSimple={simple} />
     </div>
   );

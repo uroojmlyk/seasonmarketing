@@ -5,12 +5,13 @@
 //   FORM B  Agency & Marketing Company    (2 categories)
 //   FORM C  Builder & Developer           (2 categories)
 //   FORM D  Authorised Project Dealer     (1 category)
+//   FORM E  Investor & Property Owner     (2 categories, chhota 3 step form)
 // Har category ek account role par jati hai (dashboard, permissions wahi rehte hain),
 // aur asal category ka naam profile.enrolment.category me save hota hai.
 
 import type { PublicRoleId } from "@/lib/auth/role-config";
 
-export type RegFormId = "A" | "B" | "C" | "D";
+export type RegFormId = "A" | "B" | "C" | "D" | "E";
 
 export interface RegCategory {
   label: string;
@@ -35,7 +36,7 @@ export const REG_FORMS: RegForm[] = [
       { label: "Property Dealer / Agent", role: "agent" },
       { label: "Sub-Dealer", role: "agent" },
       { label: "Sales Agent", role: "agent" },
-      { label: "Property Consultant", role: "consultant" },
+      { label: "Property Consultant / Advisor", role: "consultant" },
       { label: "Referral Agent", role: "agent" },
     ],
   },
@@ -46,6 +47,9 @@ export const REG_FORMS: RegForm[] = [
     categories: [
       { label: "Real Estate Agency", role: "agency_admin" },
       { label: "Property Marketing Company", role: "marketing_company" },
+      { label: "Real Estate Marketing Company", role: "marketing_company" },
+      { label: "Real Estate Advertisements Firm", role: "marketing_company" },
+      { label: "Property Management Company", role: "property_manager" },
     ],
   },
   {
@@ -63,10 +67,20 @@ export const REG_FORMS: RegForm[] = [
     blurb: "For dealers authorised by a developer to sell a project.",
     categories: [{ label: "Authorized Project Dealer", role: "agent" }],
   },
+  {
+    // Chhota form (3 steps): sirf personal, kya chahiye, declaration. Business / experience nahi.
+    id: "E",
+    title: "Investor & Property Owner",
+    blurb: "For people who buy, sell or rent out their own property.",
+    categories: [
+      { label: "Investor", role: "buyer_tenant" },
+      { label: "Property Owner / Direct Owner", role: "owner" },
+    ],
+  },
 ];
 
 /** Jin forms ka naya (PDF wala) design bana hai */
-export const NEW_FORM_IDS = ["A", "B", "C", "D"] as const;
+export const NEW_FORM_IDS = ["A", "B", "C", "D", "E"] as const;
 export type NewFormId = (typeof NEW_FORM_IDS)[number];
 export const isNewFormId = (id: string | undefined): id is NewFormId => !!id && (NEW_FORM_IDS as readonly string[]).includes(id);
 
@@ -76,7 +90,18 @@ export function regForm(id: RegFormId): RegForm {
   return REG_FORMS.find((f) => f.id === id) ?? REG_FORMS[0];
 }
 
+/** Purane naam (database me pehle se save) -> naya naam. Purane users ka data tootne na paye. */
+export const LEGACY_CATEGORY_LABELS: Record<string, string> = {
+  "Property Consultant": "Property Consultant / Advisor",
+};
+
+/** Category ka naam naye naam me (purana ho to) */
+export function normalizeCategory<T>(label: T): T {
+  return (typeof label === "string" && LEGACY_CATEGORY_LABELS[label] ? LEGACY_CATEGORY_LABELS[label] : label) as T;
+}
+
 export function findCategory(label: string | undefined): { form: RegForm; category: RegCategory } | null {
+  label = normalizeCategory(label);
   if (!label) return null;
   for (const form of REG_FORMS) {
     const category = form.categories.find((c) => c.label === label);
@@ -91,11 +116,17 @@ export function categoryForRole(role: string | undefined): string | undefined {
     case "agent":
       return "Property Dealer / Agent";
     case "consultant":
-      return "Property Consultant";
+      return "Property Consultant / Advisor";
     case "agency_admin":
       return "Real Estate Agency";
     case "marketing_company":
       return "Property Marketing Company";
+    case "property_manager":
+      return "Property Management Company";
+    case "buyer_tenant":
+      return "Investor";
+    case "owner":
+      return "Property Owner / Direct Owner";
     case "contractor":
       return "Builder / Construction Company";
     case "developer":

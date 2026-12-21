@@ -81,10 +81,10 @@ export interface IUserProfile {
 }
 
 export interface IEnrolment {
-  /** 1 = purana 3 step form, 2 = 8 section enrollment form, 3 = registration forms A / B / C / D */
+  /** 1 = purana 3 step form, 2 = 8 section enrollment form, 3 = registration forms A / B / C / D / E */
   version: number;
   /** Version 3: form aur asal category (jaise "Sub-Dealer") */
-  form?: "A" | "B" | "C" | "D";
+  form?: "A" | "B" | "C" | "D" | "E";
   category?: string;
   /** Form D: authorised projects */
   projects?: {
