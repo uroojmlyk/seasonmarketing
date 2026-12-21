@@ -652,6 +652,7 @@ function ProfileView({ profile, reload }: { profile: AccountProfile; reload: () 
                 phone: profile.phone,
                 whatsapp: profile.business.whatsapp,
                 cnicMasked: profile.cnicMasked,
+                details: profile.business.details ?? {},
                 photo: photoDoc ? { id: photoDoc.id, url: photoDoc.url ?? profile.avatarUrl ?? "" } : null,
               }}
               onSave={saveEnrol}

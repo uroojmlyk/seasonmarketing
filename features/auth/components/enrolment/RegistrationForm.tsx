@@ -42,6 +42,7 @@ import { BUSINESS_INTEREST_GROUPS, BUSINESS_ROLES, QUALIFICATIONS, SOCIETIES_BY_
 import {
   BUILD_PROJECT_STATUS,
   BUILD_TYPES,
+  FORM_E_DETAIL_KEYS,
   HELP_EMAIL,
   HELP_PHONE,
   PROJECT_AUTHORISED_FOR,
@@ -169,6 +170,12 @@ const Grid = ({ cols = 2, children }: { cols?: 2 | 3 | 4; children: ReactNode })
 
 /* ================================================================= */
 
+/** Form E (Owner) ke zaroori sawalon ki saaf error lines */
+const DETAIL_ERR: Record<string, string> = {
+  intent: "Choose sell, rent out, or both.",
+  property_type: "Choose the type of your property.",
+};
+
 export default function RegistrationForm({
   formId,
   category,
@@ -191,12 +198,23 @@ export default function RegistrationForm({
 }) {
   const router = useRouter();
   const topRef = useRef<HTMLDivElement>(null);
-  const sections = REG_SECTIONS[formId];
-  const LAST = sections.length - 1;
   const form = regForm(formId);
   const found = findCategory(category);
   const role = found?.category.role ?? form.categories[0].role;
   const cfg = ROLE_FORMS[role];
+  // Form E: Owner ke liye "Your Property" step, Investor ke liye nahi
+  const sections =
+    formId !== "E"
+      ? REG_SECTIONS[formId]
+      : role === "owner"
+        ? REG_SECTIONS.E.map((s) =>
+            s.key === "interests" ? { ...s, title: "Declaration", short: "Submit", text: "Also looking to buy? Add it below (optional), then read, tick and submit." } : s
+          )
+        : REG_SECTIONS.E.filter((s) => s.key !== "property");
+  const LAST = sections.length - 1;
+  /** Form E: account type ke sawal (role-fields.ts se, taake server ki list se match karein) */
+  const detailKeys = formId === "E" ? FORM_E_DETAIL_KEYS[role] ?? [] : [];
+  const detailFields = cfg.fields.filter((f) => detailKeys.includes(f.name));
   // PDF: Form B aur C me profile picture nahi
   // Form E (Investor / Owner, chhota form) me bhi photo nahi
   const hasPhoto = formId !== "B" && formId !== "C" && formId !== "E";
@@ -348,6 +366,12 @@ export default function RegistrationForm({
         if (d.bAddress.trim().length < 5) e.bAddress = "Enter your complete business address.";
       }
     }
+    if (has("property")) {
+      // Owner: "I want to" aur "Property type" zaroori, baaki optional
+      detailFields.forEach((f) => {
+        if (f.required && !d.roleDetails[f.name]) e[`rd.${f.name}`] = DETAIL_ERR[f.name] ?? "Please fill this.";
+      });
+    }
     if (has("social") || has("socialServices")) {
       d.social.forEach((r, j) => {
         const v = r.url.trim();
@@ -474,6 +498,10 @@ export default function RegistrationForm({
       areas: cfg.areas ? t(areaText) || (formId === "C" ? t(city) : undefined) : undefined,
       dealsIn: cfg.showDealsIn && dealsIn.length ? dealsIn : undefined,
       ...socialFields(social),
+      // Form E: Owner ki property / Investor ka budget (account ke "details" me, dashboard aur admin dikhate hain)
+      details: detailKeys.length
+        ? Object.fromEntries(detailKeys.map((k) => [k, (d.roleDetails[k] ?? "").trim()]).filter(([, v]) => v))
+        : undefined,
       // Declaration ka ek hi tick: sach, Code of Conduct, Terms / Privacy aur WhatsApp leads
       whatsappUpdates: d.agreeTruth,
       agreeTruth: d.agreeTruth,
@@ -597,6 +625,27 @@ export default function RegistrationForm({
   const combined = secParts.length > 1;
   const next = step < LAST ? sections[step + 1] : null;
   const title = `${d.category || form.categories[0].label} Registration`;
+
+  /** Form E: role-fields.ts ka ek sawal (select = dropdown, text = khana) */
+  const detailField = (name: string) => {
+    const f = detailFields.find((x) => x.name === name);
+    if (!f) return null;
+    const id = `rd-${f.name}`;
+    const err = errors[`rd.${f.name}`];
+    const onVal = (v: string) => {
+      setD((p) => ({ ...p, roleDetails: { ...p.roleDetails, [f.name]: v } }));
+      clearErr(`rd.${f.name}`);
+    };
+    return (
+      <F key={f.name} id={id} label={f.label} req={f.required && secHas("property")} error={err}>
+        {f.type === "select" ? (
+          <Dropdown id={id} value={d.roleDetails[f.name] ?? ""} onChange={onVal} options={[...(f.options ?? [])]} placeholder="Select" error={err} />
+        ) : (
+          <In id={id} placeholder={f.placeholder} value={d.roleDetails[f.name] ?? ""} onValue={onVal} maxLength={f.max ?? 120} error={err} />
+        )}
+      </F>
+    );
+  };
 
   /** Social lines ki errors (index -> message) */
   const socialErrors = Object.fromEntries(
@@ -990,6 +1039,13 @@ export default function RegistrationForm({
                   </div>
                 )}
 
+                {/* ================= Form E (Owner): Your Property ================= */}
+                {secHas("property") && (
+                  <Grid cols={3}>
+                    {detailKeys.map((k) => detailField(k))}
+                  </Grid>
+                )}
+
                 {/* ================= Business Information ================= */}
                 {/* Category upar chuni ja chuki hai, is liye "Registering As" yahan dobara nahi */}
                 {secHas("business") && formId === "A" && (
@@ -1246,10 +1302,16 @@ export default function RegistrationForm({
                 {/* ================= Future Business Interests ================= */}
                 {secHas("interests") && (
                   <SubHead
-                    title={formId === "E" ? "What You Are Looking For" : "Future Business Interests"}
+                    title={formId === "E" ? (role === "owner" ? "Also Looking to Buy?" : "What You Are Looking For") : "Future Business Interests"}
                     optional
                     text={formId === "E" ? "Cities, societies and property types you want." : "Where you want to grow your business next."}
                   />
+                )}
+                {/* Investor: aap kaun hain + budget (optional) */}
+                {secHas("interests") && formId === "E" && role !== "owner" && detailKeys.length > 0 && (
+                  <div className="mb-4">
+                    <Grid>{detailKeys.map((k) => detailField(k))}</Grid>
+                  </div>
                 )}
                 {secHas("interests") && (
                   <Grid cols={3}>

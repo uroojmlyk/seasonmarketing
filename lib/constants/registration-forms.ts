@@ -155,3 +155,12 @@ export const SERVICES_NEEDED = ["Project marketing", "Dealer network & sales", "
 /** Help line (choose page aur form ke neeche) */
 export const HELP_PHONE = "0340-5728128";
 export const HELP_EMAIL = "marketing@seasonmarketing.com.pk";
+
+/**
+ * Form E me account type ke kaun se sawal (role-fields.ts ke "details" khane) poochte hain.
+ * Owner: apni property. Investor: aap kaun hain aur budget. Database me user.profile.details me jate hain.
+ */
+export const FORM_E_DETAIL_KEYS: Partial<Record<PublicRoleId, string[]>> = {
+  owner: ["intent", "property_type", "location", "size", "demand", "agent_contact"],
+  buyer_tenant: ["type", "budget"],
+};

@@ -83,6 +83,8 @@ export interface EnrolDraft {
   mainProjects: MainProjectDraft[];
   /** Form C: Services Needed */
   servicesNeeded: string[];
+  /** Form E: account type ke sawal (Owner: apni property; Investor: aap kaun, budget). role-fields.ts ki keys */
+  roleDetails: Record<string, string>;
 
   /* 5. Professional Experience */
   exp: ExperienceDraft;
@@ -158,6 +160,7 @@ export const EMPTY_DRAFT: EnrolDraft = {
   buildTypes: [],
   mainProjects: [EMPTY_MAIN_PROJECT, EMPTY_MAIN_PROJECT],
   servicesNeeded: [],
+  roleDetails: {},
   exp: EMPTY_EXP,
   links: EMPTY_LINKS,
   iCities: [],
@@ -201,7 +204,7 @@ export const ENROL_SECTIONS = [
 
 /* ---------------- Registration forms A / B / D (PDF ke sections) ---------------- */
 
-export type RegSectionKey = "personal" | "business" | "social" | "experience" | "interests" | "education" | "services" | "socialServices" | "declaration";
+export type RegSectionKey = "personal" | "business" | "social" | "experience" | "interests" | "education" | "services" | "socialServices" | "property" | "declaration";
 export interface RegSection {
   key: RegSectionKey;
   title: string;
@@ -291,9 +294,18 @@ export const REG_SECTIONS: Record<"A" | "B" | "C" | "D" | "E", RegSection[]> = {
     { key: "experience", title: "Professional Experience", short: "Experience", text: EXP_TEXT, tag: "Required" },
     INTERESTS_SEC,
   ],
-  // Investor / Property Owner: chhota form, sirf 2 steps
+  // Investor / Property Owner: chhota form.
+  // Owner: 3 steps (Personal, Your Property, Declaration). Investor: 2 steps ("property" step nahi,
+  // RegistrationForm role dekh ke hata deta hai).
   E: [
     { key: "personal", title: "Personal & Contact Information", short: "Personal & Contact", text: "Write your details exactly as on your CNIC, then how we can reach you.", tag: "Required" },
+    {
+      key: "property",
+      title: "Your Property",
+      short: "Your Property",
+      text: "Tell us about the property you want to sell or rent out.",
+      tag: "Required",
+    },
     {
       key: "interests",
       parts: ["interests", "declaration"],
@@ -328,6 +340,7 @@ export function loadDraft(): SavedDraft | null {
     data.exp = { ...EMPTY_EXP, ...(d.data.exp ?? {}) };
     data.links = { ...EMPTY_LINKS, ...(d.data.links ?? {}) };
     data.social = Array.isArray(d.data.social) ? d.data.social : [];
+    data.roleDetails = d.data.roleDetails && typeof d.data.roleDetails === "object" ? d.data.roleDetails : {};
     data.projects = Array.isArray(d.data.projects) && d.data.projects.length ? d.data.projects.map((p) => ({ ...EMPTY_PROJECT, ...p })) : [EMPTY_PROJECT];
     data.mainProjects =
       Array.isArray(d.data.mainProjects) && d.data.mainProjects.length ? d.data.mainProjects.map((p) => ({ ...EMPTY_MAIN_PROJECT, ...p })) : [EMPTY_MAIN_PROJECT, EMPTY_MAIN_PROJECT];

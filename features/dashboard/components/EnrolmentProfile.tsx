@@ -38,6 +38,7 @@ import {
   PROJECT_AUTHORISED_FOR,
   SERVICES_NEEDED,
   SITE_OFFICE_OPTIONS,
+  FORM_E_DETAIL_KEYS,
   isNewFormId,
   regForm,
 } from "@/lib/constants/registration-forms";
@@ -83,7 +84,7 @@ const PART_INFO: Partial<Record<RegSectionKey, { title: string; text: string; ta
   services: { title: "Services Needed", text: "What do you want Season Marketing to do for you?", tag: "Required" },
 };
 
-type SectionId = "identity" | "contact" | "education" | "business" | "experience" | "social" | "interests" | "projects" | "services";
+type SectionId = "identity" | "contact" | "education" | "business" | "experience" | "social" | "interests" | "projects" | "services" | "property";
 /** Card ka number, naam aur tarteeb (form ke hisaab se) */
 interface CardMeta {
   n: number;
@@ -93,7 +94,7 @@ interface CardMeta {
   order: number;
 }
 /** Card id -> form section number */
-const SECTION_NO: Record<SectionId, number> = { identity: 0, contact: 1, education: 2, business: 3, experience: 4, social: 5, interests: 6, projects: 4, services: 6 };
+const SECTION_NO: Record<SectionId, number> = { identity: 0, contact: 1, education: 2, business: 3, experience: 4, social: 5, interests: 6, projects: 4, services: 6, property: 6 };
 
 /* ---------------- small parts ---------------- */
 
@@ -245,6 +246,8 @@ export interface EnrolmentProfileData {
   whatsapp?: string | null;
   cnicMasked?: string | null;
   photo?: { id: string; url: string } | null;
+  /** Account type ke sawal (Owner ki property, Investor ka budget): user.profile.details */
+  details?: Record<string, string>;
 }
 
 type Result = { ok: boolean; error?: string };
@@ -267,13 +270,21 @@ export default function EnrolmentProfile({
   const b = e.business ?? {};
   // Registration forms (version 3): Form A / B / D
   const formId = e.version === 3 && isNewFormId(e.form) ? e.form : null;
-  const regSecs = formId ? REG_SECTIONS[formId] : null;
+  // Form E: Investor ke form me "Your Property" step nahi hota (form jaisa hi numbering)
+  const regSecs = formId ? (formId === "E" && role !== "owner" ? REG_SECTIONS.E.filter((x) => x.key !== "property") : REG_SECTIONS[formId]) : null;
+  /** Form E ke sawal (role-fields.ts se) */
+  const detailFields = formId === "E" && cfg ? cfg.fields.filter((f) => (FORM_E_DETAIL_KEYS[role ?? "owner"] ?? []).includes(f.name)) : [];
   /** Card ka number / naam / tarteeb */
   const metaOf = (id: SectionId): CardMeta => {
     if (!regSecs || !formId) {
       const i = SECTION_NO[id === "projects" ? "experience" : id === "services" ? "interests" : id];
       const s = ENROL_SECTIONS[i];
       return { n: i + 1, title: s.title, text: s.text, optional: "optional" in s && s.optional, order: i * 2 };
+    }
+    // Investor: "About You" card interests wale step ke saath (form me bhi wahin poocha jata hai)
+    if (id === "property" && role !== "owner") {
+      const ii = Math.max(0, regSecs.findIndex((x) => partsOf(x).includes("interests")));
+      return { n: ii + 1, title: "About You", text: "Who you are and your budget.", optional: true, order: ii * 4 - 1 };
     }
     const key: RegSectionKey = id === "identity" || id === "contact" ? "personal" : id === "projects" ? "experience" : (id as RegSectionKey);
     // Form me kuch steps mila diye gaye hain (Business + Social, Interests + Education, Services + Social):
@@ -283,7 +294,10 @@ export default function EnrolmentProfile({
     const found = regSecs[i];
     const merged = partsOf(found).length > 1 || found.key === "socialServices";
     // Form E (Investor / Owner) ka interests card apne naam se
-    const info = formId === "E" && key === "interests" ? { title: "What You Are Looking For", text: "Cities, housing societies and property types you want.", tag: "Required" as const } : PART_INFO[key];
+    const info =
+      formId === "E" && key === "interests"
+        ? { title: role === "owner" ? "Also Looking to Buy?" : "What You Are Looking For", text: "Cities, housing societies and property types you want.", tag: "Optional" as const }
+        : PART_INFO[key];
     const s = merged && info ? { ...found, ...info, tag: key === "business" ? found.tag : info.tag } : found;
     const sub = merged ? Math.max(0, key === "social" && found.key === "socialServices" ? 1 : partsOf(found).indexOf(key)) : 0;
     if (id === "identity") return { n: 1, title: formId === "B" ? "Owner / CEO – Personal Information" : formId === "C" ? "Owner / Director – Personal Information" : "Personal Information", text: "Write your details exactly as on your CNIC.", order: 0 };
@@ -377,6 +391,7 @@ export default function EnrolmentProfile({
     servicesNeeded: e.servicesNeeded ?? [],
     exp: savedExp,
     social: savedSocial,
+    details: { ...(data.details ?? {}) } as Record<string, string>,
     /* Business forms (B / C / D): business ke rabte aur office ka pata */
     bContact: fmtMobile(b.phone ?? ""),
     bWhatsapp: fmtMobile(b.whatsapp ?? ""),
@@ -1240,6 +1255,56 @@ export default function EnrolmentProfile({
         />
       )}
 
+      {/* Form E: Owner "Your Property" / Investor "About You" (account ke details) */}
+      {formId === "E" && detailFields.length > 0 && (
+        <Card
+          {...card("property")}
+          onSave={() =>
+            run(
+              // Baaki details (purane / admin wale) mitne na payen
+              { details: { ...(data.details ?? {}), ...Object.fromEntries(detailFields.map((f) => [f.name, t(d.details[f.name] ?? "")])) } },
+              () =>
+                Object.fromEntries(
+                  detailFields.map((f) => [
+                    `rd.${f.name}`,
+                    role === "owner" && f.required && !d.details[f.name] ? (f.name === "intent" ? "Choose sell, rent out, or both." : "Choose the type of your property.") : "",
+                  ])
+                )
+            )
+          }
+          view={
+            <dl className="grid gap-x-6 gap-y-3.5 sm:grid-cols-2 xl:grid-cols-3">
+              {detailFields.map((f) => (
+                <V key={f.name} label={f.label}>
+                  {data.details?.[f.name]}
+                </V>
+              ))}
+            </dl>
+          }
+          edit={
+            <div className="grid gap-x-3 gap-y-3.5 sm:grid-cols-2 sm:gap-x-4 xl:grid-cols-3">
+              {detailFields.map((f) => {
+                const id = `ep-rd-${f.name}`;
+                const err = errs[`rd.${f.name}`];
+                const onVal = (v: string) => {
+                  setD((p) => ({ ...p, details: { ...p.details, [f.name]: v } }));
+                  setErrs((x) => ({ ...x, [`rd.${f.name}`]: "" }));
+                };
+                return (
+                  <F key={f.name} id={id} label={f.label} error={err}>
+                    {f.type === "select" ? (
+                      <Dropdown id={id} value={d.details[f.name] ?? ""} onChange={onVal} options={[...(f.options ?? [])]} placeholder="Select" error={err} />
+                    ) : (
+                      <In id={id} placeholder={f.placeholder} value={d.details[f.name] ?? ""} onValue={onVal} maxLength={f.max ?? 120} error={err} />
+                    )}
+                  </F>
+                );
+              })}
+            </div>
+          }
+        />
+      )}
+
       {/* 7. Future Business Interests (Form C me nahi) */}
       {formId !== "C" && (
       <Card
@@ -1267,7 +1332,7 @@ export default function EnrolmentProfile({
           <dl className="grid gap-x-6 gap-y-3.5 sm:grid-cols-3">
             <V label="City">{e.interest?.cities?.length ? <Chips list={e.interest.cities} /> : ""}</V>
             <V label="Housing societies">{e.interest?.societies?.length ? <Chips list={e.interest.societies} /> : ""}</V>
-            <V label="Business interest type">{interestTypesOf(e).length ? <Chips list={interestTypesOf(e)} /> : ""}</V>
+            <V label={formId === "E" ? "Property type" : "Business interest type"}>{interestTypesOf(e).length ? <Chips list={interestTypesOf(e)} /> : ""}</V>
           </dl>
         }
         edit={
@@ -1287,7 +1352,7 @@ export default function EnrolmentProfile({
                 error={errs.iSocieties}
               />
             </F>
-            <F id="ep-itypes" label="Business interest type" error={errs.iTypes} wide>
+            <F id="ep-itypes" label={formId === "E" ? "Property type" : "Business interest type"} error={errs.iTypes} wide>
               <MultiSelect
                 id="ep-itypes"
                 values={d.iTypes}
