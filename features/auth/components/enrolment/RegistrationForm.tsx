@@ -363,12 +363,10 @@ export default function RegistrationForm({
     }
     if (has("experience") && formId === "C") {
       if (!d.buildTypes.length) e.buildTypes = "Choose at least one thing you build.";
-      const filled = d.mainProjects.filter((m) => m.name.trim() || m.location.trim() || m.status);
-      if (!filled.length) e.mainProjects = "Add at least one of your main projects.";
+      // "Your Main Projects" ab optional: sirf itna check ke location / status likha ho to naam bhi ho
       d.mainProjects.forEach((m, j) => {
         if ((m.location.trim() || m.status) && m.name.trim().length < 2) e[`m${j}.name`] = "Enter the project name.";
       });
-      if (filled.length && !e.mainProjects && d.mainProjects[0] && !filled.some((m) => m.name.trim().length >= 2)) e["m0.name"] = "Enter the project name.";
     }
     if (has("services") || has("socialServices")) {
       if (!d.servicesNeeded.length) e.servicesNeeded = "Choose at least one service you need.";
@@ -510,7 +508,7 @@ export default function RegistrationForm({
         interest: formId === "C" || (!d.iCities.length && !d.iSocieties.length && !d.iTypes.length) ? undefined : { cities: d.iCities, societies: d.iSocieties, types: d.iTypes },
         buildTypes: formId === "C" ? d.buildTypes : undefined,
         mainProjects:
-          formId === "C"
+          formId === "C" && d.mainProjects.some((m) => m.name.trim())
             ? d.mainProjects
                 .filter((m) => m.name.trim())
                 .map((m) => ({ name: m.name.trim(), location: t(m.location), status: m.status || undefined }))
@@ -678,7 +676,7 @@ export default function RegistrationForm({
             ok={EMAIL_RE.test(d.bEmail.trim())}
           />
         </F>
-        <F id="bPhone" label="Personal Number" hint="Optional" error={errors.bPhone}>
+        <F id="bPhone" label="Personal Number" badge={<span className="rounded-full bg-neutral-100 px-2 py-px text-[11px] font-semibold text-neutral-600 ring-1 ring-neutral-200">Optional</span>} error={errors.bPhone}>
           <In id="bPhone" type="tel" inputMode="tel" placeholder="03XX XXXXXXX" value={d.bPhone} onValue={txt("bPhone")} maxLength={16} error={errors.bPhone} />
         </F>
       </Grid>
@@ -929,7 +927,7 @@ export default function RegistrationForm({
                           lead={<WhatsAppIcon className="h-[18px] w-[18px] text-[#25D366]" />}
                         />
                       </F>
-                      <F id="email" label={formId === "A" ? "Business Email" : "Email"} req error={errors.email}>
+                      <F id="email" label={formId === "A" ? "Business Email" : isCompanyForm ? "Personal Email" : "Email"} req error={errors.email}>
                         <In
                           id="email"
                           type="email"
@@ -1060,7 +1058,7 @@ export default function RegistrationForm({
                     </div>
 
                     <div>
-                      <SubHead title="Your Main Projects" />
+                      <SubHead title="Your Main Projects" optional />
                       {errors.mainProjects && <p className="-mt-2 mb-3 px-0.5 text-[12.5px] font-medium text-red-700" data-err="true">{errors.mainProjects}</p>}
                       {/* Desktop par table ke column naam */}
                       <div className="hidden grid-cols-[1.3fr_1fr_1.05fr_40px] gap-3 border-b border-neutral-300 bg-[#f6f5f2] px-3 py-2.5 text-[12px] font-bold uppercase tracking-[0.06em] text-neutral-600 md:grid">

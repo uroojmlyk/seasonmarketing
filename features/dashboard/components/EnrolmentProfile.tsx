@@ -23,7 +23,6 @@ import {
   BUSINESS_ROLES,
   EXPERIENCE_GROUPS,
   QUALIFICATIONS,
-  SOCIAL_FIELDS,
   SOCIETIES_BY_CITY,
   sortAZ,
   subjectsOf,
@@ -31,6 +30,7 @@ import {
 import { Combo, Dropdown, F, In, MultiSelect, StackedLabels } from "@/features/auth/components/enrolment/EnrolUI";
 import EnrolExperience from "@/features/auth/components/enrolment/EnrolExperience";
 import { SocialBadge } from "@/features/auth/components/enrolment/SocialIcons";
+import { SOCIAL_RE, SocialAccounts, cleanSocial, type SocialRow } from "@/features/auth/components/enrolment/SocialAccounts";
 import { ENROL_SECTIONS, REG_SECTIONS, partsOf, type RegSectionKey } from "@/features/auth/components/enrolment/types";
 import {
   BUILD_PROJECT_STATUS,
@@ -48,16 +48,13 @@ import {
   experiencePayload,
   experienceTotal,
   interestTypesOf,
-  linksFromSocial,
   socialFields,
-  socialFromLinks,
   toUrl,
   type SavedEnrolment,
 } from "@/features/auth/components/enrolment/mapping";
 import { Alert, WhatsAppIcon } from "@/features/auth/components/AuthUI";
 import { PassportPhotoField } from "@/features/auth/components/enrolment/EnrolMedia";
 
-const LINK_RE = /^[^\s<>"]{2,300}$/;
 const MOBILE_RE = /^03\d{9}$/;
 const normMobile = (value: string) => {
   let x = value.replace(/[\s-]/g, "");
@@ -290,19 +287,25 @@ export default function EnrolmentProfile({
     const s = merged && info ? { ...found, ...info, tag: key === "business" ? found.tag : info.tag } : found;
     const sub = merged ? Math.max(0, key === "social" && found.key === "socialServices" ? 1 : partsOf(found).indexOf(key)) : 0;
     if (id === "identity") return { n: 1, title: formId === "B" ? "Owner / CEO – Personal Information" : formId === "C" ? "Owner / Director – Personal Information" : "Personal Information", text: "Write your details exactly as on your CNIC.", order: 0 };
-    if (id === "contact") return { n: 1, title: "Contact & Address", text: "Your mobile and WhatsApp are used to send you leads.", order: 1 };
+    if (id === "contact") return { n: 1, title: formId === "B" || formId === "C" || formId === "D" ? "Contact" : "Contact & Address", text: "Your mobile and WhatsApp are used to send you leads.", order: 1 };
     if (id === "projects") return { n: i + 1, title: "Project Authorisation", text: "The project you are authorised to sell", order: i * 4 + 2 };
     return { n: i + 1, title: s.title, text: s.text, optional: s.tag === "Optional", order: i * 4 + sub };
   };
   /** Dashboard se badalne layak categories: isi form ki, aur isi account type (role) ki */
   /** Form B / C: company (head office + city); Form A / D: work area + societies */
   const isCompany = formId === "B" || formId === "C";
+  /** Naye business forms (B / C / D): pata aur rabte business step me (personal me nahi) */
+  const companyForm = formId === "B" || formId === "C" || formId === "D";
   const hasWorkArea = formId === "A" || formId === "D";
   const bNameLabel = formId === "A" ? "Business Name / Working Under" : formId === "B" ? "Company Name" : formId === "C" ? "Company / Society Name" : "Dealer / Firm Name";
   const bAddrLabel = formId === "A" ? "Business Address" : isCompany ? "Head Office Address" : "Office Address";
   const sameRoleCategories = formId ? regForm(formId).categories.filter((c) => c.role === data.role).map((c) => c.label) : [];
   const savedExp = useMemo(() => experienceDraft(e.experience), [e.experience]);
-  const savedLinks = useMemo(() => linksFromSocial(e.social), [e.social]);
+  // Social: wahi { platform, url } list jo form ne save ki (purane 4 khane wale bhi isi list me hote hain)
+  const savedSocial = useMemo<SocialRow[]>(() => {
+    const alias: Record<string, string> = { instagram_tiktok: "instagram", youtube_linkedin: "youtube" };
+    return (e.social ?? []).map((r) => ({ platform: alias[r.platform] ?? r.platform, url: r.url }));
+  }, [e.social]);
 
   const [editing, setEditing] = useState<SectionId | null>(null);
   const [saving, setSaving] = useState(false);
@@ -373,7 +376,14 @@ export default function EnrolmentProfile({
     mainProjects: (e.mainProjects ?? []).map((m) => ({ name: m.name ?? "", location: m.location ?? "", status: m.status ?? "" })),
     servicesNeeded: e.servicesNeeded ?? [],
     exp: savedExp,
-    links: savedLinks,
+    social: savedSocial,
+    /* Business forms (B / C / D): business ke rabte aur office ka pata */
+    bContact: fmtMobile(b.phone ?? ""),
+    bWhatsapp: fmtMobile(b.whatsapp ?? ""),
+    bEmail: b.email ?? "",
+    bPersonal: fmtMobile(b.personalPhone ?? ""),
+    bProvince: b.province ?? "",
+    bDistrict: b.district ?? "",
     iCities: e.interest?.cities ?? [],
     iSocieties: e.interest?.societies ?? [],
     iTypes: interestTypesOf(e),
@@ -489,9 +499,14 @@ export default function EnrolmentProfile({
         onSave={() =>
           run(
             {
-              province: d.province,
-              city: cityFromDistrict(d.province, d.district) || data.city,
-              enrolment: { district: d.district, address: t(d.address) },
+              // Business forms: pata Business card me hai, yahan sirf WhatsApp
+              ...(companyForm
+                ? {}
+                : {
+                    province: d.province,
+                    city: cityFromDistrict(d.province, d.district) || data.city,
+                    enrolment: { district: d.district, address: t(d.address) },
+                  }),
               // WhatsApp sirf badla ho to bhejo
               ...(() => {
                 const wa = normMobile(d.sameWhatsapp ? data.phone ?? "" : d.whatsapp);
@@ -500,9 +515,9 @@ export default function EnrolmentProfile({
             },
             () => ({
               whatsapp: !d.sameWhatsapp && !MOBILE_RE.test(normMobile(d.whatsapp)) ? "Enter a valid WhatsApp number, like 0300 1234567." : "",
-              province: !d.province ? "Choose your province." : "",
-              district: !d.district ? "Choose your district." : "",
-              address: t(d.address).length < 5 ? "Enter your complete current address." : "",
+              province: !companyForm && !d.province ? "Choose your province." : "",
+              district: !companyForm && !d.district ? "Choose your district." : "",
+              address: !companyForm && t(d.address).length < 5 ? "Enter your complete current address." : "",
             })
           )
         }
@@ -510,11 +525,15 @@ export default function EnrolmentProfile({
           <dl className="grid gap-x-6 gap-y-3.5 sm:grid-cols-2">
             <V label="Personal mobile number">{fmtMobile(data.phone)}</V>
             <V label="WhatsApp number">{fmtMobile(data.whatsapp)}</V>
-            <V label="Email (Gmail)">{data.email}</V>
-            <V label="District">{[...new Set([e.district, provinceLabel(data.province)].filter(Boolean))].join(", ")}</V>
-            <V label="Complete current address" wide>
-              {e.address}
-            </V>
+            <V label={companyForm ? "Personal email" : "Email (Gmail)"}>{data.email}</V>
+            {!companyForm && (
+              <>
+                <V label="District">{[...new Set([e.district, provinceLabel(data.province)].filter(Boolean))].join(", ")}</V>
+                <V label="Complete current address" wide>
+                  {e.address}
+                </V>
+              </>
+            )}
           </dl>
         }
         edit={
@@ -553,10 +572,11 @@ export default function EnrolmentProfile({
                   lead={<WhatsAppIcon className="h-[18px] w-[18px] text-[#25D366]" />}
                 />
               </F>
-              <F id="ep-email" label="Email (Gmail)" hint="To change your email, please contact support.">
+              <F id="ep-email" label={companyForm ? "Personal email" : "Email (Gmail)"} hint="To change your email, please contact support.">
                 <In id="ep-email" value={data.email ?? ""} onValue={() => undefined} disabled icon={faEnvelope} placeholder="name@gmail.com" />
               </F>
             </Grid>
+            {!companyForm && (
             <div className="grid gap-x-3 gap-y-3.5 sm:grid-cols-2 sm:gap-x-4 xl:grid-cols-4">
               <F id="ep-province" label="Province" error={errs.province}>
                 <Dropdown
@@ -575,6 +595,7 @@ export default function EnrolmentProfile({
                 <In id="ep-address" placeholder="House, street, area, city" value={d.address} onValue={(v) => set("address", v)} maxLength={250} error={errs.address} />
               </F>
             </div>
+            )}
           </div>
         }
       />
@@ -613,31 +634,47 @@ export default function EnrolmentProfile({
       />
       )}
 
-      {/* 4. Business Information: registration forms (A / B / C / D) */}
+      {/* 4. Business Information: registration forms (A / B / C / D), form jaisi hi tarteeb */}
       {formId && formId !== "E" && (
         <Card
           {...card("business")}
           onSave={() => {
             const yearOk = (y: string) => /^(19|20)\d{2}$/.test(y) && +y <= THIS_YEAR;
+            const city = companyForm ? cityFromDistrict(d.bProvince, d.bDistrict) || d.bDistrict : b.city ?? "";
             const body: Record<string, unknown> = {
               enrolment: {
-                category: d.category || undefined,
                 business: {
                   ...b,
                   name: t(d.bName),
                   establishedYear: d.bEstYear,
-                  address: t(d.bAddress),
-                  workArea: hasWorkArea ? t(d.bWorkArea) : b.workArea ?? "",
-                  societies: hasWorkArea ? d.bSocieties : b.societies ?? [],
-                  city: isCompany ? d.bCity : b.city ?? "",
                   staff: formId === "B" ? d.bStaff : b.staff ?? "",
+                  role: d.bRole,
+                  workArea: t(d.bWorkArea),
+                  societies: d.bSocieties,
+                  address: t(d.bAddress),
+                  ...(companyForm
+                    ? {
+                        phone: normMobile(d.bContact),
+                        whatsapp: normMobile(d.bWhatsapp),
+                        email: t(d.bEmail).toLowerCase(),
+                        personalPhone: d.bPersonal.trim() ? normMobile(d.bPersonal) : "",
+                        province: d.bProvince,
+                        district: d.bDistrict,
+                        city,
+                      }
+                    : {}),
                 },
+                // Business forms: account ka pata bhi yahi (form bhi yahi save karta hai)
+                ...(companyForm ? { district: d.bDistrict, address: t(d.bAddress) } : {}),
               },
             };
+            if (companyForm) {
+              body.province = d.bProvince;
+              body.city = city || data.city;
+            }
             if (cfg?.businessName) body.businessName = t(d.bName);
             if (business) body.officeAddress = t(d.bAddress);
-            if (cfg?.areas && hasWorkArea) body.areas = [t(d.bWorkArea), ...d.bSocieties].filter(Boolean).join(", ").slice(0, 300);
-            if (cfg?.areas && formId === "C" && d.bCity) body.areas = d.bCity;
+            if (cfg?.areas) body.areas = [t(d.bWorkArea), ...d.bSocieties].filter(Boolean).join(", ").slice(0, 300) || (companyForm ? city : "");
             return run(body, () => ({
               bEstYear: (isCompany || d.bEstYear) && !yearOk(d.bEstYear) ? "Enter a year like 2018." : "",
               bName:
@@ -648,72 +685,125 @@ export default function EnrolmentProfile({
                       ? "Enter your company or society name."
                       : "Enter your dealer or firm name."
                   : "",
-              bAddress: formId !== "A" && t(d.bAddress).length < 5 ? (isCompany ? "Enter your head office address." : "Enter your office address.") : "",
-              bCity: isCompany && !d.bCity ? "Choose the city of your head office." : "",
+              bContact: companyForm && !MOBILE_RE.test(normMobile(d.bContact)) ? "Enter your business number, like 0300 1234567." : "",
+              bWhatsapp: companyForm && !MOBILE_RE.test(normMobile(d.bWhatsapp)) ? "Enter your business WhatsApp number." : "",
+              bEmail: companyForm && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t(d.bEmail)) ? "Enter a valid business email." : "",
+              bPersonal: companyForm && d.bPersonal.trim() && !MOBILE_RE.test(normMobile(d.bPersonal)) ? "Enter a valid mobile number, or leave it empty." : "",
+              bProvince: companyForm && !d.bProvince ? "Choose the province of your office." : "",
+              bDistrict: companyForm && !d.bDistrict ? "Choose the district of your office." : "",
+              bAddress: companyForm && t(d.bAddress).length < 5 ? "Enter your complete business address." : "",
             }));
           }}
           view={
-            <dl className="grid gap-x-6 gap-y-3.5 sm:grid-cols-2 xl:grid-cols-3">
-              <V label="Registering As">{e.category}</V>
-              <V label={bNameLabel}>{b.name}</V>
-              <V label="Established Since (Year)">{b.establishedYear || (b.establishedOn ? fmtDate(b.establishedOn) : "")}</V>
-              <V label={bAddrLabel}>{b.address || b.officeAddress}</V>
-              {isCompany ? (
-                <>
-                  <V label="City">{b.city}</V>
-                  {formId === "B" && <V label="Number of Agents / Staff">{b.staff}</V>}
-                </>
-              ) : (
-                <>
-                  <V label="Business Work Area">{b.workArea}</V>
-                  <V label="Housing Societies You Work In">{b.societies?.length ? <Chips list={b.societies} /> : ""}</V>
-                </>
+            <div className="space-y-5">
+              <dl className="grid gap-x-6 gap-y-3.5 sm:grid-cols-2 xl:grid-cols-3">
+                <V label="Category">{e.category}</V>
+                <V label={bNameLabel}>{b.name}</V>
+                <V label="Established Since (Year)">{b.establishedYear || (b.establishedOn ? fmtDate(b.establishedOn) : "")}</V>
+                {formId === "B" && <V label="Number of Agents / Staff">{b.staff}</V>}
+                <V label="Your Role">{b.role}</V>
+                <V label="Areas You Cover">{b.workArea}</V>
+                <V label="Societies You Deal In">{b.societies?.length ? <Chips list={b.societies} /> : ""}</V>
+                {!companyForm && <V label={bAddrLabel}>{b.address || b.officeAddress}</V>}
+              </dl>
+              {companyForm && (
+                <div>
+                  <p className="mb-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-500">Business contact &amp; address</p>
+                  <dl className="grid gap-x-6 gap-y-3.5 sm:grid-cols-2 xl:grid-cols-4">
+                    <V label="Business number">{fmtMobile(b.phone)}</V>
+                    <V label="Business WhatsApp">{fmtMobile(b.whatsapp)}</V>
+                    <V label="Business email">{b.email}</V>
+                    <V label="Personal number">{fmtMobile(b.personalPhone)}</V>
+                    <V label="District">{[...new Set([b.district || b.city, provinceLabel(b.province ?? "")].filter(Boolean))].join(", ")}</V>
+                    <V label="Complete business address" wide>
+                      {b.address || b.officeAddress}
+                    </V>
+                  </dl>
+                </div>
               )}
-            </dl>
+            </div>
           }
           edit={
-            <Grid>
-              <F id="ep-cat" label="Registering As" hint={sameRoleCategories.length < 2 ? "To register under a different type, please contact support." : undefined}>
-                <Dropdown id="ep-cat" value={d.category} onChange={(v) => set("category", v)} options={sameRoleCategories.length ? sameRoleCategories : [d.category].filter(Boolean)} placeholder="Select" disabled={sameRoleCategories.length < 2} />
-              </F>
-              <F id="ep-bname" label={bNameLabel} error={errs.bName}>
-                <In
-                  id="ep-bname"
-                  placeholder={formId === "A" ? "Your business, or the dealer you work under" : isCompany ? "Registered name" : "Name used with the developer"}
-                  value={d.bName}
-                  onValue={(v) => set("bName", v)}
-                  maxLength={150}
-                  error={errs.bName}
-                />
-              </F>
-              <F id="ep-byear" label="Established Since (Year)" error={errs.bEstYear}>
-                <In id="ep-byear" inputMode="numeric" placeholder={formId === "B" ? "e.g. 2015" : formId === "C" ? "e.g. 2010" : formId === "D" ? "e.g. 2016" : "e.g. 2018"} value={d.bEstYear} onValue={(v) => set("bEstYear", v.replace(/\D/g, "").slice(0, 4))} maxLength={4} error={errs.bEstYear} />
-              </F>
-              <F id="ep-baddr" label={bAddrLabel} error={errs.bAddress}>
-                <In id="ep-baddr" placeholder="Office no., building, road" value={d.bAddress} onValue={(v) => set("bAddress", v)} maxLength={250} error={errs.bAddress} />
-              </F>
-              {isCompany ? (
-                <>
-                  <F id="ep-bcity" label="City" error={errs.bCity}>
-                    <Dropdown id="ep-bcity" value={d.bCity} onChange={(v) => set("bCity", v)} options={ALL_CITIES} placeholder="Select city" allowOther error={errs.bCity} />
+            <div className="space-y-4">
+              <div className="grid gap-x-3 gap-y-3.5 sm:grid-cols-2 sm:gap-x-4 xl:grid-cols-3">
+                <F id="ep-bname" label={bNameLabel} error={errs.bName}>
+                  <In
+                    id="ep-bname"
+                    placeholder={formId === "A" ? "Your business, or the dealer you work under" : formId === "D" ? "Name used with the developer" : "Registered name"}
+                    value={d.bName}
+                    onValue={(v) => set("bName", v)}
+                    maxLength={150}
+                    error={errs.bName}
+                  />
+                </F>
+                <F id="ep-byear" label="Established Since (Year)" error={errs.bEstYear}>
+                  <In id="ep-byear" inputMode="numeric" placeholder="e.g. 2015" value={d.bEstYear} onValue={(v) => set("bEstYear", v.replace(/\D/g, "").slice(0, 4))} maxLength={4} error={errs.bEstYear} />
+                </F>
+                {formId === "B" && (
+                  <F id="ep-bstaff" label="Number of Agents / Staff">
+                    <In id="ep-bstaff" inputMode="numeric" placeholder="e.g. 12" value={d.bStaff} onValue={(v) => set("bStaff", v.replace(/\D/g, "").slice(0, 6))} maxLength={6} />
                   </F>
-                  {formId === "B" && (
-                    <F id="ep-bstaff" label="Number of Agents / Staff">
-                      <In id="ep-bstaff" inputMode="numeric" placeholder="e.g. 12" value={d.bStaff} onValue={(v) => set("bStaff", v.replace(/\D/g, "").slice(0, 6))} maxLength={6} />
+                )}
+                <F id="ep-brole" label="Your Role">
+                  <Dropdown id="ep-brole" value={d.bRole} onChange={(v) => set("bRole", v)} options={[...BUSINESS_ROLES]} placeholder="Select your role" />
+                </F>
+                <F id="ep-barea" label="Areas You Cover">
+                  <MultiSelect
+                    id="ep-barea"
+                    values={d.bWorkArea.split(",").map((x) => x.trim()).filter(Boolean)}
+                    onChange={(v) => set("bWorkArea", v.join(", ").slice(0, 250))}
+                    options={ALL_CITIES}
+                    placeholder="Select cities or type areas"
+                    allowOther
+                    max={20}
+                  />
+                </F>
+                <F id="ep-bsoc" label="Societies You Deal In">
+                  <MultiSelect id="ep-bsoc" values={d.bSocieties} onChange={(v) => set("bSocieties", v)} options={[]} groups={topFirst([data.city, d.bDistrict, e.district ?? ""])} placeholder="Select or type societies" allowOther />
+                </F>
+                {!companyForm && (
+                  <F id="ep-baddr" label={bAddrLabel} error={errs.bAddress}>
+                    <In id="ep-baddr" placeholder="Office no., building, road" value={d.bAddress} onValue={(v) => set("bAddress", v)} maxLength={250} error={errs.bAddress} />
+                  </F>
+                )}
+              </div>
+              {companyForm && (
+                <>
+                  <div className="grid gap-x-3 gap-y-3.5 sm:grid-cols-2 sm:gap-x-4 xl:grid-cols-4">
+                    <F id="ep-bcontact" label="Business Number" error={errs.bContact}>
+                      <In id="ep-bcontact" type="tel" inputMode="tel" placeholder="03XX XXXXXXX" value={d.bContact} onValue={(v) => set("bContact", fmtMobile(v))} error={errs.bContact} />
                     </F>
-                  )}
-                </>
-              ) : (
-                <>
-                  <F id="ep-barea" label="Business Work Area">
-                    <In id="ep-barea" placeholder={formId === "D" ? "e.g. Project site office, Bahria Town" : "e.g. F-6, F-7, Faisal Town"} value={d.bWorkArea} onValue={(v) => set("bWorkArea", v)} maxLength={250} />
-                  </F>
-                  <F id="ep-bsoc" label="Housing Societies You Work In" wide>
-                    <MultiSelect id="ep-bsoc" values={d.bSocieties} onChange={(v) => set("bSocieties", v)} options={[]} groups={topFirst([data.city, e.district ?? ""])} placeholder="e.g. Faisal Town, DHA" allowOther />
-                  </F>
+                    <F id="ep-bwa" label="Business WhatsApp" error={errs.bWhatsapp}>
+                      <In id="ep-bwa" type="tel" inputMode="tel" placeholder="03XX XXXXXXX" value={d.bWhatsapp} onValue={(v) => set("bWhatsapp", fmtMobile(v))} error={errs.bWhatsapp} />
+                    </F>
+                    <F id="ep-bemail" label="Business Email" error={errs.bEmail}>
+                      <In id="ep-bemail" type="email" inputMode="email" placeholder="name@business.com" value={d.bEmail} onValue={(v) => set("bEmail", v)} maxLength={254} error={errs.bEmail} />
+                    </F>
+                    <F id="ep-bpersonal" label="Personal Number" badge={<span className="rounded-full bg-neutral-100 px-2 py-px text-[11px] font-semibold text-neutral-600 ring-1 ring-neutral-200">Optional</span>} error={errs.bPersonal}>
+                      <In id="ep-bpersonal" type="tel" inputMode="tel" placeholder="03XX XXXXXXX" value={d.bPersonal} onValue={(v) => set("bPersonal", fmtMobile(v))} error={errs.bPersonal} />
+                    </F>
+                  </div>
+                  <div className="grid gap-x-3 gap-y-3.5 sm:grid-cols-2 sm:gap-x-4 xl:grid-cols-3">
+                    <F id="ep-bprov" label="Province" error={errs.bProvince}>
+                      <Dropdown
+                        id="ep-bprov"
+                        value={PROVINCES.find((p) => p.value === d.bProvince)?.label ?? ""}
+                        onChange={(l) => setD((p) => ({ ...p, bProvince: provinceValue(l), bDistrict: "" }))}
+                        options={PROVINCE_LABELS}
+                        placeholder="Select"
+                        error={errs.bProvince}
+                      />
+                    </F>
+                    <F id="ep-bdist" label="District" error={errs.bDistrict}>
+                      <Dropdown id="ep-bdist" value={d.bDistrict} onChange={(v) => set("bDistrict", v)} options={districtsOf(d.bProvince)} disabled={!d.bProvince} placeholder="Select district" error={errs.bDistrict} />
+                    </F>
+                    <F id="ep-baddr" label="Complete Business Address" error={errs.bAddress}>
+                      <In id="ep-baddr" placeholder="Office no., building, road, area" value={d.bAddress} onValue={(v) => set("bAddress", v)} maxLength={250} error={errs.bAddress} />
+                    </F>
+                  </div>
                 </>
               )}
-            </Grid>
+            </div>
           }
         />
       )}
@@ -942,7 +1032,7 @@ export default function EnrolmentProfile({
               () => {
                 const v: Record<string, string> = {};
                 if (!d.buildTypes.length) v.buildTypes = "Choose at least one thing you build.";
-                if (!d.mainProjects.some((m) => t(m.name).length >= 2)) v.mainProjects = "Add at least one of your main projects.";
+                // "Your Main Projects" ab optional hai
                 d.mainProjects.forEach((m, i) => {
                   if ((t(m.location) || m.status) && t(m.name).length < 2) v[`m${i}.name`] = "Enter the project name.";
                 });
@@ -1093,68 +1183,40 @@ export default function EnrolmentProfile({
       <Card
         {...card("social")}
         onSave={() => {
-          const body: Record<string, unknown> = { enrolment: { social: socialFromLinks(d.links) } };
-          if (business) Object.assign(body, Object.fromEntries(Object.entries(socialFields(d.links)).map(([k, v]) => [k, v ?? ""])));
+          const rows = cleanSocial(d.social);
+          const body: Record<string, unknown> = { enrolment: { social: rows } };
+          if (business) Object.assign(body, Object.fromEntries(Object.entries(socialFields(rows)).map(([k, v]) => [k, v ?? ""])));
           return run(body, () => {
             const v: Record<string, string> = {};
-            SOCIAL_FIELDS.forEach((f) => {
-              const x = d.links[f.value]?.trim();
-              if (x && !LINK_RE.test(x)) v[`link.${f.value}`] = "Remove spaces from the link.";
+            rows.forEach((r, i) => {
+              if (!SOCIAL_RE.test(r.url)) v[`social.${i}`] = "Remove spaces from the username or link.";
             });
             return v;
           });
         }}
         view={
           <div className="flex flex-wrap gap-2">
-            {SOCIAL_FIELDS.filter((f) => savedLinks[f.value]).length === 0 && <p className="text-[14px] text-neutral-400">Not added</p>}
-            {SOCIAL_FIELDS.filter((f) => savedLinks[f.value]).map((f) => (
+            {savedSocial.length === 0 && <p className="text-[14px] text-neutral-400">Not added</p>}
+            {savedSocial.map((r, i) => (
               <a
-                key={f.value}
-                href={toUrl(savedLinks[f.value], f.value) ?? "#"}
+                key={`${r.platform}-${i}`}
+                href={toUrl(r.url, r.platform) ?? "#"}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex h-10 max-w-full items-center gap-2 rounded-xl border border-neutral-200 px-3 text-[13px] font-semibold text-ink hover:border-ink"
               >
-                <span className="flex shrink-0 gap-1">
-                  {f.icons.map((ic) => (
-                    <SocialBadge key={ic} platform={ic} size={18} />
-                  ))}
-                </span>
-                <span className="truncate">{savedLinks[f.value]}</span>
+                <SocialBadge platform={r.platform} size={18} />
+                <span className="truncate">{r.url}</span>
               </a>
             ))}
           </div>
         }
         edit={
-          <Grid>
-            {SOCIAL_FIELDS.map((f) => (
-              <F
-                key={f.value}
-                id={`ep-link-${f.value}`}
-                label={f.label}
-                error={errs[`link.${f.value}`]}
-                badge={
-                  <span className="flex items-center gap-1">
-                    {f.icons.map((ic) => (
-                      <SocialBadge key={ic} platform={ic} size={18} />
-                    ))}
-                  </span>
-                }
-              >
-                <In
-                  id={`ep-link-${f.value}`}
-                  inputMode="url"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  placeholder={f.placeholder}
-                  value={d.links[f.value]}
-                  onValue={(v) => set("links", { ...d.links, [f.value]: v })}
-                  maxLength={300}
-                  error={errs[`link.${f.value}`]}
-                />
-              </F>
-            ))}
-          </Grid>
+          <SocialAccounts
+            value={d.social}
+            onChange={(rows) => set("social", rows)}
+            errors={Object.fromEntries(Object.entries(errs).filter(([k, v]) => k.startsWith("social.") && v).map(([k, v]) => [Number(k.slice(7)), v]))}
+          />
         }
       />
       )}

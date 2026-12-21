@@ -22,14 +22,23 @@ export function cityFromDistrict(province: string, district: string): string {
 /* ---------------- Social links ---------------- */
 
 /** "www.x.com", "facebook.com/x", "@name" ko poora link banao (purane profile fields ke liye) */
-export function toUrl(raw: string, field: SocialFieldKey): string | undefined {
+export function toUrl(raw: string, field: SocialFieldKey | string): string | undefined {
   const v = raw.trim();
   if (!v) return undefined;
   if (/^https?:\/\/\S+\.\S+$/i.test(v)) return v;
   if (v.startsWith("@")) {
     const name = v.slice(1).replace(/[^\w.]/g, "");
     if (!name) return undefined;
-    return field === "youtube_linkedin" ? `https://youtube.com/@${name}` : `https://instagram.com/${name}`;
+    // Har platform ka apna @username link
+    const handle: Record<string, string> = {
+      youtube_linkedin: `https://youtube.com/@${name}`,
+      youtube: `https://youtube.com/@${name}`,
+      tiktok: `https://tiktok.com/@${name}`,
+      x: `https://x.com/${name}`,
+      facebook: `https://facebook.com/${name}`,
+      linkedin: `https://linkedin.com/in/${name}`,
+    };
+    return handle[field] ?? `https://instagram.com/${name}`;
   }
   if (/^[\w-]+(\.[\w-]+)+(\/\S*)?$/i.test(v.replace(/^www\./i, "www."))) return `https://${v}`;
   return undefined;
@@ -178,6 +187,11 @@ export interface SavedEnrolment {
     establishedYear?: string;
     city?: string;
     staff?: string;
+    /** Business forms (B / C / D): business WhatsApp, optional personal number, office ka province / district */
+    whatsapp?: string;
+    personalPhone?: string;
+    province?: string;
+    district?: string;
   } | null;
   deals?: Partial<Record<"buying" | "selling" | "rent" | "construction", string[]>> | null;
   experience?: Partial<Record<ExperienceKey, Record<string, number>>> | null;

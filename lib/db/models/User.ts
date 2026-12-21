@@ -121,6 +121,11 @@ export interface IEnrolment {
     establishedYear?: string;
     city?: string;
     staff?: string;
+    /** Business forms (B / C / D): business WhatsApp, optional personal number, office ka province / district */
+    whatsapp?: string;
+    personalPhone?: string;
+    province?: string;
+    district?: string;
   };
   deals?: Partial<Record<"buying" | "selling" | "rent" | "construction", string[]>>;
   /** Professional experience: type -> kitne deals / projects */

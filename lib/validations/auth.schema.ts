@@ -384,7 +384,7 @@ export const registerSchema = z
           if (!e.business?.address) add(["enrolment", "business", "address"], "Please enter your head office address");
           if (!e.business?.city) add(["enrolment", "business", "city"], "Please choose the city of your head office");
           if (!e.buildTypes?.length) add(["enrolment", "buildTypes"], "Please choose what you build");
-          if (!e.mainProjects?.length) add(["enrolment", "mainProjects"], "Please add at least one of your main projects");
+          // "Your Main Projects" ab optional hai
           if (!e.servicesNeeded?.length) add(["enrolment", "servicesNeeded"], "Please choose the services you need");
         }
         if (e.form === "D") {
