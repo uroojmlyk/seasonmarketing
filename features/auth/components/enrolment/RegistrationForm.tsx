@@ -38,7 +38,7 @@ import {
 import { Alert, PasswordRules, WhatsAppIcon, passwordOk, uploadDocument } from "@/features/auth/components/AuthUI";
 import { PROVINCES, ROLE_FORMS } from "@/lib/auth/role-fields";
 import { ALL_CITIES, districtsOf, provinceFromCnic } from "@/lib/constants/pakistan-locations";
-import { BUSINESS_INTEREST_GROUPS, QUALIFICATIONS, SOCIAL_FIELDS, SOCIETIES_BY_CITY, sortAZ, subjectsOf } from "@/lib/constants/enrolment-options";
+import { BUSINESS_INTEREST_GROUPS, BUSINESS_ROLES, QUALIFICATIONS, SOCIETIES_BY_CITY, sortAZ, subjectsOf } from "@/lib/constants/enrolment-options";
 import {
   BUILD_PROJECT_STATUS,
   BUILD_TYPES,
@@ -54,7 +54,7 @@ import {
 import { Combo, Dropdown, F, In, MultiSelect, PasswordField, StackedLabels } from "./EnrolUI";
 import { PassportPhotoField } from "./EnrolMedia";
 import EnrolExperience from "./EnrolExperience";
-import { SocialBadge } from "./SocialIcons";
+import { SOCIAL_RE, SocialAccounts, cleanSocial } from "./SocialAccounts";
 import { dataUrlToFile } from "./imageTools";
 import {
   EMPTY_DRAFT,
@@ -71,12 +71,10 @@ import {
   type RegSectionKey,
 } from "./types";
 import { cityFromDistrict, dealsInFromExperience, experiencePayload, socialFields, socialFromLinks } from "./mapping";
-import { SeasonMark } from "./IndividualEnrolment";
 
 const MOBILE_RE = /^03\d{9}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CNIC_RE = /^\d{5}-\d{7}-\d$/;
-const LINK_RE = /^[^\s<>"]{2,300}$/;
 const THIS_YEAR = new Date().getFullYear();
 
 const normMobile = (value: string) => {
@@ -155,17 +153,18 @@ function CheckChips({ id, options, values, onChange, error, label }: { id: strin
   );
 }
 
-function SubHead({ title, text }: { title: string; text?: string }) {
+function SubHead({ title, text, optional }: { title: string; text?: string; optional?: boolean }) {
   return (
     <div className="mb-3.5 mt-6 flex flex-wrap items-baseline gap-x-3 gap-y-0.5 border-l-[3px] border-brand-500 pl-3">
       <h3 className="text-[15px] font-bold text-ink">{title}</h3>
+      {optional && <span className="self-center rounded-full bg-neutral-100 px-2 py-0.5 text-[11.5px] font-semibold text-neutral-600 ring-1 ring-neutral-200">Optional</span>}
       {text && <p className="text-[13px] text-neutral-700">{text}</p>}
     </div>
   );
 }
 
-const Grid = ({ cols = 2, children }: { cols?: 2 | 3; children: ReactNode }) => (
-  <div className={`grid gap-x-4 gap-y-4 ${cols === 3 ? "sm:grid-cols-2 xl:grid-cols-3" : "sm:grid-cols-2"}`}>{children}</div>
+const Grid = ({ cols = 2, children }: { cols?: 2 | 3 | 4; children: ReactNode }) => (
+  <div className={`grid gap-x-4 gap-y-4 ${cols === 4 ? "sm:grid-cols-2 xl:grid-cols-4" : cols === 3 ? "sm:grid-cols-2 xl:grid-cols-3" : "sm:grid-cols-2"}`}>{children}</div>
 );
 
 /* ================================================================= */
@@ -201,6 +200,8 @@ export default function RegistrationForm({
   // PDF: Form B aur C me profile picture nahi
   // Form E (Investor / Owner, chhota form) me bhi photo nahi
   const hasPhoto = formId !== "B" && formId !== "C" && formId !== "E";
+  /** Business forms: province / district / address business step me, aur business WhatsApp / email bhi */
+  const isCompanyForm = formId === "B" || formId === "C" || formId === "D";
 
   const [d, setD] = useState<EnrolDraft>(() => ({ ...EMPTY_DRAFT, ...(initial ?? {}), category }));
   const [step, setStep] = useState(Math.min(initialStep, LAST));
@@ -277,6 +278,9 @@ export default function RegistrationForm({
   };
 
   const districts = useMemo(() => districtsOf(d.province), [d.province]);
+  const bDistricts = useMemo(() => districtsOf(d.bProvince), [d.bProvince]);
+  /** "Areas You Cover" ek string me save (purana format): "Lahore, Islamabad" */
+  const workAreas = useMemo(() => d.bWorkArea.split(",").map((x) => x.trim()).filter(Boolean), [d.bWorkArea]);
   const subjects = useMemo(() => subjectsOf(d.qualLevel), [d.qualLevel]);
   const allSocieties = useMemo(
     () => Object.entries(SOCIETIES_BY_CITY).sort(([a], [b]) => a.localeCompare(b)).map(([label, options]) => ({ label, options })),
@@ -288,7 +292,28 @@ export default function RegistrationForm({
     return [...top, ...allSocieties.filter((g) => !cities.includes(g.label))];
   };
   const interestSocieties = useMemo(() => firstFor(d.iCities), [allSocieties, d.iCities]); // eslint-disable-line react-hooks/exhaustive-deps
-  const businessSocieties = useMemo(() => firstFor([d.city, d.district, d.bCity].filter(Boolean)), [allSocieties, d.city, d.district, d.bCity]); // eslint-disable-line react-hooks/exhaustive-deps
+  const businessSocieties = useMemo(
+    () => firstFor([...workAreas, d.bDistrict, d.city, d.district, d.bCity].filter(Boolean)),
+    [allSocieties, workAreas, d.bDistrict, d.city, d.district, d.bCity] // eslint-disable-line react-hooks/exhaustive-deps
+  );
+
+  // Business step par pehli dafa: business WhatsApp / email personal wale se bhar do (user badal sakta hai)
+  useEffect(() => {
+    if (!isCompanyForm || !partsOf(sections[step]).includes("business")) return;
+    setD((p) => ({
+      ...p,
+      bContact: p.bContact || p.phone,
+      bWhatsapp: p.bWhatsapp || (p.sameWhatsapp || !p.whatsapp.trim() ? p.phone : p.whatsapp),
+      bEmail: p.bEmail || p.email,
+    }));
+  }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Purane draft ke 4 social khane -> nayi lines (ek dafa)
+  useEffect(() => {
+    if (d.social.length || !Object.values(d.links).some((v) => v.trim())) return;
+    const alias: Record<string, string> = { instagram_tiktok: "instagram", youtube_linkedin: "youtube" };
+    setD((p) => ({ ...p, social: socialFromLinks(p.links).map((r) => ({ platform: alias[r.platform] ?? r.platform, url: r.url })) }));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ---------- validation ---------- */
   function validate(i: number): Errors {
@@ -302,34 +327,31 @@ export default function RegistrationForm({
       if (!MOBILE_RE.test(normMobile(d.phone))) e.phone = "Enter a valid mobile number, like 0300 1234567.";
       if (!d.sameWhatsapp && d.whatsapp.trim() && !MOBILE_RE.test(normMobile(d.whatsapp))) e.whatsapp = "Enter a valid WhatsApp number.";
       if (!EMAIL_RE.test(d.email.trim())) e.email = "Enter a valid email address.";
-      if (!d.province) e.province = "Choose your province.";
-      if (!d.district) e.district = "Choose your district.";
-      if (d.address.trim().length < 5) e.address = "Enter your complete current address.";
+      // Business forms (B / C / D): province, district aur address Business wale step me hain
+      if (!isCompanyForm) {
+        if (!d.province) e.province = "Choose your province.";
+        if (!d.district) e.district = "Choose your district.";
+        if (d.address.trim().length < 5) e.address = "Enter your complete current address.";
+      }
     }
     if (has("business")) {
-      if (!d.category) e.category = "Choose what you are registering as.";
       if (d.bEstYear && !yearOk(d.bEstYear)) e.bEstYear = "Enter a year like 2018.";
-      if (formId === "B") {
-        if (d.bName.trim().length < 2) e.bName = "Enter your company name.";
-        if (!yearOk(d.bEstYear)) e.bEstYear = "Enter the year you started, like 2015.";
-        if (d.bAddress.trim().length < 5) e.bAddress = "Enter your head office address.";
-        if (!d.bCity) e.bCity = "Choose the city of your head office.";
-      }
-      if (formId === "C") {
-        if (d.bName.trim().length < 2) e.bName = "Enter your company or society name.";
-        if (!yearOk(d.bEstYear)) e.bEstYear = "Enter the year you started, like 2010.";
-        if (d.bAddress.trim().length < 5) e.bAddress = "Enter your head office address.";
-        if (!d.bCity) e.bCity = "Choose the city of your head office.";
-      }
-      if (formId === "D") {
-        if (d.bName.trim().length < 2) e.bName = "Enter your dealer or firm name.";
-        if (d.bAddress.trim().length < 5) e.bAddress = "Enter your office address.";
+      if (isCompanyForm) {
+        if (d.bName.trim().length < 2) e.bName = formId === "C" ? "Enter your company or society name." : formId === "D" ? "Enter your dealer or firm name." : "Enter your company name.";
+        if (formId !== "D" && !yearOk(d.bEstYear)) e.bEstYear = "Enter the year you started, like 2015.";
+        if (!MOBILE_RE.test(normMobile(d.bContact))) e.bContact = "Enter your business contact number, like 0300 1234567.";
+        if (!MOBILE_RE.test(normMobile(d.bWhatsapp))) e.bWhatsapp = "Enter your business WhatsApp number, like 0300 1234567.";
+        if (!EMAIL_RE.test(d.bEmail.trim())) e.bEmail = "Enter a valid business email.";
+        if (d.bPhone.trim() && !MOBILE_RE.test(normMobile(d.bPhone))) e.bPhone = "Enter a valid mobile number, or leave it empty.";
+        if (!d.bProvince) e.bProvince = "Choose the province of your office.";
+        if (!d.bDistrict) e.bDistrict = "Choose the district of your office.";
+        if (d.bAddress.trim().length < 5) e.bAddress = "Enter your complete business address.";
       }
     }
     if (has("social") || has("socialServices")) {
-      SOCIAL_FIELDS.forEach((f) => {
-        const v = d.links[f.value]?.trim();
-        if (v && !LINK_RE.test(v)) e[`link.${f.value}`] = "Remove spaces from the link.";
+      d.social.forEach((r, j) => {
+        const v = r.url.trim();
+        if (v && !SOCIAL_RE.test(v)) e[`social.${j}`] = "Remove spaces from the username or link.";
       });
     }
     if (has("experience") && formId === "D") {
@@ -352,12 +374,10 @@ export default function RegistrationForm({
       if (!d.servicesNeeded.length) e.servicesNeeded = "Choose at least one service you need.";
     }
     if (has("interests")) {
-      if (!d.iCities.length) e.iCities = "Choose at least one city.";
-      if (!d.iSocieties.length) e.iSocieties = "Choose or type at least one housing society.";
-      if (!d.iTypes.length) e.iTypes = "Choose or type at least one business interest.";
+      // Future interests ab optional hain
     }
     if (has("education")) {
-      if (!d.qualLevel) e.qualLevel = "Choose your highest qualification.";
+      // Qualification ab optional hai
       if (d.qualYear && !yearOk(d.qualYear)) e.qualYear = "Enter the year you passed, like 2018.";
     }
     if (has("declaration")) {
@@ -419,9 +439,15 @@ export default function RegistrationForm({
     setLoading(true);
     setFormError("");
     const t = (x: string) => x.trim() || undefined;
-    const social = socialFromLinks(d.links);
+    // Social: nayi lines (platform + username / link). Purane draft ke 4 khane bhi (agar bhare the)
+    const social = d.social.length ? cleanSocial(d.social) : socialFromLinks(d.links);
     const dealsIn = dealsInFromExperience(d.exp);
-    const city = d.city || cityFromDistrict(d.province, d.district);
+    // Business forms ka pata business step se (personal step me ab nahi poocha jata)
+    const province = isCompanyForm ? d.bProvince : d.province;
+    const district = isCompanyForm ? d.bDistrict : d.district;
+    const address = isCompanyForm ? d.bAddress.trim() : d.address.trim();
+    const city = isCompanyForm ? cityFromDistrict(d.bProvince, d.bDistrict) || d.bDistrict : d.city || cityFromDistrict(d.province, d.district);
+    const areaText = [d.bWorkArea.trim(), ...d.bSocieties].filter(Boolean).join(", ").slice(0, 300);
     const projects =
       formId === "D"
         ? d.projects.map((p) => ({
@@ -443,13 +469,13 @@ export default function RegistrationForm({
       password,
       whatsapp: normMobile(d.sameWhatsapp || !d.whatsapp.trim() ? d.phone : d.whatsapp),
       cnic: d.cnic,
-      province: d.province,
+      province,
       city,
       businessName: cfg.businessName ? t(d.bName) : undefined,
       officeAddress: t(d.bAddress),
-      areas: cfg.areas ? (formId === "C" ? t(d.bCity) : t([d.bWorkArea.trim(), ...d.bSocieties].filter(Boolean).join(", ").slice(0, 300))) : undefined,
+      areas: cfg.areas ? t(areaText) || (formId === "C" ? t(city) : undefined) : undefined,
       dealsIn: cfg.showDealsIn && dealsIn.length ? dealsIn : undefined,
-      ...socialFields(d.links),
+      ...socialFields(social),
       // Declaration ka ek hi tick: sach, Code of Conduct, Terms / Privacy aur WhatsApp leads
       whatsappUpdates: d.agreeTruth,
       agreeTruth: d.agreeTruth,
@@ -460,21 +486,28 @@ export default function RegistrationForm({
         form: formId,
         category: d.category,
         fatherName: d.fatherName.trim(),
-        district: d.district,
-        address: d.address.trim(),
+        district,
+        address,
         qualification: formId === "A" && d.qualLevel ? { level: d.qualLevel, subject: t(d.qualSubject), year: t(d.qualYear) } : undefined,
         business: {
           name: t(d.bName),
           establishedYear: t(d.bEstYear),
+          role: d.bRole || undefined,
+          workArea: t(d.bWorkArea),
+          societies: d.bSocieties.length ? d.bSocieties : undefined,
           address: t(d.bAddress),
-          workArea: formId === "A" || formId === "D" ? t(d.bWorkArea) : undefined,
-          societies: (formId === "A" || formId === "D") && d.bSocieties.length ? d.bSocieties : undefined,
-          city: formId === "B" || formId === "C" ? t(d.bCity) : undefined,
+          whatsapp: isCompanyForm ? normMobile(d.bWhatsapp) : undefined,
+          email: isCompanyForm ? t(d.bEmail.toLowerCase()) : undefined,
+          phone: isCompanyForm ? normMobile(d.bContact) : undefined,
+          personalPhone: isCompanyForm && d.bPhone.trim() ? normMobile(d.bPhone) : undefined,
+          province: isCompanyForm ? d.bProvince : undefined,
+          district: isCompanyForm ? d.bDistrict : undefined,
+          city: isCompanyForm ? t(city) : undefined,
           staff: formId === "B" ? t(d.bStaff) : undefined,
         },
         experience: formId === "C" || formId === "E" ? undefined : experiencePayload(d.exp),
         social: social.length ? social : undefined,
-        interest: formId === "C" ? undefined : { cities: d.iCities, societies: d.iSocieties, types: d.iTypes },
+        interest: formId === "C" || (!d.iCities.length && !d.iSocieties.length && !d.iTypes.length) ? undefined : { cities: d.iCities, societies: d.iSocieties, types: d.iTypes },
         buildTypes: formId === "C" ? d.buildTypes : undefined,
         mainProjects:
           formId === "C"
@@ -500,8 +533,8 @@ export default function RegistrationForm({
           phone: [personal, "phone"],
           whatsapp: [personal, "whatsapp"],
           email: [personal, "email"],
-          city: [personal, "district"],
-          province: [personal, "province"],
+          city: isCompanyForm ? [Math.max(0, sections.findIndex((s) => partsOf(s).includes("business"))), "bDistrict"] : [personal, "district"],
+          province: isCompanyForm ? [Math.max(0, sections.findIndex((s) => partsOf(s).includes("business"))), "bProvince"] : [personal, "province"],
           password: [LAST, "password"],
         };
         const first = Object.keys(fe).find((k) => where[k]);
@@ -567,27 +600,119 @@ export default function RegistrationForm({
   const next = step < LAST ? sections[step + 1] : null;
   const title = `${d.category || form.categories[0].label} Registration`;
 
-  /* ---------- Registering As (har form ka business section) ---------- */
-  const registeringAs = (
-    <F id="category" label="Registering As" req error={errors.category}>
-      <Dropdown
-        id="category"
-        value={d.category}
-        onChange={(v) => {
-          set("category", v);
-          onCategoryChange(v);
-        }}
-        options={form.categories.map((c) => c.label)}
-        placeholder="Select"
-        error={errors.category}
+  /** Social lines ki errors (index -> message) */
+  const socialErrors = Object.fromEntries(
+    Object.entries(errors)
+      .filter(([k, v]) => k.startsWith("social.") && v)
+      .map(([k, v]) => [Number(k.slice(7)), v])
+  ) as Record<number, string>;
+
+  /* ---------- Har business step me ek jaise 3 khane: Role, Areas, Societies ---------- */
+  const roleField = (
+    <F id="bRole" label="Your Role">
+      <Dropdown id="bRole" value={d.bRole} onChange={(v) => set("bRole", v)} options={[...BUSINESS_ROLES]} placeholder="Select your role" />
+    </F>
+  );
+  const areasField = (
+    <F id="bWorkArea" label="Areas You Cover">
+      <MultiSelect
+        id="bWorkArea"
+        values={workAreas}
+        onChange={(v) => set("bWorkArea", v.join(", ").slice(0, 250))}
+        options={ALL_CITIES}
+        placeholder="Select cities or type areas"
+        allowOther
+        max={20}
       />
     </F>
   );
-
   const societiesField = (
-    <F id="bSocieties" label="Housing Societies You Work In">
-      <MultiSelect id="bSocieties" values={d.bSocieties} onChange={(v) => set("bSocieties", v)} options={[]} groups={businessSocieties} placeholder="e.g. Faisal Town, DHA" allowOther />
+    <F id="bSocieties" label="Societies You Deal In">
+      <MultiSelect id="bSocieties" values={d.bSocieties} onChange={(v) => set("bSocieties", v)} options={[]} groups={businessSocieties} placeholder="Select or type societies" allowOther />
     </F>
+  );
+
+  /* ---------- Business forms (B / C / D): rabta aur office ka pata ---------- */
+  const businessContact = (
+    <>
+      <SubHead title="Business Contact & Address" text="How clients reach your business, and where your office is." />
+      {/* Ek line me 4: business number, WhatsApp, email, personal number (optional) */}
+      <Grid cols={4}>
+        <F id="bContact" label="Business Number" req error={errors.bContact}>
+          <In
+            id="bContact"
+            type="tel"
+            inputMode="tel"
+            placeholder="03XX XXXXXXX"
+            value={d.bContact}
+            onValue={txt("bContact")}
+            maxLength={16}
+            error={errors.bContact}
+            ok={MOBILE_RE.test(normMobile(d.bContact))}
+          />
+        </F>
+        <F id="bWhatsapp" label="Business WhatsApp" req error={errors.bWhatsapp}>
+          <In
+            id="bWhatsapp"
+            type="tel"
+            inputMode="tel"
+            placeholder="03XX XXXXXXX"
+            value={d.bWhatsapp}
+            onValue={txt("bWhatsapp")}
+            maxLength={16}
+            error={errors.bWhatsapp}
+            ok={MOBILE_RE.test(normMobile(d.bWhatsapp))}
+          />
+        </F>
+        <F id="bEmail" label="Business Email" req error={errors.bEmail}>
+          <In
+            id="bEmail"
+            type="email"
+            inputMode="email"
+            autoCapitalize="none"
+            placeholder="name@business.com"
+            value={d.bEmail}
+            onValue={txt("bEmail")}
+            maxLength={254}
+            error={errors.bEmail}
+            ok={EMAIL_RE.test(d.bEmail.trim())}
+          />
+        </F>
+        <F id="bPhone" label="Personal Number" hint="Optional" error={errors.bPhone}>
+          <In id="bPhone" type="tel" inputMode="tel" placeholder="03XX XXXXXXX" value={d.bPhone} onValue={txt("bPhone")} maxLength={16} error={errors.bPhone} />
+        </F>
+      </Grid>
+      <div className="mt-4" />
+      <Grid cols={3}>
+        <F id="bProvince" label="Province" req error={errors.bProvince}>
+          <Dropdown
+            id="bProvince"
+            value={provinceText(d.bProvince)}
+            onChange={(label) => {
+              setD((p) => ({ ...p, bProvince: provinceValue(label), bDistrict: "" }));
+              clearErr("bProvince");
+            }}
+            options={PROVINCE_LABELS}
+            placeholder="Select"
+            error={errors.bProvince}
+          />
+        </F>
+        <F id="bDistrict" label="District" req error={errors.bDistrict}>
+          <Dropdown
+            id="bDistrict"
+            value={d.bDistrict}
+            onChange={(v) => set("bDistrict", v)}
+            options={bDistricts}
+            placeholder={d.bProvince ? "Select district" : "Select province first"}
+            disabled={!d.bProvince}
+            error={errors.bDistrict}
+          />
+        </F>
+        <F id="bAddress" label="Complete Business Address" req error={errors.bAddress}>
+          <In id="bAddress" placeholder="Office no., building, road, area" value={d.bAddress} onValue={txt("bAddress")} maxLength={250} error={errors.bAddress} ok={d.bAddress.trim().length >= 5} />
+        </F>
+      </Grid>
+    </>
   );
 
   return (
@@ -688,37 +813,8 @@ export default function RegistrationForm({
         {/* ================= Form ================= */}
         <form onSubmit={submit} noValidate className="flex min-w-0 flex-col px-4 pt-5 sm:px-7 sm:pt-7 lg:px-9 2xl:px-11">
           <StackedLabels>
-            {/* Header: sirf pehle section par */}
-            {step === 0 && (
-              <header className="mb-6">
-                <div className="flex items-center justify-between gap-3 border-b border-neutral-200 pb-4">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <SeasonMark className="h-10 w-10 shrink-0 sm:h-11 sm:w-11" />
-                    <div className="min-w-0">
-                      <p className="truncate text-[15px] font-extrabold leading-tight text-ink sm:text-base">Season Marketing Services</p>
-                      <p className="truncate text-[12.5px] text-neutral-700 sm:text-[13px]">Real Estate Marketing Company</p>
-                    </div>
-                  </div>
-                  <div className="hidden shrink-0 text-right text-[12.5px] leading-snug sm:block">
-                    <p className="font-bold uppercase tracking-[0.08em] text-brand-700">Free Registration</p>
-                    <p className="text-neutral-700">www.seasonmarketing.com.pk</p>
-                  </div>
-                </div>
-                <p className="mt-5 text-[11.5px] font-bold uppercase tracking-[0.16em] text-neutral-600">Form {formId}</p>
-                <h1 className="mt-1 font-display text-[1.6rem] font-extrabold leading-[1.1] tracking-tight text-ink sm:text-[2.1rem] 2xl:text-[2.35rem]">{title}</h1>
-                <p className="mt-1.5 text-[14px] text-neutral-800">
-                  For: {form.categories.map((c) => c.label).join(" · ")}
-                </p>
-                <p className="mt-1 text-[13.5px] text-neutral-700">
-                  Fields marked <span className="font-bold text-brand-600">*</span> are required.
-                </p>
-                <p className="mt-4 border-l-[3px] border-brand-500 bg-[#fbf8f4] px-3.5 py-2.5 text-[13px] leading-relaxed text-neutral-800 lg:hidden">
-                  <span className="font-semibold text-ink">Phase 1 – general information only.</span> After we review your application, we will ask for your legal documents in Phase 2 (CNIC copy, FBR, NTN,
-                  company registration, licences and others).
-                </p>
-              </header>
-            )}
-
+            {/* Category pehle hi chuni ja chuki hai (sidebar me "Registering as"), is liye yahan dobara
+                bara title / logo nahi: form seedha pehle section se shuru hota hai */}
             <div className="mb-7 space-y-4">
               {showRestored && (
                 <div className="flex items-center justify-between gap-3 border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-[13px] text-emerald-900">
@@ -789,7 +885,7 @@ export default function RegistrationForm({
                       </F>
                     </Grid>
 
-                    <SubHead title="Contact & Address" text="Your mobile and WhatsApp are used to send you leads." />
+                    <SubHead title={isCompanyForm ? "Contact" : "Contact & Address"} text="Your mobile and WhatsApp are used to send you leads." />
                     <Grid cols={3}>
                       <F id="phone" label="Personal Mobile Number" req error={errors.phone} hint="Leads are sent to this number">
                         <In
@@ -833,7 +929,7 @@ export default function RegistrationForm({
                           lead={<WhatsAppIcon className="h-[18px] w-[18px] text-[#25D366]" />}
                         />
                       </F>
-                      <F id="email" label={formId === "E" ? "Email" : "Business Email"} req error={errors.email}>
+                      <F id="email" label={formId === "A" ? "Business Email" : "Email"} req error={errors.email}>
                         <In
                           id="email"
                           type="email"
@@ -848,6 +944,9 @@ export default function RegistrationForm({
                           icon={faEnvelope}
                         />
                       </F>
+                      {/* Business forms me yeh 3 khane Business step me (business ka pata) */}
+                      {!isCompanyForm && (
+                      <>
                       <F id="province" label="Province" req error={errors.province}>
                         <Dropdown
                           id="province"
@@ -887,129 +986,66 @@ export default function RegistrationForm({
                           error={errors.address}
                         />
                       </F>
+                      </>
+                      )}
                     </Grid>
                   </div>
                 )}
 
                 {/* ================= Business Information ================= */}
+                {/* Category upar chuni ja chuki hai, is liye "Registering As" yahan dobara nahi */}
                 {secHas("business") && formId === "A" && (
                   <Grid cols={3}>
-                    {registeringAs}
                     <F id="bName" label="Business Name / Working Under" hint="Sub-dealers, sales and referral agents: name of your dealer">
                       <In id="bName" placeholder="Your business, or the dealer you work under" value={d.bName} onValue={txt("bName")} maxLength={150} />
                     </F>
                     <F id="bEstYear" label="Established Since (Year)" error={errors.bEstYear}>
                       <In id="bEstYear" inputMode="numeric" placeholder="e.g. 2018" value={d.bEstYear} onValue={(v) => set("bEstYear", digits(v, 4))} maxLength={4} error={errors.bEstYear} ok={yearOk(d.bEstYear)} />
                     </F>
+                    {roleField}
+                    {areasField}
+                    {societiesField}
                     <F id="bAddress" label="Business Address">
                       <In id="bAddress" placeholder="Office no., building, road" value={d.bAddress} onValue={txt("bAddress")} maxLength={250} />
                     </F>
-                    <F id="bWorkArea" label="Business Work Area">
-                      <In id="bWorkArea" placeholder="e.g. F-6, F-7, Faisal Town" value={d.bWorkArea} onValue={txt("bWorkArea")} maxLength={250} />
-                    </F>
-                    {societiesField}
                   </Grid>
                 )}
 
-                {secHas("business") && formId === "B" && (
-                  <Grid cols={3}>
-                    {registeringAs}
-                    <F id="bName" label="Company Name" req error={errors.bName}>
-                      <In id="bName" placeholder="Registered name" value={d.bName} onValue={txt("bName")} maxLength={150} error={errors.bName} ok={d.bName.trim().length >= 2} />
-                    </F>
-                    <F id="bEstYear" label="Established Since (Year)" req error={errors.bEstYear}>
-                      <In id="bEstYear" inputMode="numeric" placeholder="e.g. 2015" value={d.bEstYear} onValue={(v) => set("bEstYear", digits(v, 4))} maxLength={4} error={errors.bEstYear} ok={yearOk(d.bEstYear)} />
-                    </F>
-                    <F id="bAddress" label="Head Office Address" req error={errors.bAddress}>
-                      <In id="bAddress" placeholder="Office no., building, road" value={d.bAddress} onValue={txt("bAddress")} maxLength={250} error={errors.bAddress} ok={d.bAddress.trim().length >= 5} />
-                    </F>
-                    <F id="bCity" label="City" req error={errors.bCity}>
-                      <Dropdown id="bCity" value={d.bCity} onChange={(v) => set("bCity", v)} options={ALL_CITIES} placeholder="Select city" allowOther error={errors.bCity} />
-                    </F>
-                    <F id="bStaff" label="Number of Agents / Staff">
-                      <In id="bStaff" inputMode="numeric" placeholder="e.g. 12" value={d.bStaff} onValue={(v) => set("bStaff", digits(v, 6))} maxLength={6} />
-                    </F>
-                  </Grid>
-                )}
-
-                {secHas("business") && formId === "C" && (
-                  <Grid cols={3}>
-                    {registeringAs}
-                    <F id="bName" label="Company / Society Name" req error={errors.bName}>
-                      <In id="bName" placeholder="Registered name" value={d.bName} onValue={txt("bName")} maxLength={150} error={errors.bName} ok={d.bName.trim().length >= 2} />
-                    </F>
-                    <F id="bEstYear" label="Established Since (Year)" req error={errors.bEstYear}>
-                      <In id="bEstYear" inputMode="numeric" placeholder="e.g. 2010" value={d.bEstYear} onValue={(v) => set("bEstYear", digits(v, 4))} maxLength={4} error={errors.bEstYear} ok={yearOk(d.bEstYear)} />
-                    </F>
-                    <F id="bAddress" label="Head Office Address" req error={errors.bAddress} wide>
-                      <In id="bAddress" placeholder="Office no., building, road" value={d.bAddress} onValue={txt("bAddress")} maxLength={250} error={errors.bAddress} ok={d.bAddress.trim().length >= 5} />
-                    </F>
-                    <F id="bCity" label="City" req error={errors.bCity}>
-                      <Dropdown id="bCity" value={d.bCity} onChange={(v) => set("bCity", v)} options={ALL_CITIES} placeholder="Select city" allowOther error={errors.bCity} />
-                    </F>
-                  </Grid>
-                )}
-
-                {secHas("business") && formId === "D" && (
-                  <Grid cols={3}>
-                    {registeringAs}
-                    <F id="bName" label="Dealer / Firm Name" req error={errors.bName}>
-                      <In id="bName" placeholder="Name used with the developer" value={d.bName} onValue={txt("bName")} maxLength={150} error={errors.bName} ok={d.bName.trim().length >= 2} />
-                    </F>
-                    <F id="bEstYear" label="Established Since (Year)" error={errors.bEstYear}>
-                      <In id="bEstYear" inputMode="numeric" placeholder="e.g. 2016" value={d.bEstYear} onValue={(v) => set("bEstYear", digits(v, 4))} maxLength={4} error={errors.bEstYear} ok={yearOk(d.bEstYear)} />
-                    </F>
-                    <F id="bAddress" label="Office Address" req error={errors.bAddress}>
-                      <In id="bAddress" placeholder="Office no., building, road" value={d.bAddress} onValue={txt("bAddress")} maxLength={250} error={errors.bAddress} ok={d.bAddress.trim().length >= 5} />
-                    </F>
-                    <F id="bWorkArea" label="Business Work Area">
-                      <In id="bWorkArea" placeholder="e.g. Project site office, Bahria Town" value={d.bWorkArea} onValue={txt("bWorkArea")} maxLength={250} />
-                    </F>
-                    {societiesField}
-                  </Grid>
-                )}
-
-                {/* ================= Social Media ================= */}
-                {secHas("social") && combined && <SubHead title="Social Media Accounts" text="Optional, add links to the accounts you use for your business." />}
-                {secHas("social") && (
-                  <Grid>
-                    {SOCIAL_FIELDS.map((f) => {
-                      const err = errors[`link.${f.value}`];
-                      return (
-                        <F
-                          key={f.value}
-                          id={`link-${f.value}`}
-                          label={f.label}
-                          error={err}
-                          badge={
-                            <span className="flex items-center gap-1">
-                              {f.icons.map((ic) => (
-                                <SocialBadge key={ic} platform={ic} size={18} />
-                              ))}
-                            </span>
-                          }
-                        >
-                          <In
-                            id={`link-${f.value}`}
-                            inputMode="url"
-                            autoCapitalize="none"
-                            autoCorrect="off"
-                            spellCheck={false}
-                            placeholder={f.placeholder}
-                            value={d.links[f.value]}
-                            onValue={(v) => {
-                              set("links", { ...d.links, [f.value]: v });
-                              clearErr(`link.${f.value}`);
-                            }}
-                            maxLength={300}
-                            error={err}
-                            ok={!!d.links[f.value]?.trim() && LINK_RE.test(d.links[f.value].trim())}
-                          />
+                {secHas("business") && isCompanyForm && (
+                  <>
+                    <Grid cols={3}>
+                      <F id="bName" label={formId === "C" ? "Company / Society Name" : formId === "D" ? "Dealer / Firm Name" : "Company Name"} req error={errors.bName}>
+                        <In
+                          id="bName"
+                          placeholder={formId === "D" ? "Name used with the developer" : "Registered name"}
+                          value={d.bName}
+                          onValue={txt("bName")}
+                          maxLength={150}
+                          error={errors.bName}
+                          ok={d.bName.trim().length >= 2}
+                        />
+                      </F>
+                      <F id="bEstYear" label="Established Since (Year)" req={formId !== "D"} error={errors.bEstYear}>
+                        <In id="bEstYear" inputMode="numeric" placeholder="e.g. 2015" value={d.bEstYear} onValue={(v) => set("bEstYear", digits(v, 4))} maxLength={4} error={errors.bEstYear} ok={yearOk(d.bEstYear)} />
+                      </F>
+                      {formId === "B" ? (
+                        <F id="bStaff" label="Number of Agents / Staff">
+                          <In id="bStaff" inputMode="numeric" placeholder="e.g. 12" value={d.bStaff} onValue={(v) => set("bStaff", digits(v, 6))} maxLength={6} />
                         </F>
-                      );
-                    })}
-                  </Grid>
+                      ) : (
+                        <span aria-hidden="true" className="hidden md:block" />
+                      )}
+                      {roleField}
+                      {areasField}
+                      {societiesField}
+                    </Grid>
+                    {businessContact}
+                  </>
                 )}
+
+                {/* ================= Social Media: ek line, platform chuno + username / link ================= */}
+                {secHas("social") && <SubHead title="Social Media Accounts" optional text="Choose the platform, then add your username or link." />}
+                {secHas("social") && <SocialAccounts value={d.social} onChange={(rows) => set("social", rows)} errors={socialErrors} />}
 
                 {/* ================= Professional Experience (+ Form D: Project Authorisation) ================= */}
                 {/* ================= Form C: What do you build? + Your Main Projects ================= */}
@@ -1086,44 +1122,8 @@ export default function RegistrationForm({
                     <CheckChips id="servicesNeeded" label="Services Needed" options={SERVICES_NEEDED} values={d.servicesNeeded} onChange={(v) => set("servicesNeeded", v)} error={errors.servicesNeeded} />
                     {errors.servicesNeeded && <p className="mt-1.5 px-0.5 text-[12.5px] font-medium text-red-700">{errors.servicesNeeded}</p>}
 
-                    <SubHead title="Social Media Accounts" text="Optional, add links to the accounts you use for your business." />
-                    <Grid>
-                      {SOCIAL_FIELDS.map((f) => {
-                        const err = errors[`link.${f.value}`];
-                        return (
-                          <F
-                            key={f.value}
-                            id={`link-${f.value}`}
-                            label={f.label}
-                            error={err}
-                            badge={
-                              <span className="flex items-center gap-1">
-                                {f.icons.map((ic) => (
-                                  <SocialBadge key={ic} platform={ic} size={18} />
-                                ))}
-                              </span>
-                            }
-                          >
-                            <In
-                              id={`link-${f.value}`}
-                              inputMode="url"
-                              autoCapitalize="none"
-                              autoCorrect="off"
-                              spellCheck={false}
-                              placeholder={f.placeholder}
-                              value={d.links[f.value]}
-                              onValue={(v) => {
-                                set("links", { ...d.links, [f.value]: v });
-                                clearErr(`link.${f.value}`);
-                              }}
-                              maxLength={300}
-                              error={err}
-                              ok={!!d.links[f.value]?.trim() && LINK_RE.test(d.links[f.value].trim())}
-                            />
-                          </F>
-                        );
-                      })}
-                    </Grid>
+                    <SubHead title="Social Media Accounts" optional text="Choose the platform, then add your username or link." />
+                    <SocialAccounts value={d.social} onChange={(rows) => set("social", rows)} errors={socialErrors} />
                   </div>
                 )}
 
@@ -1247,11 +1247,18 @@ export default function RegistrationForm({
 
                 {/* ================= Future Business Interests ================= */}
                 {secHas("interests") && (
+                  <SubHead
+                    title={formId === "E" ? "What You Are Looking For" : "Future Business Interests"}
+                    optional
+                    text={formId === "E" ? "Cities, societies and property types you want." : "Where you want to grow your business next."}
+                  />
+                )}
+                {secHas("interests") && (
                   <Grid cols={3}>
-                    <F id="iCity" label="City" req error={errors.iCities}>
+                    <F id="iCity" label="City" error={errors.iCities}>
                       <MultiSelect id="iCity" values={d.iCities} onChange={(v) => set("iCities", v)} options={ALL_CITIES} placeholder="Select city" allowOther max={40} error={errors.iCities} />
                     </F>
-                    <F id="iSocieties" label="Housing Societies" req error={errors.iSocieties}>
+                    <F id="iSocieties" label="Housing Societies" error={errors.iSocieties}>
                       <MultiSelect
                         id="iSocieties"
                         values={d.iSocieties}
@@ -1263,7 +1270,7 @@ export default function RegistrationForm({
                         error={errors.iSocieties}
                       />
                     </F>
-                    <F id="iTypes" label={formId === "E" ? "Property Type" : "Business Interest Type"} req error={errors.iTypes}>
+                    <F id="iTypes" label={formId === "E" ? "Property Type" : "Business Interest Type"} error={errors.iTypes}>
                       <MultiSelect
                         id="iTypes"
                         values={d.iTypes}
@@ -1280,10 +1287,10 @@ export default function RegistrationForm({
                 )}
 
                 {/* ================= Educational Qualification (Form A) ================= */}
-                {secHas("education") && combined && <SubHead title="Educational Qualification" text="Your highest completed qualification." />}
+                {secHas("education") && <SubHead title="Educational Qualification" optional text="Your highest completed qualification." />}
                 {secHas("education") && (
                   <Grid cols={3}>
-                    <F id="qualLevel" label="Highest Qualification" req error={errors.qualLevel}>
+                    <F id="qualLevel" label="Highest Qualification" error={errors.qualLevel}>
                       <Dropdown
                         id="qualLevel"
                         value={d.qualLevel}

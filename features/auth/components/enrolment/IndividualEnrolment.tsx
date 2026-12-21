@@ -11,6 +11,7 @@
 // - Fields: seedhe kone, har waqt dikhne wala border, hover par orange (EnrolUI ke StackedLabels).
 "use client";
 
+import LogoMark from "@/components/ui/LogoMark";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -90,16 +91,9 @@ type Errors = Record<string, string>;
 /* ---------------- Brand ---------------- */
 
 /** Season Marketing ka nishan: kaala dabba, orange chhat, "SM" */
+/** Season Marketing ka wahi logo jo navbar par hai (narangi ghar). Pehle yahan alag "SM" dabba tha. */
 export function SeasonMark({ className = "h-10 w-10" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
-      <rect width="40" height="40" rx="11" fill="#0a0a0a" />
-      <path d="M9.5 17.5 20 9.5l10.5 8" fill="none" stroke="#ff6a00" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-      <text x="20" y="30.5" textAnchor="middle" fontFamily="inherit" fontSize="12.5" fontWeight="800" letterSpacing="0.5" fill="#fff">
-        SM
-      </text>
-    </svg>
-  );
+  return <LogoMark className={`${className} text-brand-500`} />;
 }
 
 /* ---------------- Category switch (form ke andar) ---------------- */
@@ -284,9 +278,8 @@ export default function IndividualEnrolment({
       if (d.address.trim().length < 5) e.address = "Enter your complete current address.";
     }
     if (s === 2) {
-      if (!d.qualLevel) e.qualLevel = "Choose your highest qualification.";
-      if (!d.qualSubject.trim()) e.qualSubject = "Type or choose your major subjects.";
-      if (!/^(19|20)\d{2}$/.test(d.qualYear) || +d.qualYear > THIS_YEAR) e.qualYear = "Enter the year you passed, like 2018.";
+      // Qualification ab optional hai: sirf saal likha ho to us ka format check
+      if (d.qualYear && (!/^(19|20)\d{2}$/.test(d.qualYear) || +d.qualYear > THIS_YEAR)) e.qualYear = "Enter the year you passed, like 2018.";
     }
     if (s === 3) {
       if (d.bYears && !/^\d{1,2}$/.test(d.bYears)) e.bYears = "Enter years as a number, like 5.";
@@ -298,9 +291,7 @@ export default function IndividualEnrolment({
       });
     }
     if (s === 6) {
-      if (!d.iCities.length) e.iCities = "Choose at least one city.";
-      if (!d.iSocieties.length) e.iSocieties = "Choose or type at least one housing society.";
-      if (!d.iTypes.length) e.iTypes = "Choose or type at least one business interest.";
+      // Future interests ab optional hain
     }
     if (s === 7) {
       if (!d.agreeTruth) e.agreeTruth = "Please confirm this.";
@@ -397,7 +388,7 @@ export default function IndividualEnrolment({
         dob: d.dob,
         district: d.district,
         address: d.address.trim(),
-        qualification: { level: d.qualLevel, subject: t(d.qualSubject), year: d.qualYear },
+        qualification: d.qualLevel ? { level: d.qualLevel, subject: t(d.qualSubject), year: d.qualYear } : undefined,
         business: {
           name: t(d.bName),
           establishedOn: t(d.bEstablished),

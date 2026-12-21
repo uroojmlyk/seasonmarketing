@@ -38,6 +38,7 @@ export const REG_FORMS: RegForm[] = [
       { label: "Sales Agent", role: "agent" },
       { label: "Property Consultant / Advisor", role: "consultant" },
       { label: "Referral Agent", role: "agent" },
+      { label: "Social Media Marketing Agent", role: "agent" },
     ],
   },
   {

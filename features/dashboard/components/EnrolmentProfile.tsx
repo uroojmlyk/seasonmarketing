@@ -81,8 +81,8 @@ const fmtDate = (iso?: string) => {
 const PART_INFO: Partial<Record<RegSectionKey, { title: string; text: string; tag: "Required" | "Optional" | "If applicable" }>> = {
   business: { title: "Business Information", text: "Your business details.", tag: "Optional" },
   social: { title: "Social Media Accounts", text: "Add links to the accounts you use for your business.", tag: "Optional" },
-  interests: { title: "Future Business Interests", text: "Where and in what do you want to grow your business next?", tag: "Required" },
-  education: { title: "Educational Qualification", text: "Your highest completed qualification.", tag: "Required" },
+  interests: { title: "Future Business Interests", text: "Where and in what do you want to grow your business next?", tag: "Optional" },
+  education: { title: "Educational Qualification", text: "Your highest completed qualification.", tag: "Optional" },
   services: { title: "Services Needed", text: "What do you want Season Marketing to do for you?", tag: "Required" },
 };
 
@@ -584,8 +584,9 @@ export default function EnrolmentProfile({
       <Card
         {...card("education")}
         onSave={() =>
-          run({ enrolment: { qualification: { level: d.qualLevel, subject: t(d.qualSubject), year: d.qualYear } } }, () => ({
-            qualLevel: !d.qualLevel ? "Choose your highest qualification." : "",
+          // Qualification optional: level na ho to kuch nahi bhejte (purana data wahi rehta hai)
+          run({ enrolment: d.qualLevel ? { qualification: { level: d.qualLevel, subject: t(d.qualSubject), year: d.qualYear } } : {} }, () => ({
+            qualLevel: "",
             qualYear: (formId ? !!d.qualYear : true) && (!/^(19|20)\d{2}$/.test(d.qualYear) || +d.qualYear > THIS_YEAR) ? "Enter the year you passed, like 2018." : "",
           }))
         }
@@ -1195,9 +1196,8 @@ export default function EnrolmentProfile({
               },
             },
             () => ({
-              iCities: !d.iCities.length ? "Choose at least one city." : "",
-              iSocieties: !d.iSocieties.length ? "Choose or type at least one housing society." : "",
-              iTypes: !d.iTypes.length ? "Choose or type at least one business interest." : "",
+              // Future interests ab optional hain
+              iCities: "",
             })
           )
         }

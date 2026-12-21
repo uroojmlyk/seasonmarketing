@@ -108,6 +108,12 @@ export interface EnrolDraft {
   bEmail: string;
   bPhone: string;
   bOffice: string;
+  /* Business forms (B / C / D): business ka WhatsApp, province, district (address bAddress me) */
+  bWhatsapp: string;
+  /** Business ka contact number (bPhone ab optional personal number hai) */
+  bContact: string;
+  bProvince: string;
+  bDistrict: string;
   deals: Partial<Record<DealKey, string[]>>;
   social: { platform: string; url: string }[];
   services: string[];
@@ -167,6 +173,10 @@ export const EMPTY_DRAFT: EnrolDraft = {
   bEmail: "",
   bPhone: "",
   bOffice: "",
+  bWhatsapp: "",
+  bContact: "",
+  bProvince: "",
+  bDistrict: "",
   deals: {},
   social: [],
   services: [],
@@ -212,7 +222,7 @@ const INTERESTS_SEC: RegSection = {
   parts: ["interests", "declaration"],
   title: "Future Interests & Declaration",
   short: "Interests & Submit",
-  text: "Where you want to grow your business next, then read, tick and submit.",
+  text: "Your future business interests (optional), then read, tick and submit.",
   tag: "Required",
 };
 const DECL_SEC: RegSection = { key: "declaration", title: "Declaration", short: "Declaration", text: "Please read and tick before you submit.", tag: "Required" };
@@ -236,7 +246,7 @@ export const REG_SECTIONS: Record<"A" | "B" | "C" | "D" | "E", RegSection[]> = {
       parts: ["interests", "education", "declaration"],
       title: "Interests, Education & Declaration",
       short: "Interests & Submit",
-      text: "Where you want to grow your business next, your highest qualification, then read, tick and submit.",
+      text: "Future interests and qualification are optional. Then read, tick and submit.",
       tag: "Required",
     },
   ],
@@ -289,7 +299,7 @@ export const REG_SECTIONS: Record<"A" | "B" | "C" | "D" | "E", RegSection[]> = {
       parts: ["interests", "declaration"],
       title: "What You Are Looking For & Declaration",
       short: "Your Needs & Submit",
-      text: "Cities, housing societies and property types you want to buy, sell or rent, then tick and submit.",
+      text: "What you are looking for (optional), then read, tick and submit.",
       tag: "Required",
     },
   ],
@@ -317,6 +327,7 @@ export function loadDraft(): SavedDraft | null {
     const data = { ...EMPTY_DRAFT, ...d.data };
     data.exp = { ...EMPTY_EXP, ...(d.data.exp ?? {}) };
     data.links = { ...EMPTY_LINKS, ...(d.data.links ?? {}) };
+    data.social = Array.isArray(d.data.social) ? d.data.social : [];
     data.projects = Array.isArray(d.data.projects) && d.data.projects.length ? d.data.projects.map((p) => ({ ...EMPTY_PROJECT, ...p })) : [EMPTY_PROJECT];
     data.mainProjects =
       Array.isArray(d.data.mainProjects) && d.data.mainProjects.length ? d.data.mainProjects.map((p) => ({ ...EMPTY_MAIN_PROJECT, ...p })) : [EMPTY_MAIN_PROJECT, EMPTY_MAIN_PROJECT];

@@ -241,6 +241,12 @@ export const enrolmentSchema = z.object({
       city: placeText(60).optional().or(z.literal("").transform(() => undefined)),
       /** Form B: "Number of Agents / Staff" */
       staff: optionalCount(6),
+      /** Business forms (B / C / D): business ka WhatsApp, province aur district */
+      whatsapp: pkMobile.optional().or(z.literal("").transform(() => undefined)),
+      /** Business forms: optional personal contact number (business ka number "phone" me) */
+      personalPhone: pkMobile.optional().or(z.literal("").transform(() => undefined)),
+      province: optionalText(60),
+      district: optionalText(60),
     })
     .optional(),
   /** Form D: "Project Authorisation" (pehla lazmi, baqi "+ Add another authorised project") */
@@ -365,7 +371,7 @@ export const registerSchema = z
         const found = findCategory(e.category);
         if (!found || found.form.id !== e.form) add(["enrolment", "category"], "Please choose what you are registering as");
         else if (found.category.role !== data.role) add(["role"], "This category does not match the account type");
-        if (e.form === "A" && !e.qualification?.level) add(["enrolment", "qualification", "level"], "Please choose your highest qualification");
+        // Qualification ab har form me optional hai
         if (e.form === "B") {
           if (!e.business?.name) add(["enrolment", "business", "name"], "Please enter your company name");
           if (!e.business?.establishedYear) add(["enrolment", "business", "establishedYear"], "Please enter the year you started");
