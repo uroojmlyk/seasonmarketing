@@ -1,4 +1,4 @@
-// FILE PATH: app/(dashboard)/dashboard/developer/page.tsx
+// FILE PATH: app/(dashboard)/dashboard/developer/page.tsx   (REPLACE)
 "use client";
 
 import { useEffect, useState } from "react";
@@ -83,13 +83,22 @@ export default function DeveloperDashboardPage() {
               Manage your listings, track progress, and update inventory.
             </p>
           </div>
-          <Link
-            href="/dashboard/developer/new"
-            className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-brand-500 px-4 text-sm font-bold text-white shadow-sm transition hover:bg-brand-600"
-          >
-            <FontAwesomeIcon icon={faPlus} className="h-3.5 w-3.5" />
-            Add New Project
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/dashboard/listings/new?returnTo=/dashboard/developer"
+              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 text-sm font-bold text-ink transition hover:bg-neutral-50"
+            >
+              <FontAwesomeIcon icon={faPlus} className="h-3.5 w-3.5" />
+              Post property
+            </Link>
+            <Link
+              href="/dashboard/developer/new"
+              className="inline-flex h-10 shrink-0 items-center gap-2 rounded-lg bg-brand-500 px-4 text-sm font-bold text-white transition hover:bg-brand-600"
+            >
+              <FontAwesomeIcon icon={faPlus} className="h-3.5 w-3.5" />
+              Add project
+            </Link>
+          </div>
         </div>
 
         {/* Content */}

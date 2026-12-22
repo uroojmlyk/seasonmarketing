@@ -21,6 +21,8 @@ import { loadDraft, saveDraft, type SavedDraft } from "@/features/auth/component
 
 interface RegisterFormProps {
   initialRole?: PublicRole;
+  /** Navbar menu se: category ka naam (jaise "Sub-Dealer"). Sahi ho to seedha wahi form khulta hai */
+  initialCategory?: string;
 }
 
 type View =
@@ -35,7 +37,7 @@ const newFormOf = (role: string | undefined) => {
   return found && isNewFormId(found.form.id) ? { form: found.form.id as NewFormId, category: found.category.label } : null;
 };
 
-export default function RegisterForm({ initialRole }: RegisterFormProps) {
+export default function RegisterForm({ initialRole, initialCategory }: RegisterFormProps) {
   const [view, setView] = useState<View>({ kind: "picker" });
   const [draft, setDraft] = useState<SavedDraft | null>(null);
   const [ready, setReady] = useState(false);
@@ -48,7 +50,12 @@ export default function RegisterForm({ initialRole }: RegisterFormProps) {
     const savedForm = saved?.form && isNewFormId(saved.form) ? saved.form : null;
     const savedCategory = saved?.data.category;
 
-    if (initialRole) {
+    const fromLink = initialCategory ? findCategory(initialCategory) : null;
+    if (fromLink && isNewFormId(fromLink.form.id)) {
+      // Category link: isi form ka adhoora data ho to saath lao
+      if (saved && saved.form === fromLink.form.id) setDraft(saved);
+      setView({ kind: "form", form: fromLink.form.id as NewFormId, category: fromLink.category.label });
+    } else if (initialRole) {
       const target = newFormOf(initialRole);
       if (target) {
         // Link me category: pehle se bhara data saath (agar wahi form ho to wahi category rehne do)
@@ -76,7 +83,7 @@ export default function RegisterForm({ initialRole }: RegisterFormProps) {
       }
     }
     setReady(true);
-  }, [initialRole]);
+  }, [initialRole, initialCategory]);
 
   const backToPicker = () => setView({ kind: "picker" });
 

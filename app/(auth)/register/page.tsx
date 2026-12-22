@@ -8,13 +8,15 @@ export const metadata = {
   description: "Join Season Marketing as an agent, agency, builder, owner, investor or service partner.",
 };
 
-type Props = { searchParams: Promise<{ role?: string | string[] }> };
+type Props = { searchParams: Promise<{ role?: string | string[]; category?: string | string[] }> };
 
 async function RegisterContent({ searchParams }: Props) {
-  const { role } = await searchParams;
+  const { role, category } = await searchParams;
   const value = Array.isArray(role) ? role[0] : role;
+  const cat = Array.isArray(category) ? category[0] : category;
+  // ?category=Sub-Dealer (navbar ke Agents menu se): seedha usi category ka form.
   // ?role=agent wagaira ho to wo pehle se select, warna user khud chunta hai
-  return <RegisterForm initialRole={parseRoleParamOptional(value)} />;
+  return <RegisterForm initialRole={parseRoleParamOptional(value)} initialCategory={cat} />;
 }
 
 export default function RegisterPage({ searchParams }: Props) {

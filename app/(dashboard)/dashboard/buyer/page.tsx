@@ -1,3 +1,4 @@
+// FILE PATH: app/(dashboard)/dashboard/buyer/page.tsx   (REPLACE)
 "use client";
 
 import { useEffect, useState } from "react";
@@ -5,7 +6,7 @@ import Link from "next/link";
 import MemberSummary from "@/features/dashboard/components/MemberSummary";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faHeart, faSpinner, faLocationDot, faSearch, faCodeCompare, faEnvelope
+  faHeart, faSpinner, faLocationDot, faSearch, faCodeCompare, faEnvelope, faPlus
 } from "@fortawesome/free-solid-svg-icons";
 
 export default function BuyerDashboardPage() {
@@ -56,8 +57,8 @@ export default function BuyerDashboardPage() {
         
         <div className="mb-8 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <h1 className="text-2xl font-extrabold text-ink">Buyer Dashboard</h1>
-            <p className="mt-1 text-sm text-neutral-500">Manage your saved properties and enquiries.</p>
+            <h1 className="text-2xl font-extrabold text-ink">Investor dashboard</h1>
+            <p className="mt-1 text-sm text-neutral-500">Saved properties, enquiries and your own listings.</p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link href="/dashboard/buyer/enquiries" className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-bold text-ink transition hover:bg-neutral-50">
@@ -66,8 +67,11 @@ export default function BuyerDashboardPage() {
             <Link href="/dashboard/buyer/compare" className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-bold text-ink transition hover:bg-neutral-50">
               <FontAwesomeIcon icon={faCodeCompare} className="h-4 w-4" /> Compare ({compareCount})
             </Link>
-            <Link href="/properties" className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-brand-600">
+            <Link href="/properties" className="inline-flex items-center gap-2 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-sm font-bold text-ink transition hover:bg-neutral-50">
               <FontAwesomeIcon icon={faSearch} className="h-4 w-4" /> Browse
+            </Link>
+            <Link href="/dashboard/listings/new?returnTo=/dashboard/buyer" className="inline-flex items-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-brand-600">
+              <FontAwesomeIcon icon={faPlus} className="h-4 w-4" /> Post property
             </Link>
           </div>
         </div>

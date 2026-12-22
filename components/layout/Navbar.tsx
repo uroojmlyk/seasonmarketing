@@ -11,6 +11,7 @@ import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import LogoMark from "@/components/ui/LogoMark";
+import AgentsMegaMenu, { AgentsMobileMenu } from "@/components/layout/AgentsMegaMenu";
 import { getActiveCities, getSocietiesByCity } from "@/lib/constants/societies/registry";
 import {
   faBars, faXmark, faPlus, faChevronDown, faArrowRight,
@@ -111,12 +112,9 @@ const MENU_DATA: Record<string, Menu> = {
   agents: {
     label: "Agents",
     match: ["/agents", "/agencies", "/advertise"],
-    columns: [
-      { title: "Find an Agent", links: [ { label: "Agents in Lahore", href: "/agents?city=lahore" }, { label: "Agents in Karachi", href: "/agents?city=karachi" }, { label: "Agents in Islamabad", href: "/agents?city=islamabad" }, { label: "Agents in Peshawar", href: "/agents?city=peshawar" }, { label: "Agents in Quetta", href: "/agents?city=quetta" }, { label: "All Agents", href: "/agents" } ] },
-      { title: "Agencies", links: [ { label: "Agencies for Houses", href: "/agencies?type=houses" }, { label: "Agencies for Residential Plots", href: "/agencies?type=plots" }, { label: "Agencies for Commercial", href: "/agencies?type=commercial" }, { label: "All Agencies", href: "/agencies" } ] },
-      { title: "For Sellers", links: [ { label: "Go to Dashboard", href: "/dashboard" }, { label: "Advertise on Season Marketing", href: "/advertise" }, { label: "Post a Property", href: "/dashboard/listings/new" } ] },
-    ],
-    cta: { text: "Are you an agent or agency?", label: "Create your profile", href: "/register?role=agent" },
+    // Apna 5 hisson wala menu: AgentsMegaMenu (desktop) aur AgentsMobileMenu (mobile)
+    columns: [],
+    cta: { text: "Are you an agent, agency or builder? Registration is free.", label: "Create your profile", href: "/register" },
   },
   more: {
     label: "More",
@@ -156,7 +154,12 @@ export default function Navbar() {
 
   const scheduleClose = useCallback(() => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
-    closeTimer.current = setTimeout(() => setActiveMenu(null), 180);
+    closeTimer.current = setTimeout(() => {
+      // Dropdown (select) khula ho to mouse us ki list par hota hai, menu band na karo
+      const el = document.activeElement;
+      if (el instanceof HTMLSelectElement && navRef.current?.contains(el)) return;
+      setActiveMenu(null);
+    }, 180);
   }, []);
 
   useEffect(() => {
@@ -322,7 +325,10 @@ export default function Navbar() {
             }`}
           >
             <div className="overflow-hidden rounded-2xl bg-ink shadow-[0_30px_60px_-24px_rgba(0,0,0,0.7)] ring-1 ring-white/10 backdrop-blur-xl">
-              <div className="max-h-[70vh] overflow-y-auto p-8">
+              <div className="max-h-[calc(100svh/var(--z,1)-190px)] overflow-y-auto overscroll-contain p-8">
+                {shownMenu === "agents" ? (
+                  <AgentsMegaMenu open={menuOpen} onNavigate={() => setActiveMenu(null)} />
+                ) : (
                 <div className={`grid gap-x-8 gap-y-8 ${gridClass}`}>
                   {menu.columns.map((col) => (
                     <div key={col.title}>
@@ -347,6 +353,7 @@ export default function Navbar() {
                     </div>
                   ))}
                 </div>
+                )}
               </div>
               <div className="flex items-center justify-between gap-4 border-t border-white/10 bg-white/[0.04] px-8 py-4">
                 <p className="text-sm text-white/70">{menu.cta.text}</p>
@@ -430,6 +437,7 @@ export default function Navbar() {
                   <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
                     <div className="overflow-hidden">
                       <div className="pb-5 pt-1">
+                        {key === "agents" && <AgentsMobileMenu open={open && isMobileOpen} onNavigate={() => setIsMobileOpen(false)} />}
                         {m.columns.map((col) => (
                           <div key={col.title} className="mb-4 last:mb-0">
                             <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-600">{col.title}</p>

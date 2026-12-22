@@ -1,3 +1,4 @@
+// FILE PATH: lib/constants/dropdowns.ts   (REPLACE)
 /**
  * Single source of truth for all form dropdowns.
  * Batch 8B (forms) + Batch 8C (detail/filters) isi pe depend karte hain.
@@ -9,6 +10,7 @@
  */
 
 import type { PropertyCategory } from "@/lib/validations/property.schema";
+import { SECTORS, TYPES_BY_SECTOR } from "@/lib/constants/listing-options";
 
 // ---------------------------------------------------------------------------
 // Provinces
@@ -95,7 +97,10 @@ export function getTypesByCategory(category: string): { value: string; label: st
 
 export function getTypeLabel(category: string, type: string): string {
   const list = getTypesByCategory(category);
-  return list.find((t) => t.value === type)?.label ?? type;
+  // Naye types (Agricultural, Industrial waghera) listing-options.ts me hain
+  const key = (type ?? "").replace(/-/g, "_");
+  const extra = SECTORS.flatMap((x) => TYPES_BY_SECTOR[x]).find((t) => t.value === key);
+  return list.find((t) => t.value === type)?.label ?? extra?.label ?? type;
 }
 
 // ---------------------------------------------------------------------------

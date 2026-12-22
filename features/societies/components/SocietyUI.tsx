@@ -41,8 +41,10 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section id={id} className={`scroll-mt-40 py-12 sm:py-16 ${index % 2 ? "bg-marble" : "bg-white"}`}>
+    <section id={id} className={`scroll-mt-40 py-12 sm:py-16 ${index % 2 ? "bg-[#fff6ee]" : "bg-white"}`}>
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        {/* Har heading ke saath narangi patli lakeer */}
+        <span aria-hidden="true" className="mb-4 block h-1 w-12 rounded-full bg-gradient-to-r from-brand-500 to-[#ffb37a]" />
         <h2 className="font-wide text-[1.7rem] font-semibold leading-[1.08] text-night sm:text-[2.2rem]">{title}</h2>
         {subtitle && <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-night/65 sm:text-base">{subtitle}</p>}
         <div className="mt-7 sm:mt-9">{children}</div>
@@ -77,7 +79,7 @@ export function DataTable({
         <div className="overflow-x-auto overscroll-x-contain rounded-2xl border border-night/10 bg-white [-webkit-overflow-scrolling:touch]">
           <table className="w-full border-collapse text-left text-[14px]" style={{ minWidth: `${Math.min(860, Math.max(280, columns.length * 112))}px` }}>
             <thead>
-              <tr className="border-b border-night/10 bg-stone/70">
+              <tr className="border-b-2 border-brand-500/70 bg-[#fff1e6]">
                 {columns.map((c, i) => (
                   <th
                     key={`${c}-${i}`}
@@ -91,7 +93,7 @@ export function DataTable({
             </thead>
             <tbody>
               {rows.map((row, i) => (
-                <tr key={i} className="border-t border-night/[0.07] first:border-t-0 odd:bg-white even:bg-marble/50 hover:bg-brand-50/60">
+                <tr key={i} className="border-t border-night/[0.07] first:border-t-0 odd:bg-white even:bg-marble/50 transition-colors hover:bg-brand-50">
                   {row.map((cell, j) => (
                     <td key={j} className={`px-4 py-3 align-top ${j === 0 ? "font-semibold text-night" : "text-night/80"} ${numCol[j] ? "text-right tabular-nums" : ""}`}>
                       {cell}
@@ -134,7 +136,10 @@ export function FactList({ rows, dark = false }: { rows: Fact[]; dark?: boolean 
   return (
     <dl className={`divide-y ${dark ? "divide-white/10" : "divide-night/[0.08]"}`}>
       {rows.map((r, i) => (
-        <div key={`${r.label}-${i}`} className="flex items-baseline justify-between gap-4 py-3 first:pt-0 last:pb-0">
+        <div
+          key={`${r.label}-${i}`}
+          className={`-mx-2 flex items-baseline justify-between gap-4 rounded-lg px-2 py-3 transition-colors duration-200 ${dark ? "hover:bg-white/5" : "hover:bg-brand-50"}`}
+        >
           <dt className={`shrink-0 text-[12.5px] ${dark ? "text-white/55" : "text-night/55"}`}>{r.label}</dt>
           <dd className={`min-w-0 break-words text-right text-[14px] font-semibold ${dark ? "text-white" : "text-night"}`}>{expandUnits(r.value)}</dd>
         </div>
@@ -160,7 +165,13 @@ export function Callout({ tone = "warn", children }: { tone?: "warn" | "info"; c
 /* ---------- Card shell ---------- */
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-night/10 bg-white p-5 sm:p-6 ${className}`}>{children}</div>;
+  return (
+    <div
+      className={`rounded-2xl border border-night/10 bg-white p-5 transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-[0_22px_44px_-28px_rgba(255,106,0,0.55)] sm:p-6 ${className}`}
+    >
+      {children}
+    </div>
+  );
 }
 
 /* ---------- NOC: institutional seal rang (chamkeela SaaS-chip nahi) ---------- */

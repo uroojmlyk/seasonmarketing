@@ -14,6 +14,7 @@ import { enforceRateLimit } from "@/lib/utils/rate-limit";
 import { cacheClearPrefix } from "@/lib/utils/memory-cache";
 import { ensureUniqueSlug } from "@/lib/utils/slug";
 import { missingListingDocs } from "@/lib/constants/listing-docs";
+import { mediaProblem } from "@/lib/constants/listing-options";
 
 /* ============================================
    GET /api/properties/[id]
@@ -207,6 +208,12 @@ export async function PATCH(
       if (cloud && parsed.data.verificationDocuments?.some((d) => !d.url.startsWith(`https://res.cloudinary.com/${cloud}/`))) {
         return apiError("Please upload your documents again from this form.", 400, "INVALID_DOCUMENT");
       }
+      const media = mediaProblem(parsed.data.images ?? property.images, parsed.data.videoUrl ?? property.videoUrl);
+      if (media) return apiError(media, 400, "MEDIA_REQUIRED");
+      if (!parsed.data.declarationAccepted) {
+        return apiError("Please accept the declaration before you submit.", 400, "DECLARATION_REQUIRED");
+      }
+      property.declarationAcceptedAt = new Date();
     }
 
     property.set(parsed.data);

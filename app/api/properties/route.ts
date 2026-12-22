@@ -13,6 +13,7 @@ import type { PropertyListingSource } from "@/lib/db/models/Property";
 import type { Role } from "@/lib/db/models/User";
 import { LISTING_ROLE_IDS, OWN_LISTING_ROLE_IDS, ROLE_META } from "@/lib/auth/role-config";
 import { missingListingDocs } from "@/lib/constants/listing-docs";
+import { mediaProblem } from "@/lib/constants/listing-options";
 
 const PUBLIC_CACHE_TTL_MS = 30_000; // 30 sec
 
@@ -47,7 +48,10 @@ export async function GET(req: NextRequest) {
 
     // scope=public: login role ke bawajood sirf approved public listings (home page, search page)
     // Dashboards ye param nahi bhejte, isliye unka role-based behaviour same rehta hai.
-    const user = searchParams.get("scope") === "public" ? null : await getSession();
+    // scope=mine: "My Listings" page (Investor ke liye bhi, jise baaki jagah public listings dikhti hain)
+    const scope = searchParams.get("scope");
+    const user = scope === "public" ? null : await getSession();
+    if (scope === "mine" && !user) return apiError("Please sign in.", 401, "UNAUTHORIZED");
     const city = searchParams.get("city");
     const purpose = searchParams.get("purpose");
     const category = searchParams.get("category");
@@ -92,7 +96,7 @@ export async function GET(req: NextRequest) {
       // admin ke liye default: deleted exclude (already upar)
     }
     /* ---- 3. LISTING ROLES (owner, agent, developer, marketing, online seller, property manager): apni listings ---- */
-    else if (user && (OWN_LISTING_ROLE_IDS as readonly string[]).includes(user.role)) {
+    else if (user && (scope === "mine" || (OWN_LISTING_ROLE_IDS as readonly string[]).includes(user.role))) {
       query.ownerId = user.id;
       if (status && status !== "all") query.status = status;
     }
@@ -200,6 +204,12 @@ export async function POST(req: NextRequest) {
       if (foreignDocUrl(parsed.data.verificationDocuments)) {
         return apiError("Please upload your documents again from this form.", 400, "INVALID_DOCUMENT");
       }
+      /* ---- Kam az kam 3 photos + 1 video, aur zimmedari qubool ---- */
+      const media = mediaProblem(parsed.data.images, parsed.data.videoUrl);
+      if (media) return apiError(media, 400, "MEDIA_REQUIRED");
+      if (!parsed.data.declarationAccepted) {
+        return apiError("Please accept the declaration before you submit.", 400, "DECLARATION_REQUIRED");
+      }
     }
 
     /* ---- Slug generate (user-provided nahi to title se) ---- */
@@ -228,6 +238,7 @@ export async function POST(req: NextRequest) {
       // Admin create kare to reviewed timestamp
       reviewedBy: isAdmin ? user.id : undefined,
       reviewedAt: isAdmin ? new Date() : undefined,
+      declarationAcceptedAt: parsed.data.declarationAccepted ? new Date() : undefined,
       // lastReconfirmedAt — create pe now (fresh listing)
       lastReconfirmedAt: new Date(),
     });

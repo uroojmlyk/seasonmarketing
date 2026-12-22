@@ -1,6 +1,7 @@
+// FILE PATH: app/(public)/agencies/page.tsx   (REPLACE)
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import AgentDirectory from "@/features/agents/components/AgentDirectory";
+import AgencyDirectory from "@/features/agents/components/AgencyDirectory";
 
 export const metadata: Metadata = {
   title: "Property Agencies | Season Marketing",
@@ -9,8 +10,8 @@ export const metadata: Metadata = {
 
 export default function AgenciesPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-neutral-50" />}>
-      <AgentDirectory mode="agency" />
+    <Suspense fallback={<div className="min-h-screen bg-white" />}>
+      <AgencyDirectory />
     </Suspense>
   );
 }

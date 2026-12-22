@@ -1,3 +1,4 @@
+// FILE PATH: features/properties/lib/propertyDetail.ts   (REPLACE)
 // Property detail page ke pure helpers (server par chalte hain, koi React nahi).
 // Data.ts ko touch kiye bina: gallery, description, features, agent, similar sab yahan se banta hai.
 
@@ -18,7 +19,7 @@ export function hash(str: string): number {
 }
 
 export const titleCase = (s: string) =>
-  s.split(/[-\s]+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+  s.split(/[-_\s]+/).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 
 export const cityName = (slug: string) => titleCase(slug);
 export const typeLabel = (t: string) => titleCase(t);
@@ -115,6 +116,10 @@ export function getGallery(p: Property): GalleryImage[] {
 /* ---------- description (sirf listing ke data se, koi banawati claim nahi) ---------- */
 
 export function buildDescription(p: Property): string[] {
+  // Asli listing: jo advertiser ne likha wahi dikhao
+  const own = (p as Property & { descriptionText?: string }).descriptionText;
+  if (own) return own.split(/\n+/).map((x) => x.trim()).filter(Boolean);
+
   const type = typeLabel(p.type).toLowerCase();
   const purpose = p.purpose.toLowerCase();
   const rooms =
@@ -176,6 +181,10 @@ function choose(slug: string, group: string, cands: Cand[], min = 4): Cand[] {
 }
 
 export function getFeatures(p: Property): FeatureGroup[] {
+  // Asli listing: sirf woh features jo advertiser ne tick kiye (andaze wale nahi)
+  const own = (p as Property & { amenities?: string[] }).amenities;
+  if (own) return own.length ? [{ title: "Listed by the advertiser", items: own.map((text) => ({ icon: "check" as IconKey, text })) }] : [];
+
   const s = p.slug;
   const groups: FeatureGroup[] = [];
 

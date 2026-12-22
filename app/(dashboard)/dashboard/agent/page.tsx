@@ -63,9 +63,9 @@ export default function AgentDashboardPage() {
         description="Your listings and their review status."
         actions={
           <>
-            <SecondaryLink href="/dashboard/agent/listings">All listings</SecondaryLink>
+            <SecondaryLink href="/dashboard/listings">My listings</SecondaryLink>
             <PrimaryLink href="/dashboard/listings/new?returnTo=/dashboard/agent" icon={faPlus}>
-              Post listing
+              Post property
             </PrimaryLink>
           </>
         }
@@ -80,7 +80,7 @@ export default function AgentDashboardPage() {
         <StatCard label="Rejected" value={counts.rejected} icon={faBan} />
       </StatGrid>
 
-      <Panel title="Recent listings" flush action={<Link href="/dashboard/agent/listings" className="text-sm font-bold text-brand-700 hover:underline">View all</Link>}>
+      <Panel title="Recent listings" flush action={<Link href="/dashboard/listings" className="text-sm font-bold text-brand-700 hover:underline">View all</Link>}>
         {loading ? (
           <LoadingBlock />
         ) : error ? (
@@ -89,7 +89,7 @@ export default function AgentDashboardPage() {
           <EmptyState
             title="No listings yet"
             text="Post your first property to start receiving enquiries."
-            action={<PrimaryLink href="/dashboard/listings/new?returnTo=/dashboard/agent" icon={faPlus}>Post listing</PrimaryLink>}
+            action={<PrimaryLink href="/dashboard/listings/new?returnTo=/dashboard/agent" icon={faPlus}>Post property</PrimaryLink>}
           />
         ) : (
           <ul className="divide-y divide-neutral-100">

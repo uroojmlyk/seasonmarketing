@@ -1,3 +1,4 @@
+// FILE PATH: app/(admin)/admin/listings/[id]/page.tsx   (REPLACE)
 "use client";
 
 import { use, useCallback, useEffect, useState } from "react";
@@ -5,6 +6,8 @@ import Link from "next/link";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { StatusBadge } from "@/features/admin/components/StatusBadge";
 import { ApproveRejectModal } from "@/features/admin/components/ApproveRejectModal";
+import { LISTING_DOC_LABEL } from "@/lib/constants/listing-docs";
+import { SECTOR_LABEL, VIDEO_FILE_RE, conditionLabel, type Sector } from "@/lib/constants/listing-options";
 import { VerificationDocViewer } from "@/features/admin/components/VerificationDocViewer";
 
 interface PropertyDetail {
@@ -26,6 +29,13 @@ interface PropertyDetail {
   status: string;
   rejectionReason?: string;
   listingSource?: string;
+  sector?: Sector;
+  propertyCondition?: string;
+  unitNumber?: string;
+  lat?: number;
+  lng?: number;
+  videoUrl?: string;
+  declarationAcceptedAt?: string;
   verificationDocuments?: Array<{ type: string; url: string }>;
   ownerId?: {
     _id: string;
@@ -192,6 +202,19 @@ export default function AdminListingDetailPage({
                   {data.category} · {data.type}
                 </dd>
               </div>
+              {[
+                ["Kind", data.sector ? SECTOR_LABEL[data.sector] : ""],
+                ["Condition", conditionLabel(data.propertyCondition)],
+                ["House / plot number", data.unitNumber ?? ""],
+                ["Declaration accepted", data.declarationAcceptedAt ? new Date(data.declarationAcceptedAt).toLocaleString() : "No"],
+              ]
+                .filter(([, v]) => v)
+                .map(([k, v]) => (
+                  <div key={k}>
+                    <dt className="text-gray-500">{k}</dt>
+                    <dd className="mt-1 font-medium text-gray-900">{v}</dd>
+                  </div>
+                ))}
               {data.beds !== undefined && (
                 <div>
                   <dt className="text-gray-500">Beds</dt>
@@ -208,6 +231,26 @@ export default function AdminListingDetailPage({
               )}
             </dl>
           </div>
+
+          {/* Video + map */}
+          {(data.videoUrl || typeof data.lat === "number") && (
+            <div className="rounded-xl border border-gray-200 bg-white p-6">
+              <h2 className="text-base font-semibold text-gray-900">Video and location</h2>
+              {data.videoUrl &&
+                (VIDEO_FILE_RE.test(data.videoUrl) ? (
+                  <video src={data.videoUrl} controls preload="metadata" className="mt-3 aspect-video w-full rounded-lg bg-black" />
+                ) : (
+                  <a href={data.videoUrl} target="_blank" rel="noopener noreferrer" className="mt-3 block font-medium text-blue-600 hover:underline">
+                    Open video link
+                  </a>
+                ))}
+              {typeof data.lat === "number" && (
+                <a href={`https://www.google.com/maps/search/?api=1&query=${data.lat},${data.lng}`} target="_blank" rel="noopener noreferrer" className="mt-3 block font-medium text-blue-600 hover:underline">
+                  Open the pin in Google Maps
+                </a>
+              )}
+            </div>
+          )}
 
           {/* Description */}
           <div className="rounded-xl border border-gray-200 bg-white p-6">
@@ -246,6 +289,7 @@ export default function AdminListingDetailPage({
             <div className="mt-4">
               <VerificationDocViewer
                 documents={data.verificationDocuments ?? []}
+                labels={LISTING_DOC_LABEL}
               />
             </div>
           </div>

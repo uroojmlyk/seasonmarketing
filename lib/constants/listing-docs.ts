@@ -1,4 +1,4 @@
-// FILE PATH: lib/constants/listing-docs.ts   (NEW)
+// FILE PATH: lib/constants/listing-docs.ts   (REPLACE)
 //
 // Listing ke verification documents ka EK source of truth (client + server dono).
 // Pure data hai (koi DB / Node import nahi), is liye form aur API route dono yahi use karte hain.
@@ -14,6 +14,11 @@ export const LISTING_DOC_TYPES = [
   "agency_license",
   "company_registration",
   "ntn_certificate",
+  "approved_map",
+  "noc",
+  "possession_letter",
+  "tax_receipt",
+  "other",
 ] as const;
 
 export type ListingDocType = (typeof LISTING_DOC_TYPES)[number];
@@ -32,6 +37,8 @@ export const LISTING_DOC_SLOTS: {
   hint: string;
   /** "always" = har listing, "authorized" = sirf jab owner ki taraf se list ho, "optional" */
   need: "always" | "authorized" | "ownership" | "optional";
+  /** Sirf building (ghar, dukan, factory) ke liye, plot / zameen ke liye nahi */
+  buildingOnly?: boolean;
 }[] = [
   { type: "cnic_front", label: "CNIC front", hint: "Clear photo, all four corners visible", need: "always" },
   { type: "cnic_back", label: "CNIC back", hint: "Clear photo, all four corners visible", need: "always" },
@@ -54,6 +61,11 @@ export const LISTING_DOC_SLOTS: {
     need: "authorized",
   },
   { type: "utility_bill", label: "Recent utility bill", hint: "Electricity or gas bill of this property. Helps us verify faster", need: "optional" },
+  { type: "possession_letter", label: "Possession letter", hint: "If the society or builder gave you one", need: "optional" },
+  { type: "noc", label: "NOC", hint: "NOC from the society or authority", need: "optional" },
+  { type: "approved_map", label: "Approved building map", hint: "Map passed by the society or authority", need: "optional", buildingOnly: true },
+  { type: "tax_receipt", label: "Property tax receipt", hint: "Latest paid receipt", need: "optional" },
+  { type: "other", label: "Any other document", hint: "Anything else that proves your claim", need: "optional" },
 ];
 
 export const LISTING_DOC_LABEL: Record<string, string> = {
@@ -66,6 +78,11 @@ export const LISTING_DOC_LABEL: Record<string, string> = {
   agency_license: "Agency licence",
   company_registration: "Company registration",
   ntn_certificate: "NTN certificate",
+  approved_map: "Approved building map",
+  noc: "NOC",
+  possession_letter: "Possession letter",
+  tax_receipt: "Property tax receipt",
+  other: "Other document",
 };
 
 /**

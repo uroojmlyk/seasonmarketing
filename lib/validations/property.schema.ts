@@ -1,6 +1,7 @@
 // FILE PATH: lib/validations/property.schema.ts   (REPLACE)
 import { z } from "zod";
 import { LISTING_DOC_TYPES } from "@/lib/constants/listing-docs";
+import { CONDITION_VALUES, MAX_PHOTOS, PK_BOUNDS, SECTORS, TYPES_BY_SECTOR, isVideoUrl } from "@/lib/constants/listing-options";
 import {
   PROPERTY_PURPOSES,
   PROPERTY_AREA_UNITS,
@@ -63,11 +64,16 @@ export type PropertyCategory = (typeof PROPERTY_CATEGORIES)[number];
  * Allowed (category, type) pairs.
  * Ye list dropdowns + validation dono me use hogi (single source of truth).
  */
+/** Listing form ke sab types (lib/constants/listing-options.ts), unki category ke hisab se */
+const formTypes = (category: PropertyCategory) =>
+  SECTORS.flatMap((s) => TYPES_BY_SECTOR[s]).filter((t) => t.category === category).map((t) => t.value);
+
 export const PROPERTY_TYPES_BY_CATEGORY: Record<
   PropertyCategory,
   readonly string[]
 > = {
   homes: [
+    ...formTypes("homes"),
     "house",
     "flat",
     "apartment",
@@ -83,6 +89,7 @@ export const PROPERTY_TYPES_BY_CATEGORY: Record<
     "farm_house",
   ],
   plots: [
+    ...formTypes("plots"),
     "residential-plot",
     "commercial-plot",
     "agricultural-land",
@@ -94,7 +101,7 @@ export const PROPERTY_TYPES_BY_CATEGORY: Record<
     "plot_file",
     "plot_form",
   ],
-  commercial: ["shop", "office", "warehouse", "building", "factory", "showroom"],
+  commercial: [...formTypes("commercial"), "shop", "office", "warehouse", "building", "factory", "showroom"],
 };
 
 /* ============================================
@@ -170,6 +177,7 @@ const propertyBaseSchema = z
       message: "Category must be homes, plots or commercial",
     }),
     type: z.string().trim().min(2).max(60),
+    sector: z.enum(SECTORS).optional(),
     purpose: z.enum(PROPERTY_PURPOSES, {
       message: "Purpose must be For Sale or For Rent",
     }),
@@ -205,6 +213,18 @@ const propertyBaseSchema = z
       ])
       .optional(),
 
+    propertyCondition: z
+      .string()
+      .refine((v) => CONDITION_VALUES.includes(v), "Choose the property condition")
+      .optional(),
+
+    /* -------- Map pin -------- */
+    lat: z.number().min(PK_BOUNDS.minLat, "The map pin must be in Pakistan").max(PK_BOUNDS.maxLat, "The map pin must be in Pakistan").optional(),
+    lng: z.number().min(PK_BOUNDS.minLng, "The map pin must be in Pakistan").max(PK_BOUNDS.maxLng, "The map pin must be in Pakistan").optional(),
+
+    /** "Ghalat maloomat ki zimmedari meri hai". Admin ke ilawa sab ke liye zaroori (route check karta hai) */
+    declarationAccepted: z.boolean().optional(),
+
     /* -------- Professional fields -------- */
     ownershipType: z.enum(["owner", "authorized"]).optional(),
     block: z.string().trim().max(80).optional(),
@@ -222,8 +242,8 @@ const propertyBaseSchema = z
     videoUrl: z
       .string()
       .trim()
-      .max(300)
-      .refine((u) => /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be|facebook\.com|fb\.watch|instagram\.com|tiktok\.com|vimeo\.com)\//i.test(u), "Video must be a YouTube, Facebook, Instagram, TikTok or Vimeo link")
+      .max(400)
+      .refine(isVideoUrl, "Video must be uploaded here, or be a YouTube, Facebook, Instagram, TikTok or Vimeo link")
       .optional(),
 
     /* -------- Amenities / Media -------- */
@@ -231,12 +251,12 @@ const propertyBaseSchema = z
     images: z
       .array(imageUrl)
       .min(1, "At least one image is required")
-      .max(20, "You can upload a maximum of 20 images"),
+      .max(MAX_PHOTOS, `You can upload a maximum of ${MAX_PHOTOS} images`),
 
     /* -------- Verification Documents -------- */
     verificationDocuments: z
       .array(verificationDocumentSchema)
-      .max(10, "Too many verification documents")
+      .max(16, "Too many verification documents")
       .default([]),
 
     /* -------- Optional: linkage (advanced) -------- */
@@ -309,7 +329,7 @@ export const propertyUpdateSchema = propertyBaseSchema.partial().extend({
   amenities: amenitiesField.optional(),
   verificationDocuments: z
     .array(verificationDocumentSchema)
-    .max(10)
+    .max(16)
     .optional(),
 });
 

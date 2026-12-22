@@ -46,7 +46,7 @@ export function JumpNav({
               key={item.id}
               href={`#${item.id}`}
               className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${
-                active === item.id ? "bg-night text-white" : "text-night/60 hover:bg-stone/70 hover:text-night"
+                active === item.id ? "bg-brand-500 text-white shadow-[0_6px_16px_-6px_rgba(255,106,0,0.8)]" : "text-night/60 hover:bg-brand-50 hover:text-brand-700"
               }`}
             >
               {item.label}

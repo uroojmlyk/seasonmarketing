@@ -6,7 +6,6 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faHouse,
   faBars,
   faXmark,
   faGauge,
@@ -29,6 +28,7 @@ import {
   faPlus,
   faMap,
   faMagnifyingGlass,
+  faCity,
 } from "@fortawesome/free-solid-svg-icons";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { useAuth } from "@/features/auth/hooks/useAuth";
@@ -59,100 +59,46 @@ const ROLE_LABELS = Object.fromEntries(ALL_ROLE_IDS.map((r) => [r, ROLE_META[r].
 
 const PROFILE_ITEM: MenuItem = { name: "My Profile", href: "/dashboard/profile", icon: faUserPen };
 
-/** 7 naye roles (consultant, marketing, contractor, online, manager, finance, services) ka menu */
+/* Har role ka menu ek hi tarteeb me: Dashboard, My listings, rabte (leads), role ke apne kaam, profile.
+   "Post property" menu ke upar alag bara button hai (har us role ke liye jo listing kar sakta hai). */
+const LISTINGS_ITEM: MenuItem = { name: "My Listings", href: "/dashboard/listings", icon: faBuilding };
+const oneList = (...items: MenuItem[]): MenuGroup[] => [{ label: "", items: [...items, PROFILE_ITEM] }];
+
+/** /dashboard/partner wale roles (consultant, marketing company, contractor, property manager waghera) */
 function partnerMenu(role: UserRole): MenuGroup[] {
-  const canList = ROLE_META[role].canList;
-  return [
-    {
-      label: "Overview",
-      items: [{ name: "Dashboard", href: "/dashboard/partner", icon: faGauge }],
-    },
-    ...(canList
-      ? [
-          {
-            label: "Listings",
-            items: [{ name: "Post Property", href: "/dashboard/listings/new?returnTo=/dashboard/partner", icon: faPlus }],
-          },
-        ]
-      : []),
-    {
-      label: "Market",
-      items: [
-        { name: "Browse Properties", href: "/properties", icon: faMagnifyingGlass },
-        { name: "Societies", href: "/societies", icon: faMap },
-      ],
-    },
-    { label: "Account", items: [PROFILE_ITEM] },
-  ];
+  return oneList(
+    { name: "Dashboard", href: "/dashboard/partner", icon: faGauge },
+    ...(ROLE_META[role].canList ? [LISTINGS_ITEM] : []),
+    { name: "Browse Properties", href: "/properties", icon: faMagnifyingGlass },
+    { name: "Societies", href: "/societies", icon: faMap }
+  );
 }
 
 const ROLE_MENUS: Record<UserRole, MenuGroup[]> = {
-  buyer_tenant: [
-    {
-      label: "Your activity",
-      items: [
-        { name: "Saved Properties", href: "/dashboard/buyer", icon: faHeart },
-        { name: "My Enquiries", href: "/dashboard/buyer/enquiries", icon: faEnvelope },
-        { name: "Saved Searches", href: "/dashboard/buyer/searches", icon: faBook },
-      ],
-    },
-    { label: "Account", items: [PROFILE_ITEM] },
-  ],
-  owner: [
-    {
-      label: "Listings",
-      items: [
-        { name: "My Properties", href: "/dashboard/owner", icon: faBuilding },
-        { name: "Post Property", href: "/dashboard/listings/new", icon: faHouse },
-      ],
-    },
-    {
-      label: "Leads",
-      items: [{ name: "Enquiries", href: "/dashboard/owner/leads", icon: faEnvelope }],
-    },
-    { label: "Account", items: [PROFILE_ITEM] },
-  ],
-  agent: [
-    {
-      label: "Overview",
-      items: [{ name: "Dashboard", href: "/dashboard/agent", icon: faGauge }],
-    },
-    {
-      label: "Listings & leads",
-      items: [
-        { name: "Leads", href: "/dashboard/agent/leads", icon: faEnvelope },
-        { name: "My Listings", href: "/dashboard/agent/listings", icon: faBuilding },
-      ],
-    },
-    {
-      label: "Account",
-      items: [{ name: "Subscription", href: "/dashboard/agent/subscription", icon: faCrown }, PROFILE_ITEM],
-    },
-  ],
-  agency_admin: [
-    {
-      label: "Overview",
-      items: [{ name: "Dashboard", href: "/dashboard/agency", icon: faGauge }],
-    },
-    {
-      label: "Team & leads",
-      items: [
-        { name: "Leads", href: "/dashboard/agency/leads", icon: faEnvelope },
-        { name: "Team Management", href: "/dashboard/agency/team", icon: faUsers },
-      ],
-    },
-    { label: "Account", items: [PROFILE_ITEM] },
-  ],
-  developer: [
-    {
-      label: "Projects",
-      items: [
-        { name: "My Projects", href: "/dashboard/developer", icon: faBuilding },
-        { name: "Post Project", href: "/dashboard/developer/new", icon: faHouse },
-      ],
-    },
-    { label: "Account", items: [PROFILE_ITEM] },
-  ],
+  buyer_tenant: oneList(
+    { name: "Saved Properties", href: "/dashboard/buyer", icon: faHeart },
+    LISTINGS_ITEM,
+    { name: "My Enquiries", href: "/dashboard/buyer/enquiries", icon: faEnvelope },
+    { name: "Saved Searches", href: "/dashboard/buyer/searches", icon: faBook }
+  ),
+  owner: oneList({ name: "Dashboard", href: "/dashboard/owner", icon: faGauge }, LISTINGS_ITEM, { name: "Enquiries", href: "/dashboard/owner/leads", icon: faEnvelope }),
+  agent: oneList(
+    { name: "Dashboard", href: "/dashboard/agent", icon: faGauge },
+    LISTINGS_ITEM,
+    { name: "Leads", href: "/dashboard/agent/leads", icon: faEnvelope },
+    { name: "Subscription", href: "/dashboard/agent/subscription", icon: faCrown }
+  ),
+  agency_admin: oneList(
+    { name: "Dashboard", href: "/dashboard/agency", icon: faGauge },
+    LISTINGS_ITEM,
+    { name: "Leads", href: "/dashboard/agency/leads", icon: faEnvelope },
+    { name: "My Team", href: "/dashboard/agency/team", icon: faUsers }
+  ),
+  developer: oneList(
+    { name: "My Projects", href: "/dashboard/developer", icon: faGauge },
+    LISTINGS_ITEM,
+    { name: "Add Project", href: "/dashboard/developer/new", icon: faCity }
+  ),
   consultant: partnerMenu("consultant"),
   marketing_company: partnerMenu("marketing_company"),
   contractor: partnerMenu("contractor"),
@@ -230,6 +176,8 @@ const EXACT_HREFS = new Set<string>(ALL_ROLE_IDS.map((r) => ROLE_META[r].home));
 function isItemActive(pathname: string, href: string) {
   const path = href.split("?")[0];
   if (EXACT_HREFS.has(path)) return pathname === path;
+  // "My Listings": nayi listing wala page is me shamil nahi (us ka apna button hai)
+  if (path === "/dashboard/listings") return pathname === path || pathname.startsWith("/dashboard/listings/edit");
   return pathname === path || pathname.startsWith(path + "/");
 }
 
@@ -237,16 +185,18 @@ function isItemActive(pathname: string, href: string) {
    SIDEBAR
    ============================================ */
 
+/** Listing post karne ke baad wapas kahan jana hai */
+const postHref = (role: UserRole) => (ROLE_META[role].staff ? "/dashboard/listings/new?returnTo=/dashboard/admin/listings" : "/dashboard/listings/new");
+
 function Brand({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <Link href="/" onClick={onNavigate} aria-label="Season Marketing website" className="flex min-w-0 items-center gap-2.5">
       <LogoMark className="h-9 w-9 shrink-0 text-brand-500" />
       <span className="min-w-0 leading-tight">
         <span className="block whitespace-nowrap text-lg font-extrabold tracking-tight">
-          <span className="text-white">Season</span>
+          <span className="text-ink">Season</span>
           <span className="text-brand-500">Marketing</span>
         </span>
-        <span className="block text-[11px] font-semibold uppercase tracking-wider text-neutral-400">Dashboard</span>
       </span>
     </Link>
   );
@@ -271,16 +221,29 @@ function SidebarContent({
 }) {
   const initial = (name || email || "U").trim().charAt(0).toUpperCase();
   return (
-    <div className="flex h-full flex-col bg-ink text-white">
-      <div className="flex h-16 shrink-0 items-center border-b border-white/10 px-4">
+    <div className="flex h-full flex-col text-ink">
+      <div className="flex h-[72px] shrink-0 items-center px-5">
         <Brand onNavigate={onNavigate} />
       </div>
 
-      <nav aria-label="Dashboard menu" className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
+      {ROLE_META[role].canList && (
+        <div className="px-4 pb-2 pt-1">
+          <Link
+            href={postHref(role)}
+            onClick={onNavigate}
+            className="flex h-[52px] items-center justify-center gap-2.5 rounded-2xl bg-brand-500 text-[16px] font-bold text-white transition-colors hover:bg-brand-600 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30"
+          >
+            <FontAwesomeIcon icon={faPlus} className="h-4 w-4" />
+            Post property
+          </Link>
+        </div>
+      )}
+
+      <nav aria-label="Dashboard menu" className="min-h-0 flex-1 overflow-y-auto px-4 py-3">
         {groups.map((group) => (
           <div key={group.label} className="mb-5 last:mb-0">
-            <p className="mb-1.5 px-3 text-[11px] font-bold uppercase tracking-wider text-neutral-500">{group.label}</p>
-            <ul className="space-y-0.5">
+            {group.label && <p className="mb-1 px-3.5 text-[13px] font-semibold text-neutral-600">{group.label}</p>}
+            <ul className="space-y-1">
               {group.items.map((item) => {
                 const active = isItemActive(pathname, item.href);
                 return (
@@ -289,11 +252,11 @@ function SidebarContent({
                       href={item.href}
                       onClick={onNavigate}
                       aria-current={active ? "page" : undefined}
-                      className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${
-                        active ? "bg-brand-500 text-white" : "text-neutral-300 hover:bg-white/10 hover:text-white"
+                      className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[15.5px] font-semibold transition-colors ${
+                        active ? "bg-white text-ink shadow-[0_6px_18px_-10px_rgba(15,19,17,0.45)]" : "text-neutral-800 hover:bg-white/60 hover:text-ink"
                       }`}
                     >
-                      <FontAwesomeIcon icon={item.icon} className="h-4 w-4 shrink-0" fixedWidth />
+                      <FontAwesomeIcon icon={item.icon} className={`h-4 w-4 shrink-0 ${active ? "text-brand-600" : "text-neutral-600"}`} fixedWidth />
                       <span className="min-w-0 truncate">{item.name}</span>
                     </Link>
                   </li>
@@ -304,21 +267,21 @@ function SidebarContent({
         ))}
       </nav>
 
-      <div className="shrink-0 border-t border-white/10 p-3">
-        <div className="flex items-center gap-3 rounded-lg bg-white/5 px-3 py-2.5">
+      <div className="shrink-0 border-t border-ink/10 p-4">
+        <div className="flex items-center gap-3 px-1">
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-500 text-sm font-extrabold text-white">
             {initial}
           </span>
           <div className="min-w-0">
-            <p className="truncate text-sm font-bold text-white">{name || "Account"}</p>
-            <p className="truncate text-xs font-medium text-neutral-400">{ROLE_LABELS[role]}</p>
+            <p className="truncate text-[15px] font-bold text-ink">{name || "Account"}</p>
+            <p className="truncate text-[13px] font-medium text-neutral-700">{ROLE_LABELS[role]}</p>
           </div>
         </div>
-        <div className="mt-2 grid grid-cols-2 gap-2">
+        <div className="mt-3 grid grid-cols-2 gap-2">
           <Link
             href="/"
             onClick={onNavigate}
-            className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-white/15 text-xs font-bold text-neutral-200 hover:bg-white/10"
+            className="flex h-10 items-center justify-center gap-2 rounded-xl bg-white/70 text-[13.5px] font-bold text-ink transition-colors hover:bg-white"
           >
             <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="h-3 w-3" />
             Website
@@ -326,7 +289,7 @@ function SidebarContent({
           <button
             type="button"
             onClick={onLogout}
-            className="flex h-9 items-center justify-center gap-1.5 rounded-lg border border-white/15 text-xs font-bold text-neutral-200 hover:bg-red-500/20 hover:text-red-300"
+            className="flex h-10 items-center justify-center gap-2 rounded-xl bg-white/70 text-[13.5px] font-bold text-ink transition-colors hover:bg-white hover:text-red-700"
           >
             <FontAwesomeIcon icon={faRightFromBracket} className="h-3 w-3" />
             Sign out
@@ -348,11 +311,6 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
 
   const groups = useMemo(() => (user ? ROLE_MENUS[user.role] ?? ROLE_MENUS.buyer_tenant : []), [user]);
-
-  const pageTitle = useMemo(() => {
-    for (const g of groups) for (const item of g.items) if (isItemActive(pathname, item.href)) return item.name;
-    return "Dashboard";
-  }, [groups, pathname]);
 
   // Route badalne par mobile drawer band
   useEffect(() => {
@@ -385,7 +343,7 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
 
   if (loading || !user || !allowed) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-neutral-100">
+      <div className="dash-bg flex min-h-screen items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <FontAwesomeIcon icon={faSpinner} className="h-7 w-7 animate-spin text-brand-500" />
           <p className="text-sm font-semibold text-neutral-600">Loading your dashboard</p>
@@ -407,24 +365,26 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="flex min-h-screen bg-neutral-100">
+    <div className="dash-bg flex min-h-screen">
       <a href="#dash-main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-sm focus:font-bold">
         Skip to content
       </a>
 
-      {/* Desktop sidebar: sticky, poori height */}
-      <aside className="hidden w-64 shrink-0 lg:sticky lg:top-0 lg:block lg:h-[calc(100vh/var(--z))]">{sidebar()}</aside>
+      {/* Desktop sidebar: sheeshe jaisa halka panel */}
+      <aside className="hidden w-[284px] shrink-0 py-4 pl-4 lg:sticky lg:top-0 lg:block lg:h-[calc(100vh/var(--z))]">
+        <div className="h-full overflow-hidden rounded-3xl border border-white/80 bg-white/50 backdrop-blur-xl">{sidebar()}</div>
+      </aside>
 
       {/* Mobile drawer */}
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Dashboard menu">
           <button type="button" aria-label="Close menu" className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
-          <div className="absolute inset-y-0 left-0 w-72 max-w-[85vw] shadow-2xl">
+          <div className="absolute inset-y-0 left-0 w-[300px] max-w-[88vw] bg-[#f3f1ee] shadow-2xl">
             <button
               type="button"
               aria-label="Close menu"
               onClick={() => setOpen(false)}
-              className="absolute right-2 top-3.5 z-10 flex h-9 w-9 items-center justify-center rounded-lg text-neutral-300 hover:bg-white/10"
+              className="absolute right-3 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-xl text-ink hover:bg-white"
             >
               <FontAwesomeIcon icon={faXmark} className="h-4 w-4" />
             </button>
@@ -435,30 +395,28 @@ function DashboardShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile top bar */}
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-white/10 bg-ink px-3 text-white lg:hidden">
+        <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b border-white/80 bg-white/70 px-3 text-ink backdrop-blur-xl lg:hidden">
           <button
             type="button"
             aria-label="Open menu"
             onClick={() => setOpen(true)}
-            className="flex h-10 w-10 items-center justify-center rounded-lg hover:bg-white/10"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl hover:bg-white"
           >
             <FontAwesomeIcon icon={faBars} className="h-4 w-4" />
           </button>
           <Brand />
-        </header>
-
-        {/* Desktop top bar */}
-        <header className="sticky top-0 z-20 hidden h-14 items-center justify-between border-b border-neutral-200 bg-white px-8 lg:flex">
-          <h1 className="text-base font-extrabold text-ink">{pageTitle}</h1>
-          <p className="text-sm font-semibold text-neutral-600">
-            {user.name} <span className="text-neutral-400">·</span> {ROLE_LABELS[user.role]}
-          </p>
+          {ROLE_META[user.role].canList && pathname !== "/dashboard/listings/new" && (
+            <Link href={postHref(user.role)} className="ml-auto inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-brand-500 px-3.5 text-[14px] font-bold text-white hover:bg-brand-600">
+              <FontAwesomeIcon icon={faPlus} className="h-3.5 w-3.5" />
+              Post
+            </Link>
+          )}
         </header>
 
         {/* Content: sab pages ke liye ek jaisi spacing. Purani pages ka apna wrapper (min-h-screen, padding) neutralize hota hai. */}
         <main
           id="dash-main"
-          className="mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8 [&>div:first-child]:min-h-0! [&>div:first-child]:bg-transparent! [&>div:first-child]:p-0!"
+          className="dash-glass mx-auto w-full max-w-7xl min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-6 lg:px-8 lg:py-8 [&>div:first-child]:min-h-0! [&>div:first-child]:bg-transparent! [&>div:first-child]:p-0!"
         >
           {children}
         </main>
@@ -471,7 +429,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-neutral-100">
+        <div className="dash-bg flex min-h-screen items-center justify-center">
           <FontAwesomeIcon icon={faSpinner} className="h-7 w-7 animate-spin text-brand-500" />
         </div>
       }

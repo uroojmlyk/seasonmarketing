@@ -1,5 +1,6 @@
 // FILE PATH: lib/db/models/Property.ts   (REPLACE)
 import mongoose, { Schema, model, models, type Document, type Model } from "mongoose";
+import { SECTORS, type Sector } from "@/lib/constants/listing-options";
 
 export const PROPERTY_STATUSES = ["pending", "approved", "rejected", "sold", "rented", "paused", "expired"] as const;
 export type PropertyStatus = (typeof PROPERTY_STATUSES)[number];
@@ -35,7 +36,8 @@ export interface IProperty extends Document {
   society?: string;
   location: string; // free-text address line
 
-  category: string; // residential / commercial / plot / project
+  sector?: Sector; // Residential / Commercial / Agricultural / Industrial
+  category: string; // website search: homes / plots / commercial
   type: string; // House / Flat / Shop / etc.
   purpose: PropertyPurpose;
 
@@ -48,6 +50,11 @@ export interface IProperty extends Document {
   baths?: number;
   furnishing?: string;
   possessionStatus?: string;
+  propertyCondition?: string; // lib/constants/listing-options.ts
+
+  // Map ka pin (form me pate se khud lagta hai)
+  lat?: number;
+  lng?: number;
 
   amenities: string[];
   images: string[];
@@ -67,6 +74,8 @@ export interface IProperty extends Document {
   securityDeposit?: number;
   availableFrom?: Date;
   videoUrl?: string;
+  /** User ne kab maana ke ghalat maloomat ki zimmedari us ki hai */
+  declarationAcceptedAt?: Date;
 
   // Listing source & linkage
   listingSource: PropertyListingSource;
@@ -119,6 +128,7 @@ const PropertySchema = new Schema<IProperty>(
     society: { type: String, trim: true },
     location: { type: String, required: true, trim: true },
 
+    sector: { type: String, enum: SECTORS, index: true },
     category: { type: String, required: true, trim: true },
     type: { type: String, required: true, trim: true },
     purpose: { type: String, enum: PROPERTY_PURPOSES, required: true, index: true },
@@ -131,6 +141,9 @@ const PropertySchema = new Schema<IProperty>(
     baths: { type: Number, min: 0 },
     furnishing: { type: String },
     possessionStatus: { type: String },
+    propertyCondition: { type: String },
+    lat: { type: Number, min: -90, max: 90 },
+    lng: { type: Number, min: -180, max: 180 },
 
     amenities: [{ type: String }],
     images: { type: [String], default: [] },
@@ -148,7 +161,8 @@ const PropertySchema = new Schema<IProperty>(
     installmentMonths: { type: Number, min: 0, max: 600 },
     securityDeposit: { type: Number, min: 0 },
     availableFrom: { type: Date },
-    videoUrl: { type: String, trim: true, maxlength: 300 },
+    videoUrl: { type: String, trim: true, maxlength: 400 },
+    declarationAcceptedAt: { type: Date },
 
     listingSource: {
       type: String,

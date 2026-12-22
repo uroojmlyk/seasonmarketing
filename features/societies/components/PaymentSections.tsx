@@ -32,16 +32,17 @@ export function BlockGuideSection({ society, index }: { society: Society; index:
           <a
             key={b.id}
             href={`#block-${b.id}`}
-            className="group flex min-w-0 flex-col rounded-2xl border border-night/10 bg-white p-5 transition-colors hover:border-brand-400"
+            className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-night/10 bg-white p-5 transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 hover:border-brand-400 hover:shadow-[0_24px_44px_-26px_rgba(255,106,0,0.6)]"
           >
             <span className="text-[12.5px] text-night/55">{expandUnits(b.kicker)}</span>
             <span className="mt-1 break-words text-[17px] font-semibold leading-snug text-night group-hover:text-brand-700">{b.name}</span>
             <span className="mt-1 text-sm text-night/65">{expandUnits(b.sizes)}</span>
             <span className="mt-auto block pt-4">
               <span className="block border-t border-night/[0.07] pt-3 text-[11.5px] text-night/50">Starts from</span>
-              <span className="block break-words font-semibold tabular-nums text-night">{expandUnits(b.startsFrom)}</span>
+              <span className="block break-words font-semibold tabular-nums text-brand-700">{expandUnits(b.startsFrom)}</span>
               {b.payment && b.payment !== "-" && <span className="mt-0.5 block text-[12.5px] text-night/55">{expandUnits(b.payment)}</span>}
             </span>
+            <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-brand-500 transition-transform duration-500 group-hover:scale-x-100" />
           </a>
         ))}
       </div>
@@ -60,8 +61,8 @@ export function BlockGuideSection({ society, index }: { society: Society; index:
 function BlockPanel({ society, block, open }: { society: Society; block: Block; open: boolean }) {
   const ask = whatsappLink(`Hi Season Marketing, please share the latest plan for ${block.name} (${society.name}).`);
   return (
-    <details id={`block-${block.id}`} open={open} className="group scroll-mt-40 overflow-hidden rounded-2xl border border-night/10 bg-white [&_summary::-webkit-details-marker]:hidden">
-      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4 transition-colors hover:bg-marble/60 sm:px-6 sm:py-5">
+    <details id={`block-${block.id}`} open={open} className="group scroll-mt-40 overflow-hidden rounded-2xl border border-night/10 bg-white transition-[border-color,box-shadow] duration-300 open:border-brand-300 open:shadow-[0_24px_50px_-34px_rgba(255,106,0,0.6)] hover:border-brand-300 [&_summary::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-6 gap-y-2 px-5 py-4 transition-colors hover:bg-brand-50/70 group-open:bg-[#fff6ee] sm:px-6 sm:py-5">
         <span className="min-w-0 flex-1 basis-56">
           <span className="block text-[12.5px] text-night/55">{expandUnits(block.kicker)}</span>
           <span className="mt-0.5 block break-words text-lg font-semibold text-night">{block.name}</span>
@@ -69,9 +70,9 @@ function BlockPanel({ society, block, open }: { society: Society; block: Block; 
         <span className="hidden min-w-0 text-sm text-night/65 md:block md:basis-48">{expandUnits(block.sizes)}</span>
         <span className="shrink-0 text-right">
           <span className="block text-[11.5px] text-night/50">Starts from</span>
-          <span className="block font-semibold tabular-nums text-night">{expandUnits(block.startsFrom)}</span>
+          <span className="block font-semibold tabular-nums text-brand-700">{expandUnits(block.startsFrom)}</span>
         </span>
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-stone/70 text-night transition-transform group-open:rotate-180">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-stone/70 text-night transition-[transform,background-color,color] duration-300 group-open:rotate-180 group-open:bg-brand-500 group-open:text-white">
           <FontAwesomeIcon icon={faChevronDown} className="h-3 w-3" />
         </span>
       </summary>

@@ -61,6 +61,8 @@ export interface FilterPopoverProps {
   wrapperClassName?: string;
   /** "dark": home hero ke andhere (glass) background ke liye trigger ka rang */
   tone?: "light" | "dark";
+  /** "sm": chhota trigger (home hero). Dropdown ka size wahi rehta hai */
+  size?: "md" | "sm";
 }
 
 export function FilterPopover({
@@ -80,8 +82,10 @@ export function FilterPopover({
   shortLabel,
   wrapperClassName = "",
   tone = "light",
+  size = "md",
 }: FilterPopoverProps) {
   const dark = tone === "dark";
+  const sm = size === "sm";
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
@@ -156,7 +160,8 @@ export function FilterPopover({
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => onOpenChange(!open)}
-        className={`flex h-14 w-full min-w-0 items-center gap-3 rounded-xl px-4 text-left ring-1 transition duration-300 ${
+        aria-label={sm ? `${label}: ${value || placeholder}` : undefined}
+        className={`flex w-full min-w-0 items-center text-left ring-1 transition duration-300 ${sm ? "h-11 gap-2.5 rounded-lg px-3" : "h-14 gap-3 rounded-xl px-4"} ${
           dark
             ? `bg-white/[0.07] hover:bg-white/[0.12] ${open ? "ring-brand-500" : "ring-white/15 hover:ring-white/30"}`
             : `bg-neutral-100 hover:bg-neutral-200/70 ${open ? "bg-white ring-brand-500" : "ring-transparent"}`
@@ -164,8 +169,8 @@ export function FilterPopover({
       >
         {icon && <FontAwesomeIcon icon={icon} className="h-4 w-4 shrink-0 text-brand-500" />}
         <span className="min-w-0 flex-1">
-          <span className={`block text-[11px] font-bold uppercase leading-none tracking-[0.08em] ${dark ? "text-white/70" : "text-neutral-600"}`}>{label}</span>
-          <span className={`mt-1 block truncate text-base leading-tight ${filled ? `font-semibold ${dark ? "text-white" : "text-ink"}` : `font-medium ${dark ? "text-white/60" : "text-neutral-500"}`}`}>{value || placeholder}</span>
+          {!sm && <span className={`block text-[11px] font-bold uppercase leading-none tracking-[0.08em] ${dark ? "text-white/70" : "text-neutral-600"}`}>{label}</span>}
+          <span className={`block truncate leading-tight ${sm ? "text-[15px]" : "mt-1 text-base"} ${filled ? `font-semibold ${dark ? "text-white" : "text-ink"}` : `font-medium ${dark ? "text-white/60" : "text-neutral-500"}`}`}>{value || placeholder}</span>
         </span>
         {filled && onClear && (
           <span
@@ -216,7 +221,7 @@ export function FilterPopover({
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => onOpenChange(!open)}
-        className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full border px-3.5 text-sm font-semibold transition-colors duration-300 sm:h-11 sm:px-4 ${
+        className={`inline-flex shrink-0 items-center rounded-full border font-semibold transition-colors duration-300 ${sm ? "h-9 gap-1.5 px-3 text-[13px] sm:h-8" : "h-10 gap-2 px-3.5 text-sm sm:h-11 sm:px-4"} ${
           dark
             ? filled || badge
               ? "border-white bg-white text-ink"
@@ -226,13 +231,13 @@ export function FilterPopover({
               : "border-neutral-300 bg-white text-ink hover:border-ink"
         } ${className}`}
       >
-        {icon && <FontAwesomeIcon icon={icon} className={`h-3.5 w-3.5 ${filled || badge ? (dark ? "text-brand-500" : "text-brand-400") : dark ? "text-white/70" : "text-neutral-500"}`} />}
+        {icon && !sm && <FontAwesomeIcon icon={icon} className={`h-3.5 w-3.5 ${filled || badge ? (dark ? "text-brand-500" : "text-brand-400") : dark ? "text-white/70" : "text-neutral-500"}`} />}
         {value ? (
-          <span className="max-w-[180px] truncate">{value}</span>
+          <span className={`${sm ? "max-w-[120px]" : "max-w-[180px]"} truncate`}>{value}</span>
         ) : shortLabel ? (
           <>
-            <span className="sm:hidden">{shortLabel}</span>
-            <span className="hidden sm:inline">{label}</span>
+            <span className={sm ? "" : "sm:hidden"}>{shortLabel}</span>
+            {!sm && <span className="hidden sm:inline">{label}</span>}
           </>
         ) : (
           <span>{label}</span>
@@ -334,14 +339,16 @@ export function Segmented<T extends string>({
   options,
   onChange,
   dark = false,
+  size = "md",
 }: {
   value: T;
   options: { value: T; label: string; icon?: IconDefinition }[];
   onChange: (v: T) => void;
   dark?: boolean;
+  size?: "md" | "sm";
 }) {
   return (
-    <div role="tablist" className={`inline-flex shrink-0 rounded-full p-1 ${dark ? "bg-white/10" : "bg-neutral-100"}`}>
+    <div role="tablist" className={`inline-flex shrink-0 rounded-full ${size === "sm" ? "p-0.5" : "p-1"} ${dark ? "bg-white/10" : "bg-neutral-100"}`}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -351,7 +358,7 @@ export function Segmented<T extends string>({
             role="tab"
             aria-selected={on}
             onClick={() => onChange(o.value)}
-            className={`inline-flex h-9 items-center gap-2 whitespace-nowrap rounded-full px-3.5 text-sm font-semibold transition-colors sm:px-5 ${
+            className={`inline-flex items-center whitespace-nowrap rounded-full font-semibold transition-colors ${size === "sm" ? "h-9 gap-1.5 px-3.5 text-[13px] sm:h-8" : "h-9 gap-2 px-3.5 text-sm sm:px-5"} ${
               on ? (dark ? "bg-white text-ink shadow-sm" : "bg-ink text-white shadow-sm") : dark ? "text-white/80 hover:text-white" : "text-neutral-700 hover:text-ink"
             }`}
           >

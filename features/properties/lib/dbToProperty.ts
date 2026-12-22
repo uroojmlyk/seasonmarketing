@@ -1,4 +1,4 @@
-// FILE PATH: features/properties/lib/dbToProperty.ts
+// FILE PATH: features/properties/lib/dbToProperty.ts   (REPLACE)
 //
 // MongoDB property document ko detail page wali `Property` shape me badalta hai
 // (lib/constants/data.ts). Is se real listings bhi wahi professional detail page
@@ -6,6 +6,7 @@
 
 import type { Property } from "@/lib/constants/data";
 import { formatPkr } from "@/lib/formatters/currency";
+import { SECTOR_LABEL, conditionLabel, sectorOf, type Sector } from "@/lib/constants/listing-options";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Doc = any;
@@ -13,6 +14,11 @@ type Doc = any;
 export type DetailProperty = Property & {
   /** Cloudinary/real images. Agar hon to gallery inhi ko use karti hai. */
   images?: string[];
+  /** Neeche ki cheezen sirf asli (database) listings me hoti hain */
+  descriptionText?: string;
+  amenities?: string[];
+  videoUrl?: string;
+  extraDetails?: [string, string][];
 };
 
 const FALLBACK_IMAGE = "/images/house-1.jpg";
@@ -75,5 +81,25 @@ export function dbToProperty(doc: Doc): DetailProperty {
     imageFocus: "center 45%",
     imageTransform: "none",
     isDummy: Boolean(doc.isDummy),
+    lat: typeof doc.lat === "number" ? doc.lat : undefined,
+    lng: typeof doc.lng === "number" ? doc.lng : undefined,
+    descriptionText: doc.description ? String(doc.description) : undefined,
+    amenities: Array.isArray(doc.amenities) ? doc.amenities : [],
+    videoUrl: doc.videoUrl ? String(doc.videoUrl) : undefined,
+    extraDetails: (
+      [
+        ["Category", SECTOR_LABEL[(doc.sector as Sector) ?? sectorOf(doc.type)]],
+        ["Condition", conditionLabel(doc.propertyCondition)],
+        ["Possession", doc.possessionStatus ? (/under|off/i.test(doc.possessionStatus) ? "Not ready yet" : "Ready now") : ""],
+        ["Kitchens", doc.kitchens ? String(doc.kitchens) : ""],
+        ["Floors", doc.floors ? String(doc.floors) : ""],
+        ["Year built", doc.yearBuilt ? String(doc.yearBuilt) : ""],
+        ["Furniture", doc.furnishing ? String(doc.furnishing).replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()) : ""],
+        ["Negotiable", doc.priceNegotiable ? "Yes" : ""],
+        ["Advance", doc.installmentAvailable && doc.advanceAmount ? `PKR ${formatPkr(Number(doc.advanceAmount))}` : ""],
+        ["Monthly instalment", doc.installmentAvailable && doc.monthlyInstallment ? `PKR ${formatPkr(Number(doc.monthlyInstallment))}` : ""],
+        ["Security deposit", doc.securityDeposit ? `PKR ${formatPkr(Number(doc.securityDeposit))}` : ""],
+      ] as [string, string][]
+    ).filter(([, v]) => v),
   };
 }

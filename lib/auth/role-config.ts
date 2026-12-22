@@ -91,7 +91,8 @@ export const ROLE_META: Record<RoleId, RoleMeta> = {
     examples: "Property consultant, investment advisor, valuer, market researcher",
     home: PARTNER_HOME,
     needsReview: true,
-    canList: false,
+    canList: true,
+    listingSource: "agent",
   },
   marketing_company: {
     id: "marketing_company",
@@ -122,7 +123,8 @@ export const ROLE_META: Record<RoleId, RoleMeta> = {
     examples: "Construction company, grey and turnkey contractor, architect, interior",
     home: PARTNER_HOME,
     needsReview: true,
-    canList: false,
+    canList: true,
+    listingSource: "agency",
     team: true,
   },
   online_seller: {
@@ -163,7 +165,8 @@ export const ROLE_META: Record<RoleId, RoleMeta> = {
     examples: "Local and overseas investors, buyers and tenants of plots, files, homes and new projects",
     home: "/dashboard/buyer",
     needsReview: false,
-    canList: false,
+    canList: true,
+    listingSource: "owner",
   },
   finance_legal: {
     id: "finance_legal",
@@ -246,7 +249,10 @@ export const PARTNER_ROLE_IDS = PUBLIC_ROLE_IDS.filter((r) => ROLE_META[r].home 
 export const LISTING_ROLE_IDS = ALL_ROLE_IDS.filter((r) => ROLE_META[r].canList);
 
 /** Jin ki GET /api/properties par sirf apni listings aati hain (agency aur staff ka apna branch hai) */
-export const OWN_LISTING_ROLE_IDS = PUBLIC_ROLE_IDS.filter((r) => ROLE_META[r].canList && r !== "agency_admin");
+export const OWN_LISTING_ROLE_IDS = PUBLIC_ROLE_IDS.filter(
+  // Investor listing post kar sakta hai, lekin woh khareedar bhi hai: us ko baaki jagah public listings dikhni chahiye
+  (r) => ROLE_META[r].canList && r !== "agency_admin" && r !== "buyer_tenant"
+);
 
 export function isRoleId(value: unknown): value is RoleId {
   return typeof value === "string" && (ALL_ROLE_IDS as readonly string[]).includes(value);

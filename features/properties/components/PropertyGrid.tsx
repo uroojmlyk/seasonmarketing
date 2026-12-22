@@ -6,6 +6,7 @@
 // Data fetch aur filtering ka logic pehle jaisa.
 "use client";
 
+import { matchesPossession } from "@/lib/constants/listing-options";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -227,7 +228,7 @@ export default function PropertyGrid({
       }
       // Furnishing / construction status (jin listings me ye info nahi, wo nahi aatin)
       if (urlFurnishing && norm(p.furnishing) !== norm(urlFurnishing)) return false;
-      if (urlPossession && norm(p.possessionStatus ?? p.possession) !== norm(urlPossession)) return false;
+      if (urlPossession && !matchesPossession(p, urlPossession)) return false;
       const amen: string[] = Array.isArray(p.amenities) ? p.amenities.map((a: string) => a.toLowerCase()) : [];
       if (urlParking && !amen.some((a) => a.includes("parking") || a.includes("garage"))) return false;
       if (wantedAmenities.length && !wantedAmenities.every((w) => amen.includes(w))) return false;

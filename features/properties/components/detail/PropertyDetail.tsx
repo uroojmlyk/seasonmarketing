@@ -1,3 +1,4 @@
+// FILE PATH: features/properties/components/detail/PropertyDetail.tsx   (REPLACE)
 import Image from "next/image";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -9,6 +10,8 @@ import {
   faSchool, faShieldHalved, faSnowflake, faStore, faTag, faTree, faTriangleExclamation,
   faUtensils, faVideo, faWifi, faKitchenSet, faHouse, faFlag,
 } from "@fortawesome/free-solid-svg-icons";
+import type { DetailProperty } from "@/features/properties/lib/dbToProperty";
+import { VIDEO_FILE_RE } from "@/lib/constants/listing-options";
 import type { Property } from "@/lib/constants/data";
 import {
   buildDescription, cityName, getFeatures, getGallery, localityOf, pickAgent, pricePerUnit,
@@ -47,7 +50,7 @@ export default function PropertyDetail({
   property: p,
   similar,
 }: {
-  property: Property;
+  property: DetailProperty;
   similar: Property[];
 }) {
   const gallery = getGallery(p);
@@ -79,6 +82,7 @@ export default function PropertyDetail({
     ...(p.beds ? ([["Bedrooms", String(p.beds)]] as [string, string][]) : []),
     ...(p.baths ? ([["Bathrooms", String(p.baths)]] as [string, string][]) : []),
     ["Price", p.price],
+    ...(p.extraDetails ?? []),
     ...(perUnit ? ([["Price per unit", perUnit]] as [string, string][]) : []),
     ["Availability", av.label],
     ["Last updated", p.updated.replace(/^Updated\s*/i, "")],
@@ -87,7 +91,8 @@ export default function PropertyDetail({
   const navItems = [
     { id: "overview", label: "Overview" },
     { id: "details", label: "Details" },
-    { id: "features", label: "Features" },
+    ...(p.videoUrl ? [{ id: "video", label: "Video" }] : []),
+    ...(features.length ? [{ id: "features", label: "Features" }] : []),
     { id: "location", label: "Location" },
     { id: "finance", label: isSale ? "Loan estimate" : "Rent cost" },
     { id: "safety", label: "Safety" },
@@ -181,7 +186,7 @@ export default function PropertyDetail({
               <h2 className={h2}>Property details</h2>
               <dl className="mt-5 grid gap-x-10 sm:grid-cols-2">
                 {details.map(([k, v]) => (
-                  <div key={k} className="flex items-baseline justify-between gap-4 border-b border-neutral-100 py-3 text-sm">
+                  <div key={`${k}-${v}`} className="flex items-baseline justify-between gap-4 border-b border-neutral-100 py-3 text-sm">
                     <dt className="shrink-0 text-neutral-500">{k}</dt>
                     <dd className="min-w-0 text-right font-semibold text-ink">{v}</dd>
                   </div>
@@ -189,7 +194,22 @@ export default function PropertyDetail({
               </dl>
             </section>
 
+            {/* Video (asli listings) */}
+            {p.videoUrl && (
+              <section id="video" className={`${card} scroll-mt-40`}>
+                <h2 className={`${h2} mb-5`}>Video</h2>
+                {VIDEO_FILE_RE.test(p.videoUrl) ? (
+                  <video src={p.videoUrl} controls preload="metadata" className="aspect-video w-full rounded-2xl bg-black" />
+                ) : (
+                  <a href={p.videoUrl} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 items-center gap-3 rounded-full bg-ink px-6 text-sm font-bold text-white transition-colors hover:bg-brand-600">
+                    <FontAwesomeIcon icon={faVideo} className="!h-4 !w-4" /> Watch the video
+                  </a>
+                )}
+              </section>
+            )}
+
             {/* Features */}
+            {features.length > 0 && (
             <section id="features" className={`${card} scroll-mt-40`}>
               <h2 className={h2}>Features and amenities</h2>
               <p className="mt-1 text-sm text-neutral-500">As listed by the advertiser. Ask them to confirm anything important to you.</p>
@@ -211,11 +231,12 @@ export default function PropertyDetail({
                 ))}
               </div>
             </section>
+            )}
 
             {/* Location */}
             <section id="location" className={`${card} scroll-mt-40`}>
               <h2 className={`${h2} mb-5`}>Location</h2>
-              <LocationMap lat={p.lat} lng={p.lng} location={p.location} title={p.title} />
+              <LocationMap lat={p.lat} lng={p.lng} location={p.location} title={p.title} exact={!!p.descriptionText && typeof p.lat === "number"} />
             </section>
 
             {/* Finance */}

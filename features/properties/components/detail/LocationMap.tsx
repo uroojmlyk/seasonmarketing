@@ -1,3 +1,4 @@
+// FILE PATH: features/properties/components/detail/LocationMap.tsx   (REPLACE)
 "use client";
 
 import { useEffect, useRef, useState } from "react";
@@ -9,10 +10,12 @@ interface Props {
   lng?: number;
   location: string;
   title: string;
+  /** Pin advertiser ne khud lagaya hai (asli listing) */
+  exact?: boolean;
 }
 
 // Map tab load hota hai jab user us tak scroll kare: page fast rehta hai
-export default function LocationMap({ lat, lng, location, title }: Props) {
+export default function LocationMap({ lat, lng, location, title, exact }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [load, setLoad] = useState(false);
 
@@ -87,7 +90,9 @@ export default function LocationMap({ lat, lng, location, title }: Props) {
       </div>
 
       <p className="mt-3 text-xs leading-relaxed text-neutral-500">
-        The pin shows the approximate area of this listing. The exact address is shared by the advertiser when you enquire.
+        {exact
+          ? "The advertiser placed this pin. Please confirm the exact place before you visit."
+          : "The pin shows the approximate area of this listing. The exact address is shared by the advertiser when you enquire."}
       </p>
     </div>
   );

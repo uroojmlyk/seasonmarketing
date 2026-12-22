@@ -1,4 +1,4 @@
-// FILE PATH: app/(dashboard)/dashboard/partner/page.tsx   (NEW)
+// FILE PATH: app/(dashboard)/dashboard/partner/page.tsx   (REPLACE)
 // 7 naye roles ka dashboard: Consultant, Marketing Company, Contractor, Online Individual,
 // Property Manager, Finance & Legal, Service Provider. (proxy.ts PATH_ACCESS se sirf yehi roles + super admin)
 "use client";
@@ -44,6 +44,7 @@ const RETURN = "/dashboard/partner";
 /** Role ke hisab se agle kaam (sirf asli pages ke links) */
 const NEXT_STEPS: Record<string, { title: string; text: string; href: string }[]> = {
   consultant: [
+    { title: "Post a property", text: "List a property for your client.", href: `/dashboard/listings/new?returnTo=${RETURN}` },
     { title: "Study society rates", text: "Keep your advice current with society details and maps.", href: "/societies" },
     { title: "See what is on the market", text: "Browse live listings your clients are asking about.", href: "/properties" },
   ],
@@ -52,6 +53,7 @@ const NEXT_STEPS: Record<string, { title: string; text: string; href: string }[]
     { title: "Check society pages", text: "Make sure your projects show correct details.", href: "/societies" },
   ],
   contractor: [
+    { title: "Post a property", text: "Sell the houses or buildings you have built.", href: `/dashboard/listings/new?returnTo=${RETURN}` },
     { title: "Find new construction leads", text: "Owners of plots near you may need builders.", href: "/properties?type=plot" },
     { title: "Add your rate and services", text: "A clear rate per sq ft gets more calls.", href: "/dashboard/profile" },
   ],
@@ -169,7 +171,7 @@ function MyListings() {
         flush
         action={
           <Link href={`/dashboard/listings/new?returnTo=${RETURN}`} className="text-sm font-bold text-brand-700 hover:underline">
-            Post listing
+            Post property
           </Link>
         }
       >
@@ -183,7 +185,7 @@ function MyListings() {
             text="Post your first property. It goes live after a quick review."
             action={
               <PrimaryLink href={`/dashboard/listings/new?returnTo=${RETURN}`} icon={faPlus}>
-                Post listing
+                Post property
               </PrimaryLink>
             }
           />
@@ -248,7 +250,7 @@ export default function PartnerDashboardPage() {
             </SecondaryLink>
             {canList && (
               <PrimaryLink href={`/dashboard/listings/new?returnTo=${RETURN}`} icon={faPlus}>
-                Post listing
+                Post property
               </PrimaryLink>
             )}
           </>

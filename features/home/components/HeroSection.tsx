@@ -8,7 +8,8 @@
 // - Desktop: building ke kisi bhi floor par mouse le jao, woh floor roshan hota hai aur card batata hai
 //   kitne apartment available hain. Click karo to seedha us floor ka plan (/projects explorer) khulta hai.
 //   Page khulne ke thori der baad ek dafa floors neeche se upar chamakte hain, taake pata chale ye interactive hai.
-// - Baayen: heading, chhoti line, search aur SAB filters (HeroSearch, pehle jaisa).
+// - Baayen patla column (450px): transparent badge, chhoti heading, services 3 se 4 lines ke text me,
+//   phir chhota search aur SAB filters (HeroSearch compact). Buildings ke upar kuch nahi aata.
 // - Availability demo data se hai (wahi jo explorer me), is liye card par "Demo project" likha hai.
 "use client";
 
@@ -16,7 +17,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowPointer, faCube, faIdCard } from "@fortawesome/free-solid-svg-icons";
+import { faArrowPointer, faCube, faIdCard, faShieldHalved } from "@fortawesome/free-solid-svg-icons";
 import HeroSearch from "@/features/search/components/HeroSearch";
 import { HERO_RENDER } from "@/lib/constants/hero-media";
 import { heroStats } from "@/lib/constants/home";
@@ -51,7 +52,7 @@ export default function HeroSection() {
 
   // 3D movement (desktop): camera aage aata hai, mouse ke sath gehrai, aahista "saans" + badal,
   // aur ab scroll ke sath bhi: jitna hero scroll ho kar upar jata hai, utna camera towers ki
-  // taraf "udta" hai (zoom + halka upar) — yehi "scroll se andar jaana" wala 3D tour hai.
+  // taraf "udta" hai (zoom + halka upar), yehi "scroll se andar jaana" wala 3D tour hai.
   useEffect(() => {
     if (!window.matchMedia("(min-width: 768px)").matches) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -262,33 +263,33 @@ export default function HeroSection() {
       </div>
 
       {/* Parhne ke liye andhera: baayen (text) aur neeche (search) zyada, building wala hissa saaf */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(15,19,17,0.82)_0%,rgba(15,19,17,0.55)_34%,rgba(15,19,17,0.12)_52%,rgba(15,19,17,0)_62%)] max-md:bg-[linear-gradient(180deg,rgba(15,19,17,0.35)_0%,rgba(15,19,17,0.1)_25%,rgba(15,19,17,0.75)_48%,rgba(15,19,17,0.95)_100%)]" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(15,19,17,0.8)_0%,rgba(15,19,17,0.55)_28%,rgba(15,19,17,0.1)_46%,rgba(15,19,17,0)_54%)] max-md:bg-[linear-gradient(180deg,rgba(15,19,17,0.25)_0%,rgba(15,19,17,0)_22%,rgba(15,19,17,0.82)_50%,rgba(15,19,17,0.95)_100%)]" />
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[34%] bg-gradient-to-t from-night/90 to-transparent" />
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-32 bg-gradient-to-b from-night/50 to-transparent" />
 
       {/* Content: khud clicks nahi rokta (building ke floors hover ho sakein), sirf apne hisse */}
       <div className="pointer-events-none mx-auto flex w-full max-w-7xl flex-1 flex-col justify-end px-4 pb-6 pt-28 sm:px-6 sm:pb-8 lg:px-8 lg:pt-32">
-        <div className="max-w-[620px]">
-          <h1 className="font-display text-[2.35rem] font-extrabold uppercase leading-[0.95] tracking-[-0.02em] [text-shadow:0_2px_30px_rgba(0,0,0,0.35)] sm:text-[3.4rem] xl:text-[3.9rem] lg:[@media(max-height:820px)]:text-[3.2rem]">
-            <span className="hero-line">
-              <span>Pakistan&apos;s trusted</span>
-            </span>
-            <span className="hero-line">
-              <span>property portal</span>
-            </span>
+        <div className="max-w-[450px]">
+          <p className="hero-fade inline-flex items-center gap-2 rounded-full border border-white/45 px-3 py-1 text-[12.5px] font-semibold text-white">
+            <FontAwesomeIcon icon={faShieldHalved} className="h-3 w-3 text-brand-400" />
+            Pakistan&apos;s trusted property portal
+          </p>
+          <h1 className="hero-fade mt-3.5 text-balance font-display text-[1.65rem] font-extrabold leading-[1.14] tracking-[-0.02em] [text-shadow:0_2px_24px_rgba(0,0,0,0.55)] sm:text-[2.1rem]">
+            Buy, rent, sell or market property across Pakistan
           </h1>
-          <p className="hero-fade mt-5 max-w-[540px] text-[15px] leading-relaxed text-white/85 sm:text-[17px] lg:[@media(max-height:820px)]:mt-4">
-            Every owner&apos;s CNIC and property papers are checked before a listing goes live. Houses, flats, plots and new projects in {heroStats.cities} cities.
+          {/* Season Marketing kya karta hai: sirf text, 3 se 4 lines */}
+          <p className="hero-fade mt-3 text-[14.5px] leading-relaxed text-white/90 [text-shadow:0_1px_14px_rgba(0,0,0,0.6)] sm:text-[15px]">
+            Find homes, plots and shops, or post your own. Tour new projects in 3D, compare society payment plans and NOC status, find agents in your city, and advertise property.
           </p>
         </div>
 
-        {/* Search + sab filters (pehle jaise) */}
-        <div id="hero-search" className="hero-fade pointer-events-auto mt-7 w-full max-w-[640px] scroll-mt-24 lg:mt-8 lg:[@media(max-height:820px)]:mt-6">
-          <HeroSearch tone="dark" />
+        {/* Search + sab filters (chhota size, taake buildings nazar aayen) */}
+        <div id="hero-search" className="hero-fade pointer-events-auto mt-4 w-full max-w-[450px] scroll-mt-24">
+          <HeroSearch tone="dark" compact />
         </div>
 
         {/* Neeche ki patli line */}
-        <div className="hero-fade pointer-events-auto mt-6 flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-white/15 pt-4 text-[13px] text-white/70 sm:text-sm lg:mt-8">
+        <div className="hero-fade pointer-events-auto mt-5 flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-white/15 pt-3.5 text-[13px] text-white/70 sm:text-sm">
           <span>
             <strong className="font-semibold text-white">{heroStats.listings.toLocaleString("en-PK")}</strong> listings live
           </span>
@@ -297,7 +298,7 @@ export default function HeroSection() {
           </span>
           <span className="inline-flex items-center gap-2">
             <FontAwesomeIcon icon={faIdCard} className="h-3.5 w-3.5 text-brand-400" />
-            Owner ID checked on every listing
+            ID-checked owners are labelled
           </span>
           <Link href={`/projects/${HERO_RENDER.projectSlug}`} className="inline-flex items-center gap-2 font-semibold text-white underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-brand-400 sm:ml-auto">
             <FontAwesomeIcon icon={faCube} className="h-3.5 w-3.5 text-brand-400" />

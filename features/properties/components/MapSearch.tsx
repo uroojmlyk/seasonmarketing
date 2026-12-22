@@ -187,7 +187,7 @@ export default function MapSearch() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/properties?limit=100")
+    fetch("/api/properties?limit=100&scope=public")
       .then((r) => r.json())
       .then((d) => {
         if (cancelled || !d?.success) return;

@@ -86,15 +86,17 @@ const LOCALITIES = Array.from(new Map(allProperties.map((p) => [p.location, { na
 
 export default function HeroSearch({
   defaultTab = "buy",
+  compact = false,
   tone = "light",
 }: {
   defaultTab?: Intent;
-  /** purana prop, ab zaroori nahi */
+  /** Chhota size (home hero): kam unchai, taake peeche ki buildings nazar aayen */
   compact?: boolean;
   /** "dark": home hero par andhera glass panel, hero ke rang se match */
   tone?: "light" | "dark";
 }) {
   const dark = tone === "dark";
+  const size = compact ? "sm" : "md";
   const router = useRouter();
   const { bind, setOpenId } = useFilterMenus();
   const [tab, setTab] = useState<Intent>(defaultTab);
@@ -187,7 +189,7 @@ export default function HeroSearch({
 
   return (
     <div
-      className={`w-full rounded-[22px] p-3 text-left sm:p-4 ${
+      className={`w-full text-left ${compact ? "rounded-2xl p-2.5" : "rounded-[22px] p-3 sm:p-4"} ${
         dark
           ? "bg-[linear-gradient(180deg,rgba(18,18,18,0.72),rgba(10,10,10,0.82))] text-white shadow-[0_30px_80px_-25px_rgba(0,0,0,0.8)] ring-1 ring-white/15 backdrop-blur-xl"
           : "bg-white text-ink shadow-[0_30px_80px_-25px_rgba(0,0,0,0.6)] ring-1 ring-black/5"
@@ -199,6 +201,7 @@ export default function HeroSearch({
           value={tab}
           onChange={pickTab}
           dark={dark}
+          size={size}
           options={[
             { value: "buy", label: "Buy", icon: faHouse },
             { value: "rent", label: "Rent", icon: faKey },
@@ -217,11 +220,12 @@ export default function HeroSearch({
 
       <form onSubmit={handleSearch} noValidate>
         {/* 2. Kahan? + Search */}
-        <div className="mt-3 flex items-stretch gap-2">
+        <div className={`flex items-stretch gap-2 ${compact ? "mt-2" : "mt-3"}`}>
           <div className="min-w-0 flex-1">
             <FilterPopover
               {...bind("loc")}
               variant="search"
+              size={size}
               tone={tone}
               label="Where"
               icon={faLocationDot}
@@ -249,7 +253,9 @@ export default function HeroSearch({
           <button
             type="submit"
             aria-label="Search"
-            className="inline-flex h-14 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-500 px-5 text-base font-bold text-white shadow-lg shadow-brand-500/30 transition-colors hover:bg-brand-600 sm:px-7"
+            className={`inline-flex shrink-0 items-center justify-center gap-2 bg-brand-500 font-bold text-white transition-colors hover:bg-brand-600 ${
+              compact ? "h-11 rounded-lg px-4 text-sm" : "h-14 rounded-xl px-5 text-base shadow-lg shadow-brand-500/30 sm:px-7"
+            }`}
           >
             <FontAwesomeIcon icon={faMagnifyingGlass} className="h-4 w-4" />
             <span className="hidden sm:inline">Search</span>
@@ -257,15 +263,15 @@ export default function HeroSearch({
         </div>
 
         {/* 3. Optional filters */}
-        <div className="-mx-3 mt-3 flex items-center gap-2 overflow-x-auto px-3 pb-0.5 [scrollbar-width:none] sm:-mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden">
+        <div className={`flex items-center overflow-x-auto [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden ${compact ? "-mx-2.5 mt-2 gap-1.5 px-2.5" : "-mx-3 mt-3 gap-2 px-3 pb-0.5"}`}>
           {!project && (
-            <FilterPopover {...bind("type")} variant="pill" tone={tone} label="Property type" shortLabel="Type" icon={faHouse} placeholder="Property type" value={typeText(category)} title="Property type" width={420} onClear={() => setCategory("")}>
+            <FilterPopover {...bind("type")} variant="pill" size={size} tone={tone} label="Property type" shortLabel="Type" icon={faHouse} placeholder="Property type" value={typeText(category)} title="Property type" width={420} onClear={() => setCategory("")}>
               <TypePanel groups={TYPE_GROUPS} value={category} onChange={setCategory} />
             </FilterPopover>
           )}
           <FilterPopover
             {...bind("price")}
-            variant="pill" tone={tone}
+            variant="pill" size={size} tone={tone}
             label={rent ? "Rent" : "Price"}
             icon={faMoneyBillWave}
             placeholder="Price"
@@ -282,7 +288,7 @@ export default function HeroSearch({
           {!project && (
             <FilterPopover
               {...bind("rooms")}
-              variant="pill" tone={tone}
+              variant="pill" size={size} tone={tone}
               wrapperClassName="hidden sm:block"
               label="Beds"
               icon={faBed}
@@ -300,7 +306,7 @@ export default function HeroSearch({
           )}
           <FilterPopover
             {...bind("more")}
-            variant="pill" tone={tone}
+            variant="pill" size={size} tone={tone}
             label="Filters"
             icon={faSliders}
             placeholder="Filters"
@@ -325,7 +331,7 @@ export default function HeroSearch({
             <button
               type="button"
               onClick={clearFilters}
-              className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold sm:h-11 ${dark ? "text-brand-400 hover:bg-white/10" : "text-brand-700 hover:bg-brand-50"}`}
+              className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 font-semibold ${compact ? "text-[13px] sm:h-8" : "text-sm sm:h-11"} ${dark ? "text-brand-400 hover:bg-white/10" : "text-brand-700 hover:bg-brand-50"}`}
             >
               <FontAwesomeIcon icon={faRotateLeft} className="h-3 w-3" />
               Clear

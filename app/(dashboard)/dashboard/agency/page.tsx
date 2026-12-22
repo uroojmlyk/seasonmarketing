@@ -1,3 +1,4 @@
+// FILE PATH: app/(dashboard)/dashboard/agency/page.tsx   (REPLACE)
 "use client";
 
 import { useEffect, useState, useMemo } from "react";
@@ -122,11 +123,11 @@ export default function AgencyDashboardPage() {
               Manage Team
             </Link>
             <Link
-              href="/dashboard/listings/new"
+              href="/dashboard/listings/new?returnTo=/dashboard/agency"
               className="inline-flex h-11 items-center gap-2 rounded-xl bg-brand-500 px-6 text-sm font-bold text-white shadow-lg shadow-brand-500/20 transition hover:bg-brand-600"
             >
               <FontAwesomeIcon icon={faPlus} className="h-4 w-4" />
-              Add Property
+              Post property
             </Link>
           </div>
         </div>

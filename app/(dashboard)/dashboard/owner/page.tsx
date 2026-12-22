@@ -75,9 +75,9 @@ export default function OwnerDashboardPage() {
         description="Your properties and their review status."
         actions={
           <>
-            <SecondaryLink href="/dashboard/my-listings">All listings</SecondaryLink>
+            <SecondaryLink href="/dashboard/listings">My listings</SecondaryLink>
             <PrimaryLink href="/dashboard/listings/new?returnTo=/dashboard/owner" icon={faPlus}>
-              Post listing
+              Post property
             </PrimaryLink>
           </>
         }
@@ -98,7 +98,7 @@ export default function OwnerDashboardPage() {
         <StatCard label="Rejected" value={counts.rejected} icon={faBan} />
       </StatGrid>
 
-      <Panel title="Recent listings" flush action={<Link href="/dashboard/my-listings" className="text-sm font-bold text-brand-700 hover:underline">View all</Link>}>
+      <Panel title="Recent listings" flush action={<Link href="/dashboard/listings" className="text-sm font-bold text-brand-700 hover:underline">View all</Link>}>
         {loading ? (
           <LoadingBlock />
         ) : error ? (
@@ -107,7 +107,7 @@ export default function OwnerDashboardPage() {
           <EmptyState
             title="No listings yet"
             text="Post your first property to start receiving enquiries."
-            action={<PrimaryLink href="/dashboard/listings/new?returnTo=/dashboard/owner" icon={faPlus}>Post listing</PrimaryLink>}
+            action={<PrimaryLink href="/dashboard/listings/new?returnTo=/dashboard/owner" icon={faPlus}>Post property</PrimaryLink>}
           />
         ) : (
           <ul className="divide-y divide-neutral-100">

@@ -12,7 +12,7 @@ import { DashPage, LoadingBlock, PageHeader } from "@/features/dashboard/compone
 /** Sirf dashboard ke andar ka safe path (open redirect se bachao) */
 function safeReturnTo(value: string | null): string {
   if (value && value.startsWith("/dashboard") && !value.startsWith("//")) return value;
-  return "/dashboard";
+  return "/dashboard/listings";
 }
 
 function NewListingContent() {
@@ -22,21 +22,22 @@ function NewListingContent() {
   return (
     <DashPage>
       <div>
-        <Link href={returnTo} className="inline-flex items-center gap-2 text-sm font-medium text-neutral-500 hover:text-ink">
+        <Link href={returnTo} className="inline-flex items-center gap-2 text-[15px] font-semibold text-neutral-700 hover:text-ink">
           <FontAwesomeIcon icon={faArrowLeft} className="h-3 w-3" />
           Back
         </Link>
         <div className="mt-3">
           <PageHeader
             title="Post a property"
-            description="Fill in the details, add photos and upload the ownership documents. Our team reviews every listing before it goes live."
+            description="6 easy steps. Keep 3 photos, 1 video and your papers ready."
           />
         </div>
       </div>
 
       <PropertyForm
         onSuccess={() => {
-          router.push(`${returnTo}${returnTo.includes("?") ? "&" : "?"}submitted=1`);
+          // Admin wapas admin list par, baaki sab apni listings par (wahan "listing sent" ka message aata hai)
+          router.push(returnTo.startsWith("/dashboard/admin") ? returnTo : "/dashboard/listings?submitted=1");
           router.refresh();
         }}
       />
