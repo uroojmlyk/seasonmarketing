@@ -831,7 +831,7 @@ export default function EnrolmentProfile({
             run(
               {
                 enrolment: {
-                  projects: d.projects.map((p) => ({
+                  projects: d.projects.filter((p) => t(p.name) || t(p.developer) || t(p.code)).map((p) => ({
                     name: t(p.name),
                     developer: t(p.developer),
                     code: t(p.code),
@@ -845,11 +845,11 @@ export default function EnrolmentProfile({
               },
               () => {
                 const v: Record<string, string> = {};
-                if (!d.projects.length) v.projects = "Add the project you are authorised to sell.";
+                // Naye dealer ka project nahi bhi ho sakta: khali row chhor do
                 d.projects.forEach((p, i) => {
+                  if (!t(p.name) && !t(p.developer) && !t(p.code)) return;
                   if (t(p.name).length < 2) v[`p${i}.name`] = "Enter the project or society name.";
                   if (t(p.developer).length < 2) v[`p${i}.developer`] = "Enter the developer name.";
-                  if (!p.unitsSold) v[`p${i}.unitsSold`] = "Enter how many units or files you sold.";
                 });
                 return v;
               }
@@ -857,7 +857,7 @@ export default function EnrolmentProfile({
           }
           view={
             <div className="space-y-3">
-              {(e.projects ?? []).length === 0 && <p className="text-[14px] text-neutral-500">Not added</p>}
+              {(e.projects ?? []).length === 0 && <p className="text-[14px] text-neutral-600">No project yet. That is fine, add one here when you get it.</p>}
               {(e.projects ?? []).map((p, i) => (
                 <dl key={i} className="grid gap-x-6 gap-y-3 rounded-xl bg-neutral-50 px-4 py-3.5 ring-1 ring-black/[0.04] sm:grid-cols-2 xl:grid-cols-3">
                   <V label="Project / Society Name">{p.name}</V>
@@ -886,7 +886,7 @@ export default function EnrolmentProfile({
                   <div key={i} className={i > 0 ? "border-t border-dashed border-neutral-300 pt-5" : ""}>
                     <div className="mb-3 flex items-center justify-between">
                       <p className="text-[13.5px] font-bold text-ink">Authorised project {i + 1}</p>
-                      {d.projects.length > 1 && (
+                      {d.projects.length > 0 && (
                         <button type="button" onClick={() => setD((x) => ({ ...x, projects: x.projects.filter((_, j) => j !== i) }))} className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-red-700 hover:underline">
                           <FontAwesomeIcon icon={faTrashCan} className="h-3 w-3" /> Remove
                         </button>
@@ -945,7 +945,7 @@ export default function EnrolmentProfile({
                   onClick={() => setD((x) => ({ ...x, projects: [...x.projects, { name: "", developer: "", code: "", authorisedFor: [], unitsSold: "", salesStaff: "", siteOffice: "" }] }))}
                   className="inline-flex h-10 items-center gap-2 border border-dashed border-ink px-4 text-[13.5px] font-bold text-ink hover:bg-white"
                 >
-                  <FontAwesomeIcon icon={faPlus} className="h-3 w-3" /> Add another authorised project
+                  <FontAwesomeIcon icon={faPlus} className="h-3 w-3" /> {d.projects.length ? "Add another authorised project" : "Add an authorised project"}
                 </button>
               )}
               <F id="ep-otherproj" label="Other Projects You Are Authorised For">

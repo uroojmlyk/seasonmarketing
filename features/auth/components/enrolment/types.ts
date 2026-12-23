@@ -27,6 +27,12 @@ export interface MainProjectDraft {
   status: string;
 }
 export const EMPTY_MAIN_PROJECT: MainProjectDraft = { name: "", location: "", status: "" };
+/** Is row me kuch likha hai? (khali row na rokti hai, na save hoti hai) */
+export const projectFilled = (p: ProjectDraft) =>
+  !!(p.name.trim() || p.developer.trim() || p.code.trim() || p.unitsSold || p.salesStaff || p.siteOffice || p.authorisedFor.length);
+/** Form D: project wale khane dikhane hain? */
+export const wantsProjects = (d: { hasProject: "" | "yes" | "no"; projects: ProjectDraft[] }) =>
+  d.hasProject === "yes" || (d.hasProject === "" && d.projects.some(projectFilled));
 export type LinksDraft = Record<SocialFieldKey, string>;
 
 export interface EnrolDraft {
@@ -73,7 +79,9 @@ export interface EnrolDraft {
   bCity: string;
   /** Form B: "Number of Agents / Staff" */
   bStaff: string;
-  /** Form D: authorised projects (pehla lazmi) */
+  /** Form D: "Do you have an authorised project?" Naye dealer "no" chun kar aage ja sakte hain */
+  hasProject: "" | "yes" | "no";
+  /** Form D: authorised projects (sirf agar hain) */
   projects: ProjectDraft[];
   /** Form D: "Other Projects You Are Authorised For" */
   otherProjects: string[];
@@ -155,6 +163,7 @@ export const EMPTY_DRAFT: EnrolDraft = {
   bEstYear: "",
   bCity: "",
   bStaff: "",
+  hasProject: "",
   projects: [EMPTY_PROJECT],
   otherProjects: [],
   buildTypes: [],
@@ -291,7 +300,7 @@ export const REG_SECTIONS: Record<"A" | "B" | "C" | "D" | "E", RegSection[]> = {
       text: "Your dealership details, and its social media links if you have them.",
       tag: "Required",
     },
-    { key: "experience", title: "Professional Experience", short: "Experience", text: EXP_TEXT, tag: "Required" },
+    { key: "experience", title: "Professional Experience", short: "Experience", text: EXP_TEXT, tag: "If applicable" },
     INTERESTS_SEC,
   ],
   // Investor / Property Owner: chhota form.

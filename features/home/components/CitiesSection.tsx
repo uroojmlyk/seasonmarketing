@@ -1,6 +1,7 @@
 // FILE PATH: features/home/components/CitiesSection.tsx   (REPLACE)
 // "Search by city": lambi (portrait) tasveeron wale cards. Desktop par 5 ek line me, mobile par swipe.
 // Har card par city ka naam, sale / rent ginti aur sab se kam qeemat (lib/constants/home.ts ka live data).
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { cities } from "@/lib/constants/home";
@@ -11,7 +12,7 @@ const shown = cities.filter((c) => c.image && c.buyCount + c.rentCount > 0).slic
 export default function CitiesSection() {
   if (!shown.length) return null;
   return (
-    <Section tone="marble">
+    <Section tone="sky">
       <SectionHeader
         title="Search by city"
         text="Each city has its own societies, prices and map. Pick one to see what is available."
@@ -19,11 +20,12 @@ export default function CitiesSection() {
       />
 
       <div className={`${BODY_GAP} rail -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-5 lg:gap-5 lg:overflow-visible lg:px-0 lg:pb-0`}>
-        {shown.map((c) => (
+        {shown.map((c, i) => (
           <Link
             key={c.slug}
             href={`/properties?city=${c.slug}`}
-            className="group relative aspect-[3/4] w-[62%] shrink-0 snap-start overflow-hidden rounded-[22px] bg-stone sm:w-[38%] md:w-[30%] lg:w-auto"
+            style={{ "--i": i } as CSSProperties}
+            className="rv rv-unveil group relative aspect-[3/4] w-[62%] shrink-0 snap-start overflow-hidden rounded-[22px] bg-stone sm:w-[38%] md:w-[30%] lg:aspect-[4/5] lg:w-auto"
           >
             <Image src={c.image} alt={`Property in ${c.name}`} fill sizes="(max-width:1024px) 60vw, 20vw" className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]" />
             <div className="absolute inset-0 bg-gradient-to-t from-night/85 via-night/15 to-transparent" />

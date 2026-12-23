@@ -1,544 +1,283 @@
-// FILE PATH: app/(public)/contact/page.tsx   (FINAL)
+// FILE PATH: app/(public)/contact/page.tsx   (REPLACE)
+// Contact page.
+// - Header: 3 seedhe raaste (WhatsApp, call, email).
+// - Form: 1) kis baare me   2) naam, phone   3) message. "Send on WhatsApp" dabane par poora message
+//   WhatsApp me likha hua khulta hai, "Send by email" par email app me. Pehle form /api/contact par jata tha
+//   jo project me bana hi nahi tha, is liye har message fail hota tha. Ab koi backend nahi chahiye.
+//   Baad me apna API banana ho to send() me fetch laga dein.
+// - Daayen: daftar, waqt, scam report, help centre.
+// - ?category=report-scam jaise link se topic pehle se chuna hota hai (Help page ka link yahi deta hai).
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faEnvelope, faPhone, faLocationDot, faClock,
-  faHeadset, faTriangleExclamation, faCircleCheck,
-  faArrowRight, faPaperPlane, faUser, faSpinner,
-  faShieldHalved, faHouse, faCreditCard, faCircleInfo,
+  faArrowRight,
+  faCircleInfo,
+  faClock,
+  faCreditCard,
+  faEnvelope,
+  faFileSignature,
+  faHouse,
+  faLocationDot,
+  faPhone,
+  faShieldHalved,
+  faTriangleExclamation,
+  faUser,
+  type IconDefinition,
 } from "@fortawesome/free-solid-svg-icons";
+import PageHero from "@/components/ui/PageHero";
+import InView from "@/features/home/components/InView";
+import { WhatsAppIcon } from "@/features/societies/components/SocietyUI";
+import { SITE } from "@/lib/constants/site";
+import { whatsappLink } from "@/lib/constants/season";
 
-type Category = "general" | "listing-issue" | "report-scam" | "billing" | "agent-verification" | "account";
+type Category = "general" | "listing-issue" | "report-scam" | "billing" | "agent-verification" | "account" | "complaint";
 
-interface CategoryOption {
-  key: Category;
-  label: string;
-  desc: string;
-  icon: any;
-  sla: string;
-}
-
-const CATEGORIES: CategoryOption[] = [
-  { key: "general", label: "General Question", desc: "How the platform works, features, or anything else.", icon: faCircleInfo, sla: "1 business day" },
-  { key: "listing-issue", label: "Listing Issue", desc: "A listing is wrong, outdated, or duplicated.", icon: faHouse, sla: "24 hours" },
-  { key: "report-scam", label: "Report a Scam", desc: "Suspicious listing, fake agent, or fraud attempt.", icon: faTriangleExclamation, sla: "Same business day" },
-  { key: "billing", label: "Billing & Subscription", desc: "Invoice, payment, promotion, or refund question.", icon: faCreditCard, sla: "1 business day" },
-  { key: "agent-verification", label: "Agent Verification", desc: "Question about verification badges or documents.", icon: faShieldHalved, sla: "1 business day" },
-  { key: "account", label: "Account & Privacy", desc: "Login issues, data requests, or account deletion.", icon: faUser, sla: "1 business day" },
+const CATEGORIES: { key: Category; label: string; text: string; icon: IconDefinition }[] = [
+  { key: "general", label: "General question", text: "How the website works, or anything else.", icon: faCircleInfo },
+  { key: "listing-issue", label: "Listing problem", text: "A listing is wrong, old or posted twice.", icon: faHouse },
+  { key: "report-scam", label: "Report a scam", text: "Fake listing, fake agent or a fraud attempt.", icon: faTriangleExclamation },
+  { key: "billing", label: "Payment or invoice", text: "Promotion, invoice or refund question.", icon: faCreditCard },
+  { key: "agent-verification", label: "Agent ID check", text: "Questions about ID check badges or papers.", icon: faShieldHalved },
+  { key: "account", label: "Account and privacy", text: "Sign in problems, your data, or deleting your account.", icon: faUser },
+  { key: "complaint", label: "Formal complaint", text: "Not happy with how something was handled.", icon: faFileSignature },
 ];
 
-const CONTACT = {
-  email: "ceo@seasonmarketing.com.pk",
-  phone: "+92 340 5728128",
-  phoneTel: "+923405728128",
-  office: "Office No. 181, Main Double Road, G-15/3, Islamabad, Pakistan",
-  hours: "Mon–Fri, 9 AM – 6 PM PKT",
-};
+const phoneShown = SITE.phone.replace(/^\+92(\d{3})(\d{7})$/, "+92 $1 $2");
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function ContactPage() {
   const [category, setCategory] = useState<Category>("general");
-  const [form, setForm] = useState({ name: "", email: "", phone: "", message: "", consent: false });
+  const [form, setForm] = useState({ name: "", phone: "", email: "", message: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
-  const [submitError, setSubmitError] = useState("");
+  const [sent, setSent] = useState<"" | "whatsapp" | "email">("");
 
-  const selected = useMemo(() => CATEGORIES.find((c) => c.key === category)!, [category]);
+  // Link se aaya topic (?category=report-scam)
+  useEffect(() => {
+    const c = new URLSearchParams(window.location.search).get("category");
+    if (c && CATEGORIES.some((x) => x.key === c)) setCategory(c as Category);
+  }, []);
+
+  const update = (k: keyof typeof form, v: string) => {
+    setForm((f) => ({ ...f, [k]: v }));
+    if (errors[k]) setErrors((e) => ({ ...e, [k]: "" }));
+  };
 
   const validate = () => {
     const e: Record<string, string> = {};
-    if (!form.name.trim()) e.name = "Please enter your name.";
-    if (!form.email.trim()) e.email = "Please enter your email.";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = "Please enter a valid email.";
-    if (!form.message.trim()) e.message = "Please describe your issue.";
-    else if (form.message.trim().length < 20) e.message = "Please provide at least 20 characters.";
-    if (!form.consent) e.consent = "Please accept the privacy notice.";
+    if (form.name.trim().length < 2) e.name = "Please write your name.";
+    if (form.phone.trim() && form.phone.replace(/\D/g, "").length < 10) e.phone = "Please write a full mobile number, like 0300 1234567.";
+    if (form.email.trim() && !EMAIL_RE.test(form.email.trim())) e.email = "Please write a correct email, or leave it empty.";
+    if (form.message.trim().length < 10) e.message = "Please tell us a little more (at least 10 letters).";
     return e;
   };
 
-  const onSubmit = async (ev: React.FormEvent) => {
-    ev.preventDefault();
+  const text = () => {
+    const c = CATEGORIES.find((x) => x.key === category)!;
+    const head = [`Topic: ${c.label}`, `Name: ${form.name.trim()}`, form.phone.trim() && `Phone: ${form.phone.trim()}`, form.email.trim() && `Email: ${form.email.trim()}`].filter(Boolean);
+    return `${head.join("\n")}\n\n${form.message.trim()}`;
+  };
+
+  const send = (how: "whatsapp" | "email") => (ev?: FormEvent) => {
+    ev?.preventDefault();
     const e = validate();
     setErrors(e);
-    if (Object.keys(e).length > 0) return;
-
-    setStatus("submitting");
-    setSubmitError("");
-
-    try {
-      const res = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, category }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data?.success) throw new Error(data?.error ?? "Failed to send message.");
-      setStatus("success");
-    } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : "Failed to send message.");
-      setStatus("error");
+    if (Object.keys(e).length) {
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+      return;
     }
+    const c = CATEGORIES.find((x) => x.key === category)!;
+    if (how === "whatsapp") window.open(whatsappLink(`Hi Season Marketing,\n${text()}`), "_blank", "noopener,noreferrer");
+    else window.location.href = `mailto:${SITE.email}?subject=${encodeURIComponent(`${c.label}: ${form.name.trim()}`)}&body=${encodeURIComponent(text())}`;
+    setSent(how);
   };
 
-  const update = (field: keyof typeof form, value: string | boolean) => {
-    setForm((f) => ({ ...f, [field]: value }));
-    setErrors((e) => ({ ...e, [field]: "" }));
-  };
-
-  const resetForm = () => {
-    setStatus("idle");
-    setSubmitError("");
-    setForm({ name: "", email: "", phone: "", message: "", consent: false });
-    setErrors({});
-  };
+  const field = (bad?: string) =>
+    `mt-1.5 block w-full rounded-xl border bg-white px-4 text-[16px] text-night outline-none transition-colors placeholder:text-night/40 focus:ring-2 ${
+      bad ? "border-red-500 focus:ring-red-500/20" : "border-night/20 hover:border-night/40 focus:border-brand-500 focus:ring-brand-500/20"
+    }`;
+  const step = (n: number, title: string) => (
+    <h2 className="flex items-center gap-3 text-[1.1rem] font-bold text-night">
+      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-night text-[14px] text-white">{n}</span>
+      {title}
+    </h2>
+  );
 
   return (
-    <div className="min-h-screen bg-neutral-50">
-      {/* =========================================
-          HERO / HEADER
-          ========================================= */}
-      <header className="relative overflow-hidden border-b border-neutral-200 bg-white">
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.04]"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 20% 20%, var(--tw-gradient-from, #0ea5e9) 0, transparent 40%), radial-gradient(circle at 80% 0%, #10b981 0, transparent 35%)",
-          }}
-        />
-        <div className="relative mx-auto max-w-6xl px-4 pb-10 pt-24 sm:px-6 sm:pb-12 sm:pt-28 lg:px-8">
-          <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-600">
-            <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
-            Contact &amp; Support
-          </div>
-          <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-ink sm:text-4xl lg:text-[2.6rem] lg:leading-[1.1]">
-            Get in touch with our team
-          </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-neutral-600 sm:text-[15px]">
-            Questions, listing issues, or scam reports pick a topic below and we&apos;ll route your
-            message to the right team.
-          </p>
-
-          {/* Quick contact cards */}
-          <div className="mt-6 grid gap-3 sm:grid-cols-3">
+    <div className="min-h-screen bg-[#fffaf4] pb-20">
+      <PageHero
+        crumbs={[{ label: "Home", href: "/" }, { label: "Contact us" }]}
+        title="Talk to our team"
+        text="Questions, a wrong listing, or a scam to report? Choose the easiest way for you. WhatsApp is the fastest."
+      >
+        <div className="mt-7 grid gap-3 sm:grid-cols-3 lg:max-w-4xl">
+          {[
+            { icon: null, label: "WhatsApp", value: phoneShown, href: whatsappLink("Hi Season Marketing, I have a question."), ext: true },
+            { icon: faPhone, label: "Call us", value: phoneShown, href: SITE.phoneHref },
+            { icon: faEnvelope, label: "Email us", value: SITE.email, href: `mailto:${SITE.email}` },
+          ].map((c) => (
             <a
-              href={`mailto:${CONTACT.email}`}
-              className="group flex items-center gap-3 rounded-xl border border-neutral-200 bg-white p-4 transition hover:border-brand-300 hover:shadow-sm"
+              key={c.label}
+              href={c.href}
+              {...(c.ext ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+              className="group flex items-center gap-3.5 rounded-2xl bg-white/10 p-4 ring-1 ring-white/20 transition-colors hover:bg-white hover:text-night"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600 transition group-hover:bg-brand-500 group-hover:text-white">
-                <FontAwesomeIcon icon={faEnvelope} className="h-4 w-4" />
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-500 text-white">
+                {c.icon ? <FontAwesomeIcon icon={c.icon} className="h-4 w-4" /> : <WhatsAppIcon className="h-5 w-5" />}
               </span>
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">Email us</p>
-                <p className="truncate text-sm font-semibold text-ink">{CONTACT.email}</p>
-              </div>
+              <span className="min-w-0">
+                <span className="block text-[13px] text-white/75 group-hover:text-night/60">{c.label}</span>
+                <span className="block truncate text-[15.5px] font-semibold">{c.value}</span>
+              </span>
             </a>
-            <a
-              href={`tel:${CONTACT.phoneTel}`}
-              className="group flex items-center gap-3 rounded-xl border border-neutral-200 bg-white p-4 transition hover:border-brand-300 hover:shadow-sm"
-            >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600 transition group-hover:bg-brand-500 group-hover:text-white">
-                <FontAwesomeIcon icon={faPhone} className="h-4 w-4" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">Call us</p>
-                <p className="truncate text-sm font-semibold text-ink">{CONTACT.phone}</p>
-              </div>
-            </a>
-            <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
-              <span className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white text-emerald-600">
-                <FontAwesomeIcon icon={faClock} className="h-4 w-4" />
-                <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-emerald-700/70">Support hours</p>
-                <p className="truncate text-sm font-semibold text-emerald-900">{CONTACT.hours}</p>
-              </div>
-            </div>
-          </div>
+          ))}
         </div>
-      </header>
+      </PageHero>
 
-      {/* =========================================
-          MAIN — Form (7) + Sidebar (5)
-          ========================================= */}
-      <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-        <div className="grid gap-6 lg:grid-cols-12">
-          {/* ============ LEFT: FORM ============ */}
-          <div className="lg:col-span-7">
-            {status === "success" ? (
-              <div className="rounded-2xl border border-neutral-200 bg-white p-8 text-center sm:p-10">
-                <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand-50 text-brand-600 ring-8 ring-brand-50/50">
-                  <FontAwesomeIcon icon={faCircleCheck} className="h-7 w-7" />
-                </span>
-                <h2 className="mt-4 text-xl font-extrabold text-ink sm:text-2xl">Message received</h2>
-                <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-neutral-600">
-                  Thanks, {form.name.split(" ")[0] || "there"}. We&apos;ve logged your enquiry as{" "}
-                  <strong className="text-ink">{selected.label}</strong>. You&apos;ll hear from us at{" "}
-                  <strong className="text-ink">{form.email}</strong> within {selected.sla.toLowerCase()}.
-                </p>
-                <div className="mt-6 flex flex-wrap justify-center gap-3">
-                  <button
-                    onClick={resetForm}
-                    className="inline-flex h-10 items-center rounded-lg border border-neutral-300 px-5 text-sm font-semibold text-ink transition hover:border-ink hover:bg-neutral-50"
-                  >
-                    Send another message
-                  </button>
-                  <Link
-                    href="/properties"
-                    className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand-500 px-5 text-sm font-semibold text-white transition hover:bg-brand-600"
-                  >
-                    Browse properties
-                    <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3" />
-                  </Link>
-                </div>
-              </div>
-            ) : (
-              <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
-                {/* Form header */}
-                <div className="border-b border-neutral-200 bg-neutral-50/70 px-6 py-5">
-                  <h2 className="text-lg font-extrabold text-ink">Send us a message</h2>
-                  <p className="mt-1 text-sm text-neutral-500">
-                    Fill the form and we&apos;ll route it to the right team.
-                  </p>
-                </div>
+      <InView className="mx-auto grid max-w-7xl gap-6 px-4 pt-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 lg:px-8 lg:pt-14">
+        {/* ---------- Form ---------- */}
+        <form onSubmit={send("whatsapp")} noValidate className="rv rv-up rounded-3xl bg-white p-5 ring-1 ring-night/10 sm:p-8">
+          <h2 className="font-wide text-[1.6rem] font-semibold leading-tight text-night sm:text-[1.9rem]">Send us a message</h2>
+          <p className="mt-1.5 text-[15.5px] text-night/70">Fill these 3 steps. Your message opens on WhatsApp or email, ready to send.</p>
 
-                <form onSubmit={onSubmit} noValidate>
-                  {/* --- 1. Category --- */}
-                  <section className="border-b border-neutral-100 px-6 py-6">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <div className="flex items-center gap-3">
-                        <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-500 text-xs font-bold text-white">
-                          1
-                        </span>
-                        <h3 className="text-sm font-bold text-ink">What is this about?</h3>
-                      </div>
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-50 px-2.5 py-1 text-[11px] font-semibold text-brand-700">
-                        <FontAwesomeIcon icon={faClock} className="h-2.5 w-2.5" />
-                        Reply within {selected.sla.toLowerCase()}
-                      </span>
-                    </div>
-
-                    <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
-                      {CATEGORIES.map((c) => {
-                        const active = category === c.key;
-                        return (
-                          <button
-                            key={c.key}
-                            type="button"
-                            onClick={() => setCategory(c.key)}
-                            className={`flex items-start gap-3 rounded-xl border p-3 text-left transition ${
-                              active
-                                ? "border-brand-500 bg-brand-50/50 ring-1 ring-brand-500/20"
-                                : "border-neutral-200 bg-white hover:border-neutral-300 hover:bg-neutral-50/50"
-                            }`}
-                          >
-                            <span
-                              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                                active ? "bg-brand-500 text-white" : "bg-neutral-100 text-neutral-500"
-                              }`}
-                            >
-                              <FontAwesomeIcon icon={c.icon} className="h-3.5 w-3.5" />
-                            </span>
-                            <div className="min-w-0 flex-1">
-                              <p className="text-sm font-bold text-ink">{c.label}</p>
-                              <p className="mt-0.5 text-[11px] leading-snug text-neutral-500">{c.desc}</p>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </section>
-
-                  {/* --- 2. Details --- */}
-                  <section className="border-b border-neutral-100 px-6 py-6">
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-500 text-xs font-bold text-white">
-                        2
-                      </span>
-                      <h3 className="text-sm font-bold text-ink">Your details</h3>
-                    </div>
-
-                    <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                      <div>
-                        <label htmlFor="name" className="text-xs font-semibold text-ink">
-                          Full name <span className="text-brand-600">*</span>
-                        </label>
-                        <input
-                          id="name"
-                          type="text"
-                          value={form.name}
-                          onChange={(e) => update("name", e.target.value)}
-                          placeholder="e.g. Ahmed Raza"
-                          className={`mt-1.5 h-10 w-full rounded-lg border bg-white px-3 text-sm outline-none transition focus:ring-2 ${
-                            errors.name
-                              ? "border-red-300 focus:ring-red-100"
-                              : "border-neutral-200 focus:border-brand-500 focus:ring-brand-500/15"
-                          }`}
-                        />
-                        {errors.name && <p className="mt-1 text-[11px] text-red-600">{errors.name}</p>}
-                      </div>
-                      <div>
-                        <label htmlFor="email" className="text-xs font-semibold text-ink">
-                          Email <span className="text-brand-600">*</span>
-                        </label>
-                        <input
-                          id="email"
-                          type="email"
-                          value={form.email}
-                          onChange={(e) => update("email", e.target.value)}
-                          placeholder="you@example.com"
-                          className={`mt-1.5 h-10 w-full rounded-lg border bg-white px-3 text-sm outline-none transition focus:ring-2 ${
-                            errors.email
-                              ? "border-red-300 focus:ring-red-100"
-                              : "border-neutral-200 focus:border-brand-500 focus:ring-brand-500/15"
-                          }`}
-                        />
-                        {errors.email && <p className="mt-1 text-[11px] text-red-600">{errors.email}</p>}
-                      </div>
-                      <div className="sm:col-span-2">
-                        <label htmlFor="phone" className="text-xs font-semibold text-ink">
-                          Phone <span className="font-normal text-neutral-400">(optional)</span>
-                        </label>
-                        <input
-                          id="phone"
-                          type="tel"
-                          value={form.phone}
-                          onChange={(e) => update("phone", e.target.value)}
-                          placeholder="+92 300 1234567"
-                          className="mt-1.5 h-10 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/15"
-                        />
-                      </div>
-                    </div>
-                  </section>
-
-                  {/* --- 3. Message --- */}
-                  <section className="border-b border-neutral-100 px-6 py-6">
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-500 text-xs font-bold text-white">
-                        3
-                      </span>
-                      <h3 className="text-sm font-bold text-ink">Your message</h3>
-                    </div>
-
-                    <div className="mt-4">
-                      <label htmlFor="message" className="text-xs font-semibold text-ink">
-                        Describe your issue <span className="text-brand-600">*</span>
-                      </label>
-                      <textarea
-                        id="message"
-                        rows={5}
-                        value={form.message}
-                        onChange={(e) => update("message", e.target.value)}
-                        placeholder="Include listing URLs, dates, or any details. Minimum 20 characters."
-                        className={`mt-1.5 w-full resize-none rounded-lg border bg-white px-3 py-2.5 text-sm outline-none transition focus:ring-2 ${
-                          errors.message
-                            ? "border-red-300 focus:ring-red-100"
-                            : "border-neutral-200 focus:border-brand-500 focus:ring-brand-500/15"
-                        }`}
-                      />
-                      <div className="mt-1.5 flex items-center justify-between">
-                        {errors.message ? (
-                          <p className="text-[11px] text-red-600">{errors.message}</p>
-                        ) : (
-                          <span className="text-[11px] text-neutral-400">Minimum 20 characters</span>
-                        )}
-                        <span className="text-[11px] text-neutral-400">{form.message.length} / 1000</span>
-                      </div>
-                    </div>
-                  </section>
-
-                  {/* --- Consent + Submit --- */}
-                  <div className="px-6 py-6">
-                    <label className="flex cursor-pointer items-start gap-2.5">
-                      <input
-                        type="checkbox"
-                        checked={form.consent}
-                        onChange={(e) => update("consent", e.target.checked)}
-                        className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-neutral-300 accent-brand-500"
-                      />
-                      <span className="text-[11px] leading-relaxed text-neutral-600">
-                        I agree that Season Marketing may store and process this message to respond to my
-                        enquiry, in line with the{" "}
-                        <Link
-                          href="/legal/privacy"
-                          className="font-semibold text-brand-600 underline underline-offset-2 hover:text-brand-700"
-                        >
-                          Privacy Notice
-                        </Link>
-                        .
-                      </span>
-                    </label>
-                    {errors.consent && <p className="mt-1 text-[11px] text-red-600">{errors.consent}</p>}
-                    {submitError && (
-                      <p className="mt-2 rounded-lg bg-red-50 px-3 py-2 text-[11px] font-medium text-red-700">
-                        {submitError}
-                      </p>
-                    )}
-
-                    <div className="mt-4 flex flex-col-reverse items-stretch justify-between gap-3 border-t border-neutral-100 pt-4 sm:flex-row sm:items-center">
-                      <p className="text-[11px] text-neutral-500">
-                        We&apos;ll reply to <span className="font-semibold text-ink">{form.email || "your email"}</span>{" "}
-                        within {selected.sla.toLowerCase()}.
-                      </p>
-                      <button
-                        type="submit"
-                        disabled={status === "submitting"}
-                        className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-brand-500 px-6 text-sm font-bold text-white transition hover:bg-brand-600 disabled:opacity-60"
-                      >
-                        {status === "submitting" ? (
-                          <>
-                            <FontAwesomeIcon icon={faSpinner} className="h-3.5 w-3.5 animate-spin" /> Sending…
-                          </>
-                        ) : (
-                          <>
-                            <FontAwesomeIcon icon={faPaperPlane} className="h-3.5 w-3.5" /> Send message
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                </form>
-              </div>
-            )}
-
-            {/* Trust strip */}
-            <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
-              {[
-                { icon: faShieldHalved, title: "Secure & private", desc: "Your data is encrypted." },
-                { icon: faClock, title: "Fast response", desc: "Most replies in 24h." },
-                { icon: faCircleCheck, title: "Real humans", desc: "No bots, no runaround." },
-              ].map((t) => (
-                <div
-                  key={t.title}
-                  className="flex items-center gap-2.5 rounded-xl border border-neutral-200 bg-white px-3 py-2.5"
+          <div className="mt-8">{step(1, "What is it about?")}</div>
+          <div role="radiogroup" aria-label="What is it about?" className="mt-4 grid gap-2.5 sm:grid-cols-2">
+            {CATEGORIES.map((c) => {
+              const on = category === c.key;
+              return (
+                <button
+                  key={c.key}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setCategory(c.key)}
+                  className={`flex items-start gap-3 rounded-xl p-3.5 text-left transition-colors ${on ? "bg-[#fff1e5] ring-2 ring-brand-500" : "bg-white ring-1 ring-night/15 hover:ring-brand-300"}`}
                 >
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-neutral-100 text-neutral-600">
-                    <FontAwesomeIcon icon={t.icon} className="h-3 w-3" />
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${on ? "bg-brand-500 text-white" : "bg-stone text-night/70"}`}>
+                    <FontAwesomeIcon icon={c.icon} className="h-4 w-4" />
                   </span>
-                  <div>
-                    <p className="text-[11px] font-bold text-ink">{t.title}</p>
-                    <p className="text-[10px] text-neutral-500">{t.desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
+                  <span>
+                    <span className="block text-[15px] font-bold text-night">{c.label}</span>
+                    <span className="mt-0.5 block text-[13.5px] leading-snug text-night/65">{c.text}</span>
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
-          {/* ============ RIGHT: SIDEBAR ============ */}
-          <aside className="space-y-4 lg:col-span-5">
-            {/* Direct contact */}
-            <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white">
-              <div className="border-b border-neutral-100 px-5 py-3.5">
-                <h3 className="text-sm font-extrabold text-ink">Direct contact</h3>
-                <p className="mt-0.5 text-[11px] text-neutral-500">
-                  Prefer not to use the form? Reach us directly.
-                </p>
-              </div>
-              <div className="divide-y divide-neutral-100">
-                <a href={`mailto:${CONTACT.email}`} className="group flex items-center gap-3 px-5 py-3.5 transition hover:bg-neutral-50">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
-                    <FontAwesomeIcon icon={faEnvelope} className="h-3.5 w-3.5" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">Email</p>
-                    <p className="truncate text-sm font-medium text-ink">{CONTACT.email}</p>
-                  </div>
-                  <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3 text-neutral-300 transition group-hover:text-brand-600" />
-                </a>
-                <a href={`tel:${CONTACT.phoneTel}`} className="group flex items-center gap-3 px-5 py-3.5 transition hover:bg-neutral-50">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
-                    <FontAwesomeIcon icon={faPhone} className="h-3.5 w-3.5" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">Phone</p>
-                    <p className="text-sm font-medium text-ink">{CONTACT.phone}</p>
-                  </div>
-                  <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3 text-neutral-300 transition group-hover:text-brand-600" />
-                </a>
-                <div className="flex items-start gap-3 px-5 py-3.5">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
-                    <FontAwesomeIcon icon={faLocationDot} className="h-3.5 w-3.5" />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-neutral-400">Office</p>
-                    <p className="text-sm font-medium leading-snug text-ink">{CONTACT.office}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
+          <div className="mt-9">{step(2, "Your details")}</div>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <label className="block text-[14.5px] font-semibold text-night sm:col-span-2">
+              Your name <span className="text-brand-600">*</span>
+              <input value={form.name} onChange={(e) => update("name", e.target.value)} autoComplete="name" placeholder="For example, Ahmed Raza" aria-invalid={!!errors.name} className={`${field(errors.name)} h-12`} />
+              {errors.name && <span className="mt-1.5 block text-[13.5px] font-medium text-red-700">{errors.name}</span>}
+            </label>
+            <label className="block text-[14.5px] font-semibold text-night">
+              Mobile number <span className="font-medium text-night/55">(optional)</span>
+              <input value={form.phone} onChange={(e) => update("phone", e.target.value)} inputMode="tel" autoComplete="tel" placeholder="0300 1234567" aria-invalid={!!errors.phone} className={`${field(errors.phone)} h-12`} />
+              {errors.phone && <span className="mt-1.5 block text-[13.5px] font-medium text-red-700">{errors.phone}</span>}
+            </label>
+            <label className="block text-[14.5px] font-semibold text-night">
+              Email <span className="font-medium text-night/55">(optional)</span>
+              <input value={form.email} onChange={(e) => update("email", e.target.value)} inputMode="email" autoComplete="email" placeholder="you@example.com" aria-invalid={!!errors.email} className={`${field(errors.email)} h-12`} />
+              {errors.email && <span className="mt-1.5 block text-[13.5px] font-medium text-red-700">{errors.email}</span>}
+            </label>
+          </div>
 
-            {/* Support hours */}
-            <div className="rounded-2xl border border-neutral-200 bg-white p-5">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
-                  <FontAwesomeIcon icon={faClock} className="h-3.5 w-3.5" />
-                </span>
-                <h3 className="text-sm font-bold text-ink">Support hours</h3>
-              </div>
-              <dl className="mt-3 space-y-2 text-xs">
-                <div className="flex items-center justify-between">
-                  <dt className="text-neutral-500">Mon – Fri</dt>
-                  <dd className="font-semibold text-ink">9:00 AM – 6:00 PM</dd>
-                </div>
-                <div className="flex items-center justify-between">
-                  <dt className="text-neutral-500">Saturday</dt>
-                  <dd className="font-semibold text-ink">10:00 AM – 2:00 PM</dd>
-                </div>
-                <div className="flex items-center justify-between">
-                  <dt className="text-neutral-500">Sunday</dt>
-                  <dd className="font-semibold text-neutral-400">Closed</dd>
-                </div>
-              </dl>
-            </div>
+          <div className="mt-9">{step(3, "Your message")}</div>
+          <label className="mt-4 block text-[14.5px] font-semibold text-night">
+            Tell us what happened <span className="text-brand-600">*</span>
+            <textarea
+              value={form.message}
+              onChange={(e) => update("message", e.target.value.slice(0, 1000))}
+              rows={5}
+              placeholder="If it is about a listing, paste its link here."
+              aria-invalid={!!errors.message}
+              className={`${field(errors.message)} resize-y py-3 leading-relaxed`}
+            />
+            <span className="mt-1.5 flex justify-between text-[13px] font-medium">
+              <span className="text-red-700">{errors.message}</span>
+              <span className="text-night/50">{form.message.length} / 1000</span>
+            </span>
+          </label>
 
-            {/* Scam report alert */}
-            <div className="rounded-2xl border border-amber-200 bg-amber-50/50 p-5">
-              <div className="flex items-start gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-white">
-                  <FontAwesomeIcon icon={faTriangleExclamation} className="h-4 w-4" />
-                </span>
-                <div>
-                  <h3 className="text-sm font-bold text-ink">Spotted a scam?</h3>
-                  <p className="mt-1 text-[11px] leading-relaxed text-neutral-600">
-                    Email our moderation team directly — reports reviewed same business day.
-                  </p>
-                  <a
-                    href={`mailto:${CONTACT.email}`}
-                    className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-brand-600 hover:text-brand-700"
-                  >
-                    {CONTACT.email}
-                    <FontAwesomeIcon icon={faArrowRight} className="h-2 w-2" />
-                  </a>
-                </div>
-              </div>
-            </div>
-
-            {/* Help centre */}
-            <Link
-              href="/help"
-              className="group block rounded-2xl border border-neutral-200 bg-white p-5 transition hover:border-brand-300 hover:bg-brand-50/20"
-            >
-              <div className="flex items-start gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-600 transition group-hover:bg-brand-500 group-hover:text-white">
-                  <FontAwesomeIcon icon={faHeadset} className="h-4 w-4" />
-                </span>
-                <div>
-                  <h3 className="text-sm font-bold text-ink">Looking for answers first?</h3>
-                  <p className="mt-1 text-[11px] leading-relaxed text-neutral-600">
-                    Our Help Centre covers common questions about listings, safety, and accounts.
-                  </p>
-                  <span className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-brand-600">
-                    Visit Help Centre
-                    <FontAwesomeIcon icon={faArrowRight} className="h-2 w-2" />
-                  </span>
-                </div>
-              </div>
+          <div className="mt-7 flex flex-col gap-3 border-t border-night/10 pt-6 sm:flex-row sm:items-center">
+            <button type="submit" className="inline-flex h-12 items-center justify-center gap-2.5 rounded-full bg-brand-500 px-7 text-[15.5px] font-bold text-white transition-colors hover:bg-brand-600">
+              <WhatsAppIcon className="h-5 w-5" />
+              Send on WhatsApp
+            </button>
+            <button type="button" onClick={send("email")} className="inline-flex h-12 items-center justify-center gap-2.5 rounded-full px-6 text-[15px] font-semibold text-night ring-1 ring-night/25 transition-colors hover:ring-brand-500">
+              <FontAwesomeIcon icon={faEnvelope} className="h-4 w-4" />
+              Send by email
+            </button>
+          </div>
+          <p className="mt-4 text-[13.5px] leading-relaxed text-night/60">
+            We use your details only to reply to you. Read our{" "}
+            <Link href="/legal/privacy" className="font-semibold text-night underline underline-offset-4">
+              Privacy Policy
             </Link>
-          </aside>
-        </div>
-      </section>
+            .
+          </p>
+          {sent && (
+            <p role="status" className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-[15px] font-medium text-emerald-900 ring-1 ring-emerald-200">
+              {sent === "whatsapp" ? "WhatsApp opened with your message. Press send there." : "Your email app opened with your message. Press send there."} We reply during working hours.
+            </p>
+          )}
+        </form>
+
+        {/* ---------- Daayen ---------- */}
+        <aside className="space-y-5">
+          <div className="rv rv-up rounded-3xl bg-white p-6 ring-1 ring-night/10" style={{ "--i": 1 } as CSSProperties}>
+            <h2 className="text-[1.1rem] font-bold text-night">Our office</h2>
+            <p className="mt-3 flex items-start gap-3 text-[15px] leading-relaxed text-night/80">
+              <FontAwesomeIcon icon={faLocationDot} className="mt-1 h-4 w-4 shrink-0 text-brand-600" />
+              {SITE.address}
+            </p>
+            <p className="mt-3 flex items-start gap-3 text-[15px] leading-relaxed text-night/80">
+              <FontAwesomeIcon icon={faClock} className="mt-1 h-4 w-4 shrink-0 text-brand-600" />
+              {SITE.supportHours}
+            </p>
+            <a
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SITE.address)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-4 inline-flex items-center gap-2 text-[15px] font-semibold text-brand-700 underline underline-offset-4"
+            >
+              Open in Google Maps
+              <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3" />
+            </a>
+          </div>
+
+          <div className="rv rv-up rounded-3xl bg-[#fff1e5] p-6 ring-1 ring-brand-200" style={{ "--i": 2 } as CSSProperties}>
+            <h2 className="flex items-center gap-2.5 text-[1.1rem] font-bold text-night">
+              <FontAwesomeIcon icon={faTriangleExclamation} className="h-4 w-4 text-brand-600" />
+              Seen a scam?
+            </h2>
+            <p className="mt-2 text-[15px] leading-relaxed text-night/80">Tell us straight away. Our team checks scam reports first, on the same working day.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setCategory("report-scam");
+                document.querySelector("form")?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
+              className="mt-4 inline-flex h-11 items-center rounded-full bg-night px-5 text-[14.5px] font-semibold text-white transition-colors hover:bg-brand-600"
+            >
+              Report a scam
+            </button>
+          </div>
+
+          <div className="rv rv-up rounded-3xl bg-white p-6 ring-1 ring-night/10" style={{ "--i": 3 } as CSSProperties}>
+            <h2 className="text-[1.1rem] font-bold text-night">Looking for a quick answer?</h2>
+            <p className="mt-2 text-[15px] leading-relaxed text-night/75">Our help centre answers common questions about listings, safety and accounts.</p>
+            <Link href="/help" className="mt-4 inline-flex items-center gap-2 text-[15px] font-semibold text-brand-700 underline underline-offset-4">
+              Visit the help centre
+              <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3" />
+            </Link>
+          </div>
+        </aside>
+      </InView>
     </div>
   );
 }

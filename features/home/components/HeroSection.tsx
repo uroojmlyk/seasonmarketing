@@ -1,44 +1,58 @@
 // FILE PATH: features/home/components/HeroSection.tsx   (REPLACE)
-// Home hero (reference: 360 Hipodromo jaisa):
-// - Poori screen par Season Heights ki sunset render (asli jaisi 3D render, ek hi halki tasveer = foran khulta hai).
-// - 3D movement (desktop): render 3 layers me hai (aasman, shehar, towers). Page khulte hi camera aage
-//   aata hai (towers shehar se tez bare hote hain = gehrai), mouse ke sath har layer alag raftaar se hilti hai,
-//   aur khud se bhi aahista "saans" leti hai, badal chalte hain. Sirf CSS transform, koi WebGL nahi = tez.
-//   Mobile par ek hi tasveer (aahista zoom). Reduce motion on ho to sab ruka hua.
-// - Desktop: building ke kisi bhi floor par mouse le jao, woh floor roshan hota hai aur card batata hai
-//   kitne apartment available hain. Click karo to seedha us floor ka plan (/projects explorer) khulta hai.
-//   Page khulne ke thori der baad ek dafa floors neeche se upar chamakte hain, taake pata chale ye interactive hai.
-// - Baayen patla column (450px): transparent badge, chhoti heading, services 3 se 4 lines ke text me,
-//   phir chhota search aur SAB filters (HeroSearch compact). Buildings ke upar kuch nahi aata.
-// - Availability demo data se hai (wahi jo explorer me), is liye card par "Demo project" likha hai.
+// Home hero:
+// - Season Heights ki sunset render 3 layers me (aasman, shehar, towers), mouse ke sath gehrai.
+// - Khud se 3D safar: kuch second baad camera Tower A ki taraf jata hai, balcony se andar, phir living room,
+//   kitchen aur bedroom. Ye asli 3D hai (features/home/three/roomFlight.ts), video nahi. Neeche buttons se
+//   kisi bhi kamre me ja sakte hain ya rok sakte hain. Page poora khulne ke baad load hota hai, is liye hero
+//   foran khulta hai. Purana phone, data saver ya reduce motion ho to sirf bahar wala manzar rehta hai.
+// - Bahar: kisi floor par mouse le jao to available apartments, click se us floor ka plan.
+// - Jagah: laptop / LED par text baayen aur upar neeche se beech me. Mobile / tablet par text aur search
+//   sab se upar (menu ke foran baad), building un ke neeche apne khane me. Har screen par ek jaisa.
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowPointer, faCube, faIdCard, faShieldHalved } from "@fortawesome/free-solid-svg-icons";
+import { faArrowPointer, faCube, faIdCard, faPause, faPlay, faShieldHalved } from "@fortawesome/free-solid-svg-icons";
 import HeroSearch from "@/features/search/components/HeroSearch";
 import { HERO_RENDER } from "@/lib/constants/hero-media";
+import { TOUR_LENGTH, TOUR_ROOMS } from "@/lib/constants/hero-tour";
 import { heroStats } from "@/lib/constants/home";
 import { floorUnits, getProject } from "@/lib/constants/projects";
 import { HERO_FLOORS, HERO_FLOORS_VIEW } from "@/lib/constants/projects/season-heights-hero";
+import type { RoomFlight } from "@/features/home/three/roomFlight";
 
 type Tip = { i: number; x: number; y: number };
 
 /** Sab layers thori bari (taake hilne par kinare na dikhen) */
 const BASE_SCALE = 1.05;
-/** Har layer kitna hilti hai (towers sab se qareeb = sab se zyada) aur shuru me kitni bari hoti hai (camera aage aata hai) */
+/** Har layer kitna hilti hai (towers sab se qareeb = sab se zyada) aur shuru me kitni bari hoti hai */
 const DEPTH = { sky: { move: 0.22, intro: 1.08 }, ground: { move: 0.55, intro: 1.16 }, towers: { move: 1, intro: 1.3 } } as const;
 const MAX_PX = 20;
-/** Scroll "3D tour": hero ke apne hi height jitna scroll ho to towers tak kitna zoom ho (ground/sky kam) */
-const SCROLL_ZOOM = 0.55;
-/** Usi scroll ke sath camera thora upar bhi uthta hai (towers ki taraf "udne" ka feel) */
-const SCROLL_RISE = 46;
+
+/** Camera jis floor me jata hai: Tower A, floor 12 (render ke pixel) */
+const TARGET = { tower: "A", floor: 12, x: 1358, y: 781 };
+/** Bahar kitni der rukna hai (second): pehli dafa aur har chakkar ke baad */
+const FIRST_WAIT = 3.2;
+const NEXT_WAIT = 7;
+/** Tower ki taraf zoom: kitni der, aur kitna (itna ke agle 3D manzar se size mil jaye) */
+const ZOOM_SEC = 2.1;
+const ZOOM_TO = 4.2;
+
+const clamp = (v: number) => Math.min(1, Math.max(0, v));
+const smooth = (v: number) => {
+  const c = clamp(v);
+  return c * c * (3 - 2 * c);
+};
 
 export default function HeroSection() {
   const router = useRouter();
   const sectionRef = useRef<HTMLElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const worldRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const shadeRef = useRef<HTMLDivElement>(null);
   const project = getProject(HERO_RENDER.projectSlug);
   const [tip, setTip] = useState<Tip | null>(null);
   const [scan, setScan] = useState<number | null>(null);
@@ -47,102 +61,246 @@ export default function HeroSection() {
   const groundRef = useRef<HTMLDivElement>(null);
   const towersRef = useRef<HTMLDivElement>(null);
   const layerRefs = { sky: skyRef, ground: groundRef, towers: towersRef };
-  const diveRef = useRef<HTMLDivElement>(null);
-  const mobileImgRef = useRef<HTMLImageElement>(null);
 
-  // 3D movement (desktop): camera aage aata hai, mouse ke sath gehrai, aahista "saans" + badal,
-  // aur ab scroll ke sath bhi: jitna hero scroll ho kar upar jata hai, utna camera towers ki
-  // taraf "udta" hai (zoom + halka upar), yehi "scroll se andar jaana" wala 3D tour hai.
+  /** 3D safar tayar hai? camera andar hai? kaunsa kamra? */
+  const [ready, setReady] = useState(false);
+  const [inside, setInside] = useState(false);
+  const [room, setRoom] = useState(-1);
+  const [playing, setPlaying] = useState(true);
+  const flightRef = useRef<RoomFlight | null>(null);
+  const playingRef = useRef(true);
+  const hoverRef = useRef(false);
+  const jumpRef = useRef<number | null>(null);
+
+  // 3D safar ki files: page poora khulne ke baad, sirf jahan chal sakti hain
   useEffect(() => {
-    if (!window.matchMedia("(min-width: 768px)").matches) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean; effectiveType?: string } };
+    if (nav.connection?.saveData || /2g/.test(nav.connection?.effectiveType ?? "") || (nav.deviceMemory ?? 8) <= 2) return;
+    const stop = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const start = () => {
+      timer = setTimeout(async () => {
+        try {
+          const { createRoomFlight } = await import("@/features/home/three/roomFlight");
+          const f = await createRoomFlight(canvas, window.innerWidth < 1024, stop.signal);
+          if (stop.signal.aborted) return f.dispose();
+          flightRef.current = f;
+          setReady(true);
+        } catch {
+          // Device ya internet sath na de to bahar wala manzar hi kaafi hai
+        }
+      }, 700);
+    };
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
+    const lost = (e: Event) => {
+      e.preventDefault();
+      flightRef.current = null;
+      setReady(false);
+    };
+    canvas.addEventListener("webglcontextlost", lost);
+    return () => {
+      stop.abort();
+      clearTimeout(timer);
+      window.removeEventListener("load", start);
+      canvas.removeEventListener("webglcontextlost", lost);
+      flightRef.current?.dispose();
+      flightRef.current = null;
+    };
+  }, []);
+
+  // Ek hi loop: bahar ki 3 layers + andar ka safar
+  useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const els = { sky: skyRef.current, ground: groundRef.current, towers: towersRef.current };
-    if (!els.sky || !els.ground || !els.towers) return;
     const section = sectionRef.current;
+    const world = worldRef.current;
+    const stage = stageRef.current;
+    const canvas = canvasRef.current;
+    const shade = shadeRef.current;
+    if (!els.sky || !els.ground || !els.towers || !section || !world || !stage || !canvas || !shade) return;
 
     let tx = 0, ty = 0, cx = 0, cy = 0;
     let raf = 0;
     let visible = true;
+    let last = 0;
     const t0 = performance.now();
 
+    // Safar ki halat: zoom (0..ZOOM_SEC) phir t (andar ka waqt)
+    let mode: "out" | "zoom" | "in" | "leave" = "out";
+    let wait = FIRST_WAIT;
+    let zoom = 0;
+    let t = 0;
+    let alpha = 0;
+    let shownRoom = -1;
+    // Kamzor device ka andaza
+    let slow = 0;
+    let quality = 1;
+
+    const show = (on: boolean) => {
+      setInside(on);
+      if (on) {
+        setTip(null);
+        setScan(null);
+      }
+    };
+
     const onMove = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
       tx = (e.clientX / window.innerWidth - 0.5) * 2;
       ty = (e.clientY / window.innerHeight - 0.5) * 2;
     };
-    const frame = (t: number) => {
-      const p = Math.min(1, (t - t0) / 2800);
+
+    const frame = (now: number) => {
+      const raw = last ? (now - last) / 1000 : 0.016;
+      last = now;
+      const dt = Math.min(0.05, raw);
+      const p = Math.min(1, (now - t0) / 2800);
       const ease = 1 - Math.pow(1 - p, 3);
       cx += (tx - cx) * 0.05;
       cy += (ty - cy) * 0.05;
-      // khud se halki movement (mouse na bhi hile to zinda lage)
-      const bx = Math.sin(t / 4600) * 0.45;
-      const by = Math.cos(t / 6100) * 0.3;
 
-      // Scroll progress: hero apni hi height ke andar kitna upar scroll ho chuka (0..1)
-      const rect = section?.getBoundingClientRect();
-      const raw = rect ? -rect.top / Math.max(1, rect.height * 0.85) : 0;
-      const sp = Math.min(1, Math.max(0, raw));
-      const scrollEase = sp * sp * (3 - 2 * sp); // smoothstep
+      const flight = flightRef.current;
+      const run = playingRef.current;
+      if (flight) {
+        const jump = jumpRef.current;
+        if (mode === "out") {
+          // Floor par mouse ho, search khula ho ya page neeche ho to intezar
+          const typing = !!document.activeElement?.closest("#hero-search");
+          if (jump !== null) {
+            mode = "in";
+            t = Math.max(0, jump - 1.4);
+            show(true);
+          } else if (run && !hoverRef.current && !typing && p === 1 && window.scrollY < window.innerHeight * 0.35) {
+            wait -= dt;
+            if (wait <= 0) {
+              mode = "zoom";
+              zoom = 0;
+              t = 0;
+              show(true);
+            }
+          }
+        }
+        if (mode === "zoom") {
+          zoom += dt;
+          alpha = smooth((zoom - 1.25) / 0.75);
+          if (zoom > 1.25) t += dt;
+          if (zoom >= ZOOM_SEC) mode = "in";
+        } else if (mode === "in") {
+          alpha = Math.min(1, alpha + dt * 1.6);
+          if (alpha === 1) zoom = 0;
+          if (jump !== null) {
+            // Chune hue kamre tak tez chal kar (ghar ke andar se hi)
+            const d = jump - t;
+            const step = Math.min(Math.abs(d), dt * (1 + Math.min(5, Math.abs(d) * 1.6)));
+            t += Math.sign(d) * step;
+            if (Math.abs(jump - t) < 0.02) jumpRef.current = null;
+          } else if (run) t += dt;
+          if (t >= TOUR_LENGTH) mode = "leave";
+        } else if (mode === "leave") {
+          alpha = Math.max(0, alpha - dt * 1.1);
+          if (jump !== null) mode = "in";
+          else if (alpha === 0) {
+            mode = "out";
+            wait = NEXT_WAIT;
+            show(false);
+          }
+        }
 
-      (Object.keys(DEPTH) as (keyof typeof DEPTH)[]).forEach((k) => {
-        const d = DEPTH[k];
-        const introScale = BASE_SCALE + (d.intro - BASE_SCALE) * (1 - ease);
-        const scrollScale = 1 + scrollEase * SCROLL_ZOOM * d.move;
-        const scale = introScale * scrollScale;
-        let x = -(cx + bx) * MAX_PX * d.move;
-        const y = -(cy * 0.6 + by) * MAX_PX * 0.6 * d.move - scrollEase * SCROLL_RISE * d.move;
-        if (k === "sky") x += Math.sin(t / 19000) * 26; // badal aahista chalte hain
-        els[k]!.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
-      });
-      if (diveRef.current) diveRef.current.style.opacity = String(Math.min(0.85, scrollEase * 0.85));
+        if (alpha > 0.001) {
+          const wide = window.innerWidth >= 1024;
+          flight.render({ t, leanX: cx + Math.sin(now / 4600) * 0.25, leanY: cy + Math.cos(now / 6100) * 0.2, shift: wide ? 0.3 : 0 });
+          slow = slow * 0.95 + raw * 0.05;
+          if (slow > 0.042 && quality > 0.45) {
+            quality *= 0.72;
+            flight.setQuality(quality);
+            slow = 0;
+          }
+        }
+        let r = -1;
+        if (mode !== "out") TOUR_ROOMS.forEach((x, i) => t >= x.from && (r = i));
+        if (r !== shownRoom) {
+          shownRoom = r;
+          setRoom(r);
+        }
+      } else if (mode !== "out") {
+        mode = "out";
+        alpha = 0;
+        zoom = 0;
+        wait = NEXT_WAIT;
+        show(false);
+      }
+      canvas.style.opacity = alpha.toFixed(3);
+      shade.style.opacity = alpha.toFixed(3);
 
+      // Bahar ki layers (andar ho to chhupi hui)
+      world.style.visibility = alpha >= 1 ? "hidden" : "visible";
+      if (alpha < 1) {
+        const w = world.offsetWidth;
+        const h = world.offsetHeight;
+        const cover = Math.max(w / HERO_FLOORS_VIEW.w, h / HERO_FLOORS_VIEW.h);
+        const zf = zoom / ZOOM_SEC;
+        const z = zoom > 0 ? zf * zf * (2.2 - 1.2 * zf) : 0;
+        // Target floor ko andar wale manzar ke beech par lana hai
+        const px = (TARGET.x - HERO_FLOORS_VIEW.w / 2) * cover;
+        const py = (TARGET.y - HERO_FLOORS_VIEW.h / 2) * cover;
+        const wide = window.innerWidth >= 1024;
+        const gx = (wide ? stage.offsetWidth * 0.65 : stage.offsetWidth / 2) - (stage.offsetWidth - w / 2);
+        const gy = 0;
+        const rect = section.getBoundingClientRect();
+        const sp = smooth(-rect.top / Math.max(1, rect.height * 0.85));
+        const amp = wide ? 1 : 0.5;
+        const bx = Math.sin(now / 4600) * 0.45;
+        const by = Math.cos(now / 6100) * 0.3;
+        (Object.keys(DEPTH) as (keyof typeof DEPTH)[]).forEach((k) => {
+          const d = DEPTH[k];
+          const intro = BASE_SCALE + (d.intro - BASE_SCALE) * (1 - ease);
+          const near = k === "towers" ? 1 : d.move * 0.8;
+          const scale = intro * (1 + sp * 0.3 * d.move) * Math.exp(Math.log(ZOOM_TO) * z * near);
+          let x = -(cx + bx) * MAX_PX * amp * d.move;
+          let y = -(cy * 0.6 + by) * MAX_PX * amp * 0.6 * d.move;
+          if (k === "sky") x += Math.sin(now / 19000) * 26 * amp;
+          x += z * near * (gx - px * scale);
+          y += z * near * (gy - py * scale);
+          els[k]!.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
+        });
+      }
       if (visible && !document.hidden) raf = requestAnimationFrame(frame);
     };
     const resume = () => {
       cancelAnimationFrame(raf);
+      last = 0;
       if (visible && !document.hidden) raf = requestAnimationFrame(frame);
     };
     const io = new IntersectionObserver(([e]) => {
       visible = e.isIntersecting;
       resume();
     });
-    if (section) io.observe(section);
+    io.observe(section);
+    const ro = new ResizeObserver(() => flightRef.current?.resize());
+    ro.observe(stage);
     window.addEventListener("pointermove", onMove, { passive: true });
     document.addEventListener("visibilitychange", resume);
     raf = requestAnimationFrame(frame);
     return () => {
       cancelAnimationFrame(raf);
       io.disconnect();
+      ro.disconnect();
       window.removeEventListener("pointermove", onMove);
       document.removeEventListener("visibilitychange", resume);
     };
   }, []);
 
-  // Mobile: ek hi tasveer hai (layers nahi), usme bhi scroll ke sath halka zoom + fade
-  useEffect(() => {
-    if (window.matchMedia("(min-width: 768px)").matches) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const img = mobileImgRef.current;
-    const section = sectionRef.current;
-    if (!img || !section) return;
-    let raf = 0;
-    const onScroll = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const rect = section.getBoundingClientRect();
-        const sp = Math.min(1, Math.max(0, -rect.top / Math.max(1, rect.height * 0.85)));
-        const ease = sp * sp * (3 - 2 * sp);
-        img.style.transform = `scale(${(1 + ease * 0.22).toFixed(4)})`;
-        if (diveRef.current) diveRef.current.style.opacity = String(Math.min(0.8, ease * 0.8));
-      });
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    onScroll();
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("scroll", onScroll);
-    };
-  }, []);
+  const toggle = () => {
+    playingRef.current = !playing;
+    setPlaying(!playing);
+  };
+  const goRoom = (i: number) => {
+    jumpRef.current = TOUR_ROOMS[i].at;
+  };
 
   // Har floor ki availability (explorer wali logic, is liye dono jagah same number)
   const stats = useMemo(
@@ -163,7 +321,7 @@ export default function HeroSection() {
   useEffect(() => {
     if (!HERO_FLOORS.length) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    if (!window.matchMedia("(min-width: 768px)").matches) return;
+    if (!window.matchMedia("(min-width: 1024px)").matches) return;
     // Tower A ke floors neeche se upar
     const order = HERO_FLOORS.map((f, i) => ({ f, i }))
       .filter(({ f }) => f.tower === HERO_FLOORS[0].tower)
@@ -191,6 +349,7 @@ export default function HeroSection() {
   const move = (i: number, e: React.PointerEvent) => {
     const r = sectionRef.current?.getBoundingClientRect();
     if (!r) return;
+    hoverRef.current = e.pointerType === "mouse";
     setTouched(true);
     setScan(null);
     // Bari screens par poori site zoom hoti hai (globals.css --z): mouse ki position ko usi hisab se
@@ -209,21 +368,18 @@ export default function HeroSection() {
   // Card cursor ke daayen; screen ke kinare par ho to baayen
   const flip = tip && sectionRef.current ? tip.x > sectionRef.current.clientWidth - 320 : false;
 
-  return (
-    <section ref={sectionRef} className="relative isolate flex min-h-[calc(100svh/var(--z))] flex-col overflow-hidden bg-night text-white">
-      {/* Background: mobile par ek tasveer, desktop par 3 layers (aasman, shehar, towers) jo alag alag hilti hain */}
-      <div className="hero-dawn absolute inset-0 -z-20 overflow-hidden">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          ref={mobileImgRef}
-          src={HERO_RENDER.mobile}
-          alt=""
-          fetchPriority="high"
-          decoding="async"
-          className="hero-drift absolute inset-0 h-full w-full object-cover will-change-transform md:hidden"
-        />
+  // Jis apartment me camera ja raha hai, us ka apna 3D page (wahan khud chal kar dekh sakte hain)
+  const unit = stats[HERO_FLOORS.findIndex((x) => x.tower === TARGET.tower && x.floor === TARGET.floor)]?.units.find((u) => u.type.id === "type-3");
+  const tourHref = `/projects/${HERO_RENDER.projectSlug}?view=unit&tower=${TARGET.tower}&floor=${TARGET.floor}${unit ? `&unit=${unit.id}` : ""}`;
 
-        <div className="absolute inset-0 hidden md:block" aria-label="Season Heights towers at sunset" role="img">
+  return (
+    <section
+      ref={sectionRef}
+      className="relative isolate flex min-h-[calc(100svh/var(--z))] flex-col overflow-hidden bg-night text-white max-lg:bg-[#17151a]"
+    >
+      {/* Manzar: laptop par poori screen (text ke peeche), mobile / tablet par text ke neeche apna khana */}
+      <div ref={stageRef} className="hero-dawn relative order-2 min-h-[280px] flex-1 overflow-hidden lg:absolute lg:inset-0 lg:-z-20">
+        <div ref={worldRef} className="absolute right-0 top-0 aspect-[16/9] h-full min-w-full lg:aspect-auto lg:w-full" aria-label="Season Heights towers at sunset" role="img">
           {(["sky", "ground", "towers"] as const).map((k) => (
             <div key={k} ref={layerRefs[k]} className="absolute inset-0 will-change-transform" style={{ transform: `scale(${BASE_SCALE})` }}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -232,8 +388,11 @@ export default function HeroSection() {
                 <svg
                   viewBox={`0 0 ${HERO_FLOORS_VIEW.w} ${HERO_FLOORS_VIEW.h}`}
                   preserveAspectRatio="xMidYMid slice"
-                  className="absolute inset-0 h-full w-full"
-                  onPointerLeave={() => setTip(null)}
+                  className={`absolute inset-0 h-full w-full ${inside ? "pointer-events-none" : ""}`}
+                  onPointerLeave={() => {
+                    hoverRef.current = false;
+                    setTip(null);
+                  }}
                 >
                   {HERO_FLOORS.map((fl, i) => (
                     <polygon
@@ -255,63 +414,100 @@ export default function HeroSection() {
             </div>
           ))}
         </div>
-        {/* Konon me halka andhera (camera lens jaisa) */}
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_65%_45%,transparent_45%,rgba(15,19,17,0.35)_100%)]" />
-        {/* Scroll "3D tour": jaise jaise scroll karein, camera towers ki taraf jata lagta hai aur yeh
-            andhera dheere dheere bharta hai (udan/dive jaisa feel, agli section tak) */}
-        <div ref={diveRef} aria-hidden="true" className="pointer-events-none absolute inset-0 bg-night opacity-0" />
+
+        {/* Andar ka 3D safar */}
+        <canvas ref={canvasRef} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full opacity-0" />
+
+        {/* Mobile: upar text wale hisse me ghul jaye */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#17151a] to-transparent lg:hidden" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#17151a] to-transparent lg:hidden" />
       </div>
 
-      {/* Parhne ke liye andhera: baayen (text) aur neeche (search) zyada, building wala hissa saaf */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(15,19,17,0.8)_0%,rgba(15,19,17,0.55)_28%,rgba(15,19,17,0.1)_46%,rgba(15,19,17,0)_54%)] max-md:bg-[linear-gradient(180deg,rgba(15,19,17,0.25)_0%,rgba(15,19,17,0)_22%,rgba(15,19,17,0.82)_50%,rgba(15,19,17,0.95)_100%)]" />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[34%] bg-gradient-to-t from-night/90 to-transparent" />
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-32 bg-gradient-to-b from-night/50 to-transparent" />
+      {/* Laptop: text ke peeche andhera, building wala hissa saaf */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,rgba(15,19,17,0.82)_0%,rgba(15,19,17,0.58)_28%,rgba(15,19,17,0.12)_46%,rgba(15,19,17,0)_54%)] lg:block" />
+      <div ref={shadeRef} aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 hidden bg-[linear-gradient(90deg,rgba(15,19,17,0.72)_0%,rgba(15,19,17,0.55)_30%,rgba(15,19,17,0.1)_50%,rgba(15,19,17,0)_60%)] opacity-0 lg:block" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 hidden h-[26%] bg-gradient-to-t from-night/85 to-transparent lg:block" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 hidden h-32 bg-gradient-to-b from-night/50 to-transparent lg:block" />
 
-      {/* Content: khud clicks nahi rokta (building ke floors hover ho sakein), sirf apne hisse */}
-      <div className="pointer-events-none mx-auto flex w-full max-w-7xl flex-1 flex-col justify-end px-4 pb-6 pt-28 sm:px-6 sm:pb-8 lg:px-8 lg:pt-32">
-        <div className="max-w-[450px]">
+      {/* Text + search. Laptop par upar neeche se beech me, mobile par menu ke foran baad. Khud clicks nahi rokta. */}
+      <div className="pointer-events-none relative z-10 order-1 mx-auto flex w-full max-w-7xl flex-col px-4 pb-3 pt-[88px] sm:px-6 sm:pt-[104px] lg:flex-1 lg:justify-center lg:px-8 lg:pb-4 lg:pt-24">
+        <div className="max-w-[450px] max-lg:max-w-xl">
           <p className="hero-fade inline-flex items-center gap-2 rounded-full border border-white/45 px-3 py-1 text-[12.5px] font-semibold text-white">
             <FontAwesomeIcon icon={faShieldHalved} className="h-3 w-3 text-brand-400" />
             Pakistan&apos;s trusted property portal
           </p>
-          <h1 className="hero-fade mt-3.5 text-balance font-display text-[1.65rem] font-extrabold leading-[1.14] tracking-[-0.02em] [text-shadow:0_2px_24px_rgba(0,0,0,0.55)] sm:text-[2.1rem]">
+          <h1 className="hero-fade mt-3 text-balance font-display text-[1.65rem] font-extrabold leading-[1.14] tracking-[-0.02em] [text-shadow:0_2px_24px_rgba(0,0,0,0.55)] sm:text-[2.1rem]">
             Buy, rent, sell or market property across Pakistan
           </h1>
           {/* Season Marketing kya karta hai: sirf text, 3 se 4 lines */}
-          <p className="hero-fade mt-3 text-[14.5px] leading-relaxed text-white/90 [text-shadow:0_1px_14px_rgba(0,0,0,0.6)] sm:text-[15px]">
+          <p className="hero-fade mt-2.5 text-[14.5px] leading-relaxed text-white/90 [text-shadow:0_1px_14px_rgba(0,0,0,0.6)] sm:text-[15px]">
             Find homes, plots and shops, or post your own. Tour new projects in 3D, compare society payment plans and NOC status, find agents in your city, and advertise property.
           </p>
         </div>
 
         {/* Search + sab filters (chhota size, taake buildings nazar aayen) */}
-        <div id="hero-search" className="hero-fade pointer-events-auto mt-4 w-full max-w-[450px] scroll-mt-24">
+        <div id="hero-search" className="hero-fade pointer-events-auto mt-4 w-full max-w-[450px] scroll-mt-24 max-lg:max-w-xl">
           <HeroSearch tone="dark" compact />
         </div>
+      </div>
 
-        {/* Neeche ki patli line */}
-        <div className="hero-fade pointer-events-auto mt-5 flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-white/15 pt-3.5 text-[13px] text-white/70 sm:text-sm">
-          <span>
+      {/* Safar ke buttons: roko / chalao, aur seedha kisi kamre me */}
+      {ready && (
+        <div
+          role="group"
+          aria-label="3D apartment tour"
+          className="hero-fade absolute bottom-[68px] left-1/2 z-20 flex -translate-x-1/2 items-center gap-0.5 whitespace-nowrap rounded-full bg-night/75 p-1 ring-1 ring-white/20 backdrop-blur-md lg:bottom-[86px] lg:left-auto lg:right-8 lg:translate-x-0"
+        >
+          <button
+            type="button"
+            onClick={toggle}
+            aria-label={playing ? "Pause the tour" : "Play the tour"}
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-500 text-white transition-colors hover:bg-brand-600"
+          >
+            <FontAwesomeIcon icon={playing ? faPause : faPlay} className="h-3.5 w-3.5" />
+          </button>
+          {TOUR_ROOMS.map((r, i) => (
+            <button
+              key={r.label}
+              type="button"
+              aria-pressed={room === i}
+              onClick={() => goRoom(i)}
+              className={`h-9 rounded-full px-2.5 text-[12.5px] font-semibold transition-colors sm:px-3.5 sm:text-[13px] ${room === i ? "bg-white text-night" : "text-white/85 hover:bg-white/15 hover:text-white"}`}
+            >
+              {r.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Neeche ki patli line */}
+      <div className="relative z-10 order-3 mx-auto w-full max-w-7xl px-4 pb-4 sm:px-6 lg:px-8 lg:pb-6">
+        <div className="hero-fade flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-white/15 pt-3.5 text-[13px] text-white/75 sm:text-sm">
+          <span className="hidden sm:inline">
             <strong className="font-semibold text-white">{heroStats.listings.toLocaleString("en-PK")}</strong> listings live
           </span>
           <span className="hidden sm:inline">
             <strong className="font-semibold text-white">{heroStats.forRent.toLocaleString("en-PK")}</strong> for rent
           </span>
-          <span className="inline-flex items-center gap-2">
+          <span className="hidden items-center gap-2 md:inline-flex">
             <FontAwesomeIcon icon={faIdCard} className="h-3.5 w-3.5 text-brand-400" />
             ID-checked owners are labelled
           </span>
-          <Link href={`/projects/${HERO_RENDER.projectSlug}`} className="inline-flex items-center gap-2 font-semibold text-white underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-brand-400 sm:ml-auto">
+          <Link
+            href={inside ? tourHref : `/projects/${HERO_RENDER.projectSlug}`}
+            className="inline-flex items-center gap-2 font-semibold text-white underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-brand-400 lg:ml-auto lg:mr-16"
+          >
             <FontAwesomeIcon icon={faCube} className="h-3.5 w-3.5 text-brand-400" />
-            Explore Season Heights in 3D
+            {inside ? "Walk through this apartment" : "Explore Season Heights in 3D"}
           </Link>
         </div>
       </div>
 
-      {/* Hint (desktop): building ke paas, pehli hover ke baad gayab */}
+      {/* Hint (laptop): building ke paas, pehli hover ke baad ya andar jate hi gayab */}
       {project && HERO_FLOORS.length > 0 && (
         <div
-          className={`pointer-events-none absolute right-6 top-28 hidden items-center gap-2.5 rounded-full bg-night/55 px-4 py-2 text-[13px] font-medium text-white ring-1 ring-white/15 backdrop-blur-md transition-opacity duration-500 md:flex lg:right-10 ${
-            touched ? "opacity-0" : "hero-fade opacity-100"
+          className={`pointer-events-none absolute right-8 top-28 hidden items-center gap-2.5 rounded-full bg-night/55 px-4 py-2 text-[13px] font-medium text-white ring-1 ring-white/15 backdrop-blur-md transition-opacity duration-500 lg:flex ${
+            touched || inside ? "!opacity-0" : "hero-fade"
           }`}
         >
           <FontAwesomeIcon icon={faArrowPointer} className="h-3.5 w-3.5 text-brand-400" />
@@ -320,9 +516,9 @@ export default function HeroSection() {
       )}
 
       {/* Floor card (cursor ke sath) */}
-      {tip && s && f && (
+      {tip && s && f && !inside && (
         <div
-          className="pointer-events-none absolute z-30 hidden w-[280px] rounded-2xl bg-white p-4 text-night shadow-[0_24px_60px_-20px_rgba(0,0,0,0.55)] md:block"
+          className="pointer-events-none absolute z-30 hidden w-[280px] rounded-2xl bg-white p-4 text-night shadow-[0_24px_60px_-20px_rgba(0,0,0,0.55)] lg:block"
           // Card cursor se upar, taake roshan floor nazar aata rahe
           style={{ left: flip ? tip.x - 300 : tip.x + 20, top: Math.max(96, tip.y - 170) }}
         >

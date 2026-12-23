@@ -124,7 +124,7 @@ export default function DeveloperDashboardPage() {
             </span>
             <h3 className="mt-4 text-lg font-bold text-ink">No projects yet</h3>
             <p className="mt-1 text-sm font-medium text-neutral-500">
-              Add your first project to start receiving enquiries.
+              New here? You can use your account without a project. Add one when you are ready to get enquiries.
             </p>
             <Link
               href="/dashboard/developer/new"

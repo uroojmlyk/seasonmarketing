@@ -3,11 +3,12 @@
 // Baayen: heading aur listing live hone ka asal process (4 qadam, is liye number).
 // Daayen: tasveer ke upar ek "verification card" jo dikhata hai ke ek listing par kya kya check hua.
 // (Ye sab asli features hain: listing ke saath CNIC + ownership documents lazmi, admin review.)
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCircleCheck, faShieldHalved } from "@fortawesome/free-solid-svg-icons";
-import { Section } from "./HomeUI";
+import { Section, TITLE } from "./HomeUI";
 
 const STEPS: { title: string; text: string }[] = [
   { title: "The owner or agent posts", text: "Photos, price, location and size, plus their CNIC, front and back." },
@@ -20,35 +21,37 @@ const CHECKED = ["Owner CNIC matches", "Allotment letter on file", "Photos match
 
 export default function TrustSection() {
   return (
-    <Section tone="stone">
-      <div className="grid grid-cols-1 gap-14 lg:grid-cols-2 lg:gap-20">
+    <Section tone="forest">
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-14">
         <div>
-          <h2 className="font-wide text-[2rem] font-semibold leading-[1.02] sm:text-[2.6rem] lg:text-[3.25rem]">No listing goes live until we have checked it</h2>
-          <p className="mt-4 max-w-lg text-base leading-relaxed text-night/70 sm:text-[17px]">
+          <h2 className={`rv rv-title ${TITLE}`}>No listing goes live until we have checked it</h2>
+          <p className="rv rv-up mt-2.5 max-w-lg text-base leading-relaxed text-white/85 sm:text-[17px]">
             Fake files and fake owners are the biggest risk when buying property in Pakistan. This is what happens before you ever see a listing here.
           </p>
 
-          <ol className="relative mt-10 space-y-8 before:absolute before:bottom-3 before:left-[15px] before:top-3 before:w-px before:bg-night/20">
+          <ol className="relative mt-6 space-y-4">
             {STEPS.map((s, i) => (
-              <li key={s.title} className="relative flex gap-5">
-                <span className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${i === STEPS.length - 1 ? "bg-brand-500 text-white" : "bg-night text-white"}`}>
+              <li key={s.title} className="rv rv-up relative flex gap-4" style={{ "--i": i * 1.6 } as CSSProperties}>
+                {/* Agle qadam tak line khud banti hai */}
+                {i < STEPS.length - 1 && <span aria-hidden="true" className="rv-line absolute -bottom-4 left-[15px] top-8 w-0.5 bg-emerald-300/60" />}
+                <span className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${i === STEPS.length - 1 ? "bg-brand-500 text-white" : "bg-white text-[#0f3b2f]"}`}>
                   {i + 1}
                 </span>
                 <span className="pt-0.5">
                   <span className="block text-[17px] font-semibold">{s.title}</span>
-                  <span className="mt-1 block max-w-md text-[15px] leading-relaxed text-night/70">{s.text}</span>
+                  <span className="mt-0.5 block max-w-md text-[15px] leading-relaxed text-white/80">{s.text}</span>
                 </span>
               </li>
             ))}
           </ol>
 
-          <Link href="/help" className="mt-10 inline-flex h-12 items-center rounded-full bg-night px-6 text-[15px] font-semibold text-white transition-colors hover:bg-pine">
+          <Link href="/help" className="mt-6 inline-flex h-12 items-center rounded-full bg-white px-6 text-[15px] font-semibold text-[#0f3b2f] transition-colors hover:bg-brand-500 hover:text-white">
             Read the buyer safety guide
           </Link>
         </div>
 
         {/* Tasveer + verification card */}
-        <div className="relative min-h-[460px] overflow-hidden rounded-[28px] bg-night lg:min-h-0">
+        <div className="rv rv-unveil relative min-h-[420px] overflow-hidden rounded-[24px] bg-night lg:min-h-0">
           <Image src="/images/guide-1.jpg" alt="Property papers being checked" fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover opacity-90" />
           <div className="absolute inset-0 bg-gradient-to-t from-night/70 via-transparent to-transparent" />
 
@@ -58,14 +61,14 @@ export default function TrustSection() {
                 <p className="text-[13px] text-night/60">5 Marla house, Bahria Town</p>
                 <p className="mt-0.5 font-semibold">Example review</p>
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+              <span style={{ "--i": 11 } as CSSProperties} className="rv rv-pop inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
                 <FontAwesomeIcon icon={faShieldHalved} className="h-3 w-3" />
                 Verified
               </span>
             </div>
             <ul className="mt-4 space-y-2.5 border-t border-night/10 pt-4">
-              {CHECKED.map((c) => (
-                <li key={c} className="flex items-center gap-2.5 text-[14px]">
+              {CHECKED.map((c, i) => (
+                <li key={c} style={{ "--i": 4 + i * 1.8 } as CSSProperties} className="rv rv-left flex items-center gap-2.5 text-[14px]">
                   <FontAwesomeIcon icon={faCircleCheck} className="h-4 w-4 text-emerald-600" />
                   {c}
                 </li>

@@ -1,7 +1,8 @@
 // FILE PATH: features/home/components/HomeUI.tsx   (REPLACE)
 // Home page ka design system (naya):
-// - Rang: night (Margalla ki raat jaisa gehra hara-kala), marble (Faisal Masjid jaisa thanda safed),
-//   stone (halka patthar). Orange sirf buttons aur zaroori nishanon par.
+// - Rang hero ki shaam se liye hain: ivory, apricot (dhoop), dusk (jamni shaam), sky (asmaan),
+//   forest (Margalla ka hara, "verified" ke liye) aur plum. Do section ek jaise rang ke saath saath nahi.
+// - Animation: jis cheez par "rv" class ho wo screen par aate hi chalti hai (InView.tsx + globals.css).
 // - Headings: chaura "font-wide" (Archivo). Upar chhote ALL CAPS label nahi, sirf heading aur ek line.
 // - Har section ki spacing aur container ek jaisa.
 // Purane tones (dark, charcoal, sand, peach) bhi chalte hain, taake purani files na tootein.
@@ -11,10 +12,17 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
+import InView from "./InView";
 
-export type Tone = "night" | "marble" | "stone" | "dark" | "charcoal" | "sand" | "peach";
+export type Tone = "ivory" | "apricot" | "dusk" | "sky" | "forest" | "plum" | "night" | "marble" | "stone" | "dark" | "charcoal" | "sand" | "peach";
 
 const TONE: Record<Tone, string> = {
+  ivory: "bg-[#fffaf4] text-night",
+  apricot: "bg-[#ffe8d2] text-night",
+  dusk: "bg-[linear-gradient(115deg,#2a1f38_0%,#4a2c4a_45%,#8a3f2e_100%)] text-white",
+  sky: "bg-[#dfecf1] text-night",
+  forest: "bg-[#0f3b2f] text-white",
+  plum: "bg-[#f1e6ee] text-night",
   night: "bg-night text-white",
   marble: "bg-marble text-night",
   stone: "bg-stone text-night",
@@ -24,15 +32,18 @@ const TONE: Record<Tone, string> = {
   peach: "bg-brand-50 text-ink",
 };
 
-/** Heading ke baad content ka gap (sab sections me ek jaisa) */
-export const BODY_GAP = "mt-10 lg:mt-14";
+/** Section ki bari heading (sab jagah ek hi size) */
+export const TITLE = "font-wide text-[1.75rem] font-semibold leading-[1.08] sm:text-[2.2rem] lg:text-[2.6rem]";
 
-export const isDarkTone = (t: Tone) => t === "dark" || t === "charcoal" || t === "night";
+/** Heading ke baad content ka gap (sab sections me ek jaisa) */
+export const BODY_GAP = "mt-6 lg:mt-8";
+
+export const isDarkTone = (t: Tone) => t === "dusk" || t === "forest" || t === "dark" || t === "charcoal" || t === "night";
 
 export function Section({ id, tone = "marble", children, className = "" }: { id?: string; tone?: Tone; children: ReactNode; className?: string }) {
   return (
-    <section id={id} className={`${TONE[tone]} py-16 sm:py-20 lg:py-28 ${className}`}>
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">{children}</div>
+    <section id={id} className={`${TONE[tone]} overflow-x-clip py-11 sm:py-14 lg:py-16 ${className}`}>
+      <InView className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">{children}</InView>
     </section>
   );
 }
@@ -54,11 +65,11 @@ export function SectionHeader({
   center?: boolean;
 }) {
   return (
-    <div className={`flex flex-col gap-6 ${center ? "items-center text-center" : "md:flex-row md:items-end md:justify-between"}`}>
-      <div className="max-w-2xl">
+    <div className={`flex flex-col gap-3 ${center ? "items-center text-center" : "md:flex-row md:items-end md:justify-between"}`}>
+      <div className="max-w-3xl">
         {eyebrow && <p className={`mb-3 text-sm font-semibold ${dark ? "text-brand-400" : "text-brand-700"}`}>{eyebrow}</p>}
-        <h2 className="font-wide text-[2rem] font-semibold leading-[1.02] sm:text-[2.6rem] lg:text-[3.25rem]">{title}</h2>
-        {text && <p className={`mt-4 max-w-xl text-base leading-relaxed sm:text-[17px] ${dark ? "text-white/70" : "text-night/70"}`}>{text}</p>}
+        <h2 className={`rv rv-title ${TITLE}`}>{title}</h2>
+        {text && <p className={`rv rv-up mt-2.5 max-w-2xl text-base leading-relaxed [--i:1] sm:text-[17px] ${dark ? "text-white/80" : "text-night/75"}`}>{text}</p>}
       </div>
       {action && <TextLink href={action.href} dark={dark} className="self-start md:self-auto">{action.label}</TextLink>}
     </div>

@@ -1,10 +1,10 @@
 // FILE PATH: features/home/components/FeaturedSection.tsx   (REPLACE)
 // Featured listings. Data logic pehle jaisa (DB ki approved listings pehle, phir promoted).
-// Design (naya): stone background, "For sale / For rent" tabs, ek horizontal rail (8 cards).
+// Design: apricot background, "For sale / For rent" tabs, ek horizontal rail (8 cards).
 // Desktop par 4 card nazar aate hain aur teer buttons se aage peeche, mobile par ungli se swipe.
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faChevronLeft, faChevronRight } from "@fortawesome/free-solid-svg-icons";
 import { BODY_GAP, Section, SectionHeader } from "./HomeUI";
@@ -118,7 +118,7 @@ export default function FeaturedSection() {
   const cards = isLoading && combinedFeatured.length === 0 ? null : combinedFeatured.slice(0, 8);
 
   return (
-    <Section tone="stone">
+    <Section tone="apricot">
       <SectionHeader
         title="Homes people are asking about"
         text="Newly approved listings first, then promoted homes from across Pakistan."
@@ -138,7 +138,7 @@ export default function FeaturedSection() {
                 railRef.current?.scrollTo({ left: 0 });
                 setEdge({ start: true, end: false });
               }}
-              className={`-mb-px border-b-2 pb-3 text-[15px] font-semibold transition-colors ${tab === t ? "border-brand-500 text-night" : "border-transparent text-night/55 hover:text-night"}`}
+              className={`-mb-px border-b-2 pb-3 text-[15px] font-semibold transition-colors ${tab === t ? "border-brand-500 text-night" : "border-transparent text-night/70 hover:text-night"}`}
             >
               {t === "buy" ? "For sale" : "For rent"}
             </button>
@@ -157,12 +157,12 @@ export default function FeaturedSection() {
       <div
         ref={railRef}
         onScroll={updateEdge}
-        className="rail -mx-4 mt-8 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:gap-5 lg:px-0"
+        className="rail -mx-4 mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:gap-5 lg:px-0"
       >
         {cards === null
           ? Array.from({ length: 4 }).map((_, i) => <div key={i} className="h-[330px] w-[80%] shrink-0 animate-pulse rounded-2xl bg-white/70 sm:w-[46%] lg:w-[calc((100%-60px)/4)]" />)
           : cards.map((p, idx) => (
-              <div key={`${p.slug}-${idx}`} className="relative w-[80%] shrink-0 snap-start sm:w-[46%] md:w-[31%] lg:w-[calc((100%-60px)/4)]">
+              <div key={`${p.slug}-${idx}`} style={{ "--i": Math.min(idx, 3) } as CSSProperties} className="rv rv-right relative w-[80%] shrink-0 snap-start sm:w-[46%] md:w-[31%] lg:w-[calc((100%-60px)/4)]">
                 {idx < featuredReal.length && (
                   <span className="absolute -top-2 left-3 z-20 rounded-full bg-brand-500 px-2.5 py-0.5 text-[11px] font-semibold text-white shadow">Newly approved</span>
                 )}

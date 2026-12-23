@@ -189,6 +189,7 @@ function EnrolmentBlocks({ e }: { e: IEnrolment }) {
       {v3 && e.form === "D" && (
         <Block title="Project Authorisation">
           <dl>
+            {!e.projects?.length && <Row label="Projects">New, no project yet</Row>}
             {(e.projects ?? []).map((p, i) => (
               <Row key={i} label={`Project ${i + 1}`}>
                 {[

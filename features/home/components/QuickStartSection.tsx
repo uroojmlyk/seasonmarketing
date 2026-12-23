@@ -1,67 +1,95 @@
 // FILE PATH: features/home/components/QuickStartSection.tsx   (REPLACE)
 // "Start with what you need": 5 seedhe raaste (buy, rent, plots, commercial, new projects).
 // Desktop: baayen bari list, daayen ek bari tasveer jo mouse / keyboard focus ke sath badalti hai.
+// Jab tak mouse na aaye list khud ek ek karke chalti hai (har 2.6 second), taake section zinda lage.
+// Har raaste ka apna rang aur nishan hai, taake bina parhe bhi pehchana jaye.
 // Mobile: har row ke sath chhoti tasveer. Ginti asli listings data se banti hai.
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
+import { faArrowRight, faBuilding, faHouse, faKey, faMapLocationDot, faStore, type IconDefinition } from "@fortawesome/free-solid-svg-icons";
 import { allProperties, projects } from "@/lib/constants/data";
 import { BODY_GAP, Section, SectionHeader } from "./HomeUI";
 
 const count = (intent: "buy" | "rent", category?: string) =>
   allProperties.filter((p) => p.intent === intent && (!category || p.category === category)).length;
 
-const ROWS: { title: string; text: string; href: string; count: number; unit: string; image: string }[] = [
-  { title: "Buy a home", text: "Houses, flats, portions and penthouses", href: "/properties?intent=buy&category=homes", count: count("buy", "homes"), unit: "homes", image: "/images/house-2.jpg" },
-  { title: "Rent a home", text: "Monthly rentals, furnished or not", href: "/properties?intent=rent&category=homes", count: count("rent", "homes"), unit: "rentals", image: "/images/flat-3.jpg" },
-  { title: "Buy a plot", text: "Residential and commercial plots in approved societies", href: "/properties?intent=buy&category=plots", count: count("buy", "plots"), unit: "plots", image: "/images/plot-2.jpg" },
-  { title: "Commercial", text: "Shops, offices and whole buildings", href: "/properties?intent=buy&category=commercial", count: count("buy", "commercial") + count("rent", "commercial"), unit: "listings", image: "/images/office-2.jpg" },
-  { title: "New projects", text: "Book early and pay in instalments", href: "/properties?intent=project", count: projects.length, unit: "projects", image: "/images/islamabadhero.jpg" },
+const ROWS: { title: string; text: string; href: string; count: number; unit: string; image: string; icon: IconDefinition; color: string }[] = [
+  { title: "Buy a home", text: "Houses, flats, portions and penthouses", href: "/properties?intent=buy&category=homes", count: count("buy", "homes"), unit: "homes", image: "/images/house-2.jpg", icon: faHouse, color: "#d95700" },
+  { title: "Rent a home", text: "Monthly rentals, furnished or not", href: "/properties?intent=rent&category=homes", count: count("rent", "homes"), unit: "rentals", image: "/images/flat-3.jpg", icon: faKey, color: "#7a3f74" },
+  { title: "Buy a plot", text: "Residential and commercial plots in approved societies", href: "/properties?intent=buy&category=plots", count: count("buy", "plots"), unit: "plots", image: "/images/plot-2.jpg", icon: faMapLocationDot, color: "#1f7a5a" },
+  { title: "Commercial", text: "Shops, offices and whole buildings", href: "/properties?intent=buy&category=commercial", count: count("buy", "commercial") + count("rent", "commercial"), unit: "listings", image: "/images/office-2.jpg", icon: faStore, color: "#1d6a86" },
+  { title: "New projects", text: "Book early and pay in instalments", href: "/properties?intent=project", count: projects.length, unit: "projects", image: "/images/islamabadhero.jpg", icon: faBuilding, color: "#a8342a" },
 ];
 
 export default function QuickStartSection() {
   const [active, setActive] = useState(0);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const heldRef = useRef(false);
+
+  // Khud chalna: sirf laptop par, screen par ho, aur mouse / keyboard list par na ho
+  useEffect(() => {
+    if (!window.matchMedia("(min-width: 1024px) and (prefers-reduced-motion: no-preference)").matches) return;
+    let seen = false;
+    const io = new IntersectionObserver(([e]) => (seen = e.isIntersecting), { threshold: 0.3 });
+    if (boxRef.current) io.observe(boxRef.current);
+    const iv = setInterval(() => {
+      if (seen && !heldRef.current && !document.hidden) setActive((a) => (a + 1) % ROWS.length);
+    }, 2600);
+    return () => {
+      io.disconnect();
+      clearInterval(iv);
+    };
+  }, []);
 
   return (
-    <Section tone="marble">
+    <Section tone="ivory">
       <SectionHeader title="Start with what you need" text="One click takes you to matching listings. You can narrow it down by city, price and size after that." />
 
-      <div className={`${BODY_GAP} grid grid-cols-1 gap-10 lg:grid-cols-[1.25fr_1fr] lg:gap-16`}>
-        <ul className="min-w-0 border-b border-night/15">
+      <div ref={boxRef} className={`${BODY_GAP} grid grid-cols-1 gap-8 lg:grid-cols-[1.15fr_1fr] lg:gap-10`}>
+        <ul
+          className="min-w-0"
+          onMouseEnter={() => (heldRef.current = true)}
+          onMouseLeave={() => (heldRef.current = false)}
+          onFocus={() => (heldRef.current = true)}
+          onBlur={() => (heldRef.current = false)}
+        >
           {ROWS.map((r, i) => (
-            <li key={r.title} className="border-t border-night/15">
+            <li key={r.title} className="rv rv-left border-b border-night/10 last:border-b-0" style={{ "--i": i } as CSSProperties}>
               <Link
                 href={r.href}
                 onMouseEnter={() => setActive(i)}
                 onFocus={() => setActive(i)}
-                className="group flex items-center gap-4 py-5 outline-none sm:gap-6 sm:py-6 lg:py-7"
+                className="group relative flex items-center gap-4 rounded-2xl py-3 outline-none focus-visible:ring-2 focus-visible:ring-brand-500 lg:px-4 lg:py-3.5"
               >
+                {/* Active row ke peeche us ka apna halka rang */}
+                <span aria-hidden="true" className="absolute inset-0 hidden rounded-2xl transition-opacity duration-500 lg:block" style={{ backgroundColor: r.color, opacity: active === i ? 0.12 : 0 }} />
+                <span className="relative hidden h-14 w-14 shrink-0 items-center justify-center rounded-xl text-white lg:flex" style={{ backgroundColor: r.color }}>
+                  <FontAwesomeIcon icon={r.icon} className="h-5 w-5" />
+                </span>
                 {/* Mobile thumbnail */}
                 <span className="relative h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-stone lg:hidden">
                   <Image src={r.image} alt="" fill sizes="64px" className="object-cover" />
                 </span>
-                <span className="min-w-0 flex-1">
+                <span className="relative min-w-0 flex-1">
                   <span
-                    className={`block font-wide text-[1.4rem] font-semibold leading-tight transition-colors sm:text-3xl lg:text-[2.35rem] ${
-                      active === i ? "lg:text-night" : "lg:text-night/45"
-                    } group-hover:text-brand-600 group-focus-visible:text-brand-600`}
+                    className="block font-wide text-[1.3rem] font-semibold leading-tight text-night sm:text-2xl lg:text-[1.65rem]"
                   >
                     {r.title}
                   </span>
-                  <span className="mt-1 block truncate text-sm text-night/60 sm:text-[15px]">{r.text}</span>
+                  <span className="mt-0.5 block truncate text-sm text-night/70 sm:text-[15px]">{r.text}</span>
                 </span>
                 {r.count > 0 && (
-                  <span className="hidden shrink-0 text-right text-sm text-night/60 sm:block">
+                  <span className="relative hidden shrink-0 text-right text-sm text-night/70 sm:block">
                     <span className="block font-wide text-xl font-semibold text-night">{r.count.toLocaleString("en-PK")}</span>
                     {r.unit}
                   </span>
                 )}
                 <span
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${
+                  className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${
                     active === i ? "lg:bg-brand-500 lg:text-white" : "lg:bg-transparent"
                   } bg-night/5 text-night group-hover:bg-brand-500 group-hover:text-white group-focus-visible:bg-brand-500 group-focus-visible:text-white`}
                 >
@@ -73,7 +101,7 @@ export default function QuickStartSection() {
         </ul>
 
         {/* Desktop: bari tasveer, active row ke sath badalti hai */}
-        <div className="relative hidden overflow-hidden rounded-[28px] bg-stone lg:block" aria-hidden="true">
+        <div className="relative hidden overflow-hidden rv rv-unveil rounded-[24px] bg-stone lg:block" aria-hidden="true">
           {ROWS.map((r, i) => (
             <Image
               key={r.title}

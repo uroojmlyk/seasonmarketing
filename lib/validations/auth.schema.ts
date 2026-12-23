@@ -249,7 +249,7 @@ export const enrolmentSchema = z.object({
       district: optionalText(60),
     })
     .optional(),
-  /** Form D: "Project Authorisation" (pehla lazmi, baqi "+ Add another authorised project") */
+  /** Form D: "Project Authorisation" (optional: naye dealer ke paas project nahi hota) */
   projects: z.array(projectSchema).max(10).optional(),
   /** Form D: "Other Projects You Are Authorised For" */
   otherProjects: textList(30, 150).optional(),
@@ -390,10 +390,7 @@ export const registerSchema = z
         if (e.form === "D") {
           if (!e.business?.name) add(["enrolment", "business", "name"], "Please enter your dealer or firm name");
           if (!e.business?.address) add(["enrolment", "business", "address"], "Please enter your office address");
-          if (!e.projects?.length) add(["enrolment", "projects"], "Please add the project you are authorised to sell");
-          e.projects?.forEach((p, i) => {
-            if (!p.unitsSold) add(["enrolment", "projects", i, "unitsSold"], "Please enter how many units or files you sold");
-          });
+          // Project lazmi nahi: naye dealer ka abhi koi project nahi hota, baad me profile se add karte hain
         }
       } else if (!isIndividualEnrolRole(data.role)) {
         // Purana individual form: purane role "details" ke required sawal nahi poochte

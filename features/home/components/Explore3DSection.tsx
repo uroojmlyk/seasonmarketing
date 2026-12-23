@@ -1,16 +1,16 @@
-// FILE PATH: features/home/components/Explore3DSection.tsx   (NEW)
+// FILE PATH: features/home/components/Explore3DSection.tsx   (REPLACE)
 // Home par 3D project explorer ka taaruf: "tower, floor aur apartment ghar baithe chuno".
 // Daayen chhoti loop video (sirf jab section screen ke qareeb aaye tab load hoti hai, ~0.3 MB).
 // 4 qadam asal explorer ke stages hain (Location, Tower, Floor, Apartment), is liye number diye hain.
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faCube } from "@fortawesome/free-solid-svg-icons";
 import { EXPLORE_REEL } from "@/lib/constants/hero-media";
 import { PROJECTS } from "@/lib/constants/projects";
-import { Section } from "./HomeUI";
+import { Section, TITLE } from "./HomeUI";
 
 const STEPS = [
   { title: "Location", text: "See where the project sits and what is nearby." },
@@ -46,25 +46,27 @@ export default function Explore3DSection() {
   }, []);
 
   return (
-    <Section tone="night">
-      <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[1fr_1.15fr] lg:gap-16">
+    <Section tone="dusk">
+      <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[1fr_1.15fr] lg:gap-12">
         <div>
-          <h2 className="font-wide text-[2rem] font-semibold leading-[1.02] sm:text-[2.6rem] lg:text-[3.25rem]">Choose your apartment before you visit</h2>
-          <p className="mt-4 max-w-lg text-base leading-relaxed text-white/70 sm:text-[17px]">
+          <h2 className={`rv rv-title ${TITLE}`}>Choose your apartment before you visit</h2>
+          <p className="rv rv-up mt-2.5 max-w-lg text-base leading-relaxed text-white/85 sm:text-[17px]">
             For high-rise projects, you can explore the building floor by floor and see which apartments are still available.
           </p>
 
-          <ol className="mt-10 grid gap-x-8 gap-y-7 sm:grid-cols-2">
+          <ol className="mt-6 grid gap-x-8 gap-y-4 sm:grid-cols-2">
             {STEPS.map((s, i) => (
-              <li key={s.title} className="border-t border-white/15 pt-4">
+              <li key={s.title} className="rv rv-up relative border-t border-white/20 pt-3" style={{ "--i": i + 1 } as CSSProperties}>
+                {/* Orange line bari bari har qadam par: 1, 2, 3, 4 */}
+                <span aria-hidden="true" className="step-run absolute -top-px left-0 h-0.5 w-full origin-left bg-brand-400" style={{ animationDelay: `${i * 1.6}s` }} />
                 <span className="font-wide text-sm font-semibold text-brand-400">{i + 1}</span>
                 <p className="mt-1 text-[17px] font-semibold">{s.title}</p>
-                <p className="mt-1 text-sm leading-relaxed text-white/65">{s.text}</p>
+                <p className="mt-1 text-sm leading-relaxed text-white/80">{s.text}</p>
               </li>
             ))}
           </ol>
 
-          <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
             <Link href={href} className="inline-flex h-12 items-center gap-2.5 rounded-full bg-brand-500 px-6 text-[15px] font-semibold text-white transition-colors hover:bg-brand-600">
               <FontAwesomeIcon icon={faCube} className="h-4 w-4" />
               {project ? `Explore ${project.name}` : "Explore in 3D"}
@@ -75,7 +77,7 @@ export default function Explore3DSection() {
           </div>
         </div>
 
-        <Link href={href} className="group relative block aspect-[16/11] overflow-hidden rounded-[28px] bg-pine ring-1 ring-white/10" aria-label={project ? `Explore ${project.name} in 3D` : "Explore in 3D"}>
+        <Link href={href} className="rv rv-unveil group relative block aspect-[16/11] overflow-hidden rounded-[24px] bg-pine ring-1 ring-white/10" aria-label={project ? `Explore ${project.name} in 3D` : "Explore in 3D"}>
           <video
             ref={videoRef}
             muted

@@ -1,15 +1,15 @@
 // FILE PATH: app/(public)/page.tsx   (REPLACE)
 // Home page ka sequence aur har section ka rang (naya design):
-// 1 Hero: showreel video + search aur sab filters (night)
-// 2 Start with what you need (marble)
-// 3 Featured listings rail (stone)
-// 4 3D towers: apartment ghar baithe chuno (night)
-// 5 Search by city (marble)
-// 6 Har listing check hoti hai (stone)
-// 7 New projects (night)
-// 8 Owners aur agents ke liye (tasveer)
-// 9 Guides (marble)
-// 10 FAQ + aakhri qadam (stone)
+// 1 Hero: camera khud building ke andar jata hai + search
+// 2 Start with what you need (ivory)
+// 3 Featured listings (apricot)
+// 4 3D towers (dusk, jamni shaam)
+// 5 Search by city (sky)
+// 6 Har listing check hoti hai (forest green)
+// 7 New projects (ivory)
+// 8 Owners aur agents ke liye (orange + tasveer)
+// 9 Guides (sky)
+// 10 FAQ + aakhri qadam (plum)
 // Purane sections (MarqueeStrip, HomeTour, CategoriesSection, ProjectsSection, WantedSection,
 // AppCtaSection, HowItWorksSection, FinalCtaSection) is page par nahi; files rehne dein ya delete kar dein.
 import HeroSection from "@/features/home/components/HeroSection";

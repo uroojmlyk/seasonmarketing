@@ -425,3 +425,62 @@ h1, h2, h3, h4 {
   font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif;
   line-height: 2;
 }
+
+/* ============================================================
+   HOME: section animations. Class "rv" + ek qisam, --i = bari (stagger).
+   InView.tsx screen par aate hi data-on lagata hai. JavaScript band ho ya reduce motion ho to sab
+   foran nazar aata hai.
+   ============================================================ */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .rv {
+    --e: cubic-bezier(0.2, 0.75, 0.2, 1);
+    --t: calc(var(--i, 0) * 80ms);
+  }
+  .rv:not([data-on]) {
+    opacity: 0;
+  }
+  .rv[data-on] { animation: 0.7s var(--e) var(--t) both; }
+  .rv-up[data-on] { animation-name: rv-up; }
+  .rv-left[data-on] { animation-name: rv-left; }
+  .rv-right[data-on] { animation-name: rv-right; }
+  .rv-title[data-on] { animation-name: rv-title; animation-duration: 0.9s; }
+  .rv-pop[data-on] { animation-name: rv-pop; animation-duration: 0.5s; }
+  .rv-unveil[data-on] { animation-name: rv-unveil; animation-duration: 1s; }
+  .rv-wipe[data-on] { animation-name: rv-wipe; animation-duration: 1s; }
+  /* Tasveer parde ke peeche thori bari hoti hai, phir baith jati hai */
+  .rv-unveil[data-on] img,
+  .rv-wipe[data-on] img { animation: rv-settle 1.5s var(--e) var(--t) backwards; }
+  /* Verification ki line: ek qadam se doosre tak */
+  .rv:not([data-on]) .rv-line { transform: scaleY(0); }
+  .rv[data-on] .rv-line {
+    transform-origin: 50% 0;
+    animation: rv-line 0.6s ease-out calc(var(--t) + 0.35s) backwards;
+  }
+  /* 3D section: orange line bari bari 1, 2, 3, 4 par chalti hai */
+  .step-run { animation: step-run 6.4s linear infinite both; }
+  /* Owner section ki tasveer scroll ke sath halki si chalti hai */
+  @supports (animation-timeline: view()) {
+    .sell-pan {
+      animation: sell-pan linear both;
+      animation-timeline: view();
+    }
+  }
+  .faq[open] > p { animation: rv-up 0.35s ease-out both; }
+}
+@media not all and (scripting: enabled) { .step-run { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .step-run { transform: scaleX(0); } }
+@keyframes rv-up { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+@keyframes rv-left { from { opacity: 0; transform: translateX(-32px); } to { opacity: 1; transform: none; } }
+@keyframes rv-right { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+@keyframes rv-title { from { opacity: 0; clip-path: inset(0 100% -10% 0); } to { opacity: 1; clip-path: inset(0 -2% -10% 0); } }
+@keyframes rv-pop { 0% { opacity: 0; transform: scale(0.5); } 65% { opacity: 1; transform: scale(1.12); } 100% { opacity: 1; transform: none; } }
+@keyframes rv-unveil { from { opacity: 1; clip-path: inset(100% 0 0 0 round 24px); } to { opacity: 1; clip-path: inset(0 0 0 0 round 20px); } }
+@keyframes rv-wipe { from { opacity: 1; clip-path: inset(0 100% 0 0 round 24px); } to { opacity: 1; clip-path: inset(0 0 0 0 round 20px); } }
+@keyframes rv-settle { from { transform: scale(1.18); } }
+@keyframes rv-line { from { transform: scaleY(0); } }
+@keyframes step-run {
+  0% { transform: scaleX(0); opacity: 1; }
+  23% { transform: scaleX(1); opacity: 1; }
+  28%, 100% { transform: scaleX(1); opacity: 0; }
+}
+@keyframes sell-pan { from { transform: scale(1.12) translateY(-4%); } to { transform: scale(1.12) translateY(4%); } }

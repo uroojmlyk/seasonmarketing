@@ -127,12 +127,11 @@ export function profileCompleteness(p: AccountProfile): { pct: number; missing: 
                 { ok: !!(e.business?.address || e.business?.officeAddress), label: form === "D" ? "Office address" : "Head office address", section: "enrol-business" as ProfileSectionId },
               ]
             : []),
-          ...(form === "D" ? [{ ok: !!e.projects?.length, label: "Authorised project", section: "enrol-projects" as ProfileSectionId }] : []),
+          // Project lazmi nahi (naye dealer / builder): is liye "baqi hai" me nahi ginte
           ...(form === "A" ? [{ ok: !!e.qualification?.level, label: "Highest qualification", section: "enrol-education" as ProfileSectionId }] : []),
           ...(form === "C"
             ? [
                 { ok: !!e.buildTypes?.length, label: "What you build", section: "enrol-experience" as ProfileSectionId },
-                { ok: !!e.mainProjects?.length, label: "Your main projects", section: "enrol-experience" as ProfileSectionId },
                 { ok: !!e.servicesNeeded?.length, label: "Services needed", section: "enrol-services" as ProfileSectionId },
               ]
             : [

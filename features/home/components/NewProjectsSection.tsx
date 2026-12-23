@@ -2,6 +2,7 @@
 // New projects (off plan / instalments). Data: lib/constants/data.ts -> projects.
 // Desktop: pehla project bara (baayen, poori unchai), baqi do daayen ek ke upar ek.
 // Mobile: sab ek line me swipe.
+import type { CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { projects } from "@/lib/constants/data";
@@ -10,20 +11,20 @@ import { BODY_GAP, Section, SectionHeader } from "./HomeUI";
 export default function NewProjectsSection() {
   if (!projects.length) return null;
   return (
-    <Section tone="night">
+    <Section tone="ivory">
       <SectionHeader
-        dark
         title="New projects on instalments"
         text="Book early in upcoming and under-construction projects, and pay over time."
         action={{ label: "See all projects", href: "/properties?intent=project" }}
       />
-      <div className={`${BODY_GAP} rail -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 md:grid-rows-2 md:overflow-visible md:px-0 md:pb-0 lg:h-[620px] lg:gap-5`}>
+      <div className={`${BODY_GAP} rail -mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 md:mx-0 md:grid md:grid-cols-2 md:grid-rows-2 md:overflow-visible md:px-0 md:pb-0 lg:h-[480px] lg:gap-5`}>
         {projects.map((p, i) => (
           <Link
             key={p.slug}
             href={`/properties?intent=project&city=${p.location.toLowerCase()}`}
-            className={`group relative w-[82%] shrink-0 snap-start overflow-hidden rounded-[22px] bg-pine md:w-auto ${
-              i === 0 ? "aspect-[4/5] md:row-span-2 md:aspect-auto" : "aspect-[4/5] md:aspect-auto md:min-h-[280px]"
+            style={{ "--i": i * 1.5 } as CSSProperties}
+            className={`rv rv-wipe group relative w-[82%] shrink-0 snap-start overflow-hidden rounded-[22px] bg-pine md:w-auto ${
+              i === 0 ? "aspect-[4/5] md:row-span-2 md:aspect-auto" : "aspect-[4/5] md:aspect-auto md:min-h-[200px]"
             }`}
           >
             <Image src={p.image} alt={p.name} fill sizes={i === 0 ? "(max-width:768px) 82vw, 50vw" : "(max-width:768px) 82vw, 50vw"} className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]" />

@@ -1,28 +1,29 @@
-// FILE PATH: app/(public)/legal/[slug]/page.tsx   (FINAL)
-import { Suspense } from "react";
+// FILE PATH: app/(public)/legal/[slug]/page.tsx   (REPLACE)
+// Legal pages (Privacy, Terms, Cookies, Listing Rules, ...). Mawad neeche LEGAL_DATA me hai, wahi badlein.
+// Design: PageHero header (raasta, heading, kab update hua, parhne ka waqt), baayen sab documents ki list
+// (laptop par saath chalti hai), beech me document, us ke neeche "sawal hai?" aur doosre documents.
+// Purane links bhi chalte hain: /legal/refunds -> refund-policy (footer isi ko kholta hai).
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faShieldHalved,
-  faScaleBalanced,
-  faCookieBite,
-  faFileContract,
   faArrowRight,
-  faChevronRight,
-  faClock,
-  faFileLines,
-  faEnvelope,
-  faCircleInfo,
-  faArrowUpRightFromSquare,
-  faPrint,
   faBan,
+  faClock,
+  faCookieBite,
   faCrown,
-  faRotateLeft,
+  faEnvelope,
+  faFileContract,
+  faFileLines,
   faHeadset,
+  faRotateLeft,
+  faScaleBalanced,
+  faShieldHalved,
 } from "@fortawesome/free-solid-svg-icons";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
+import PageHero from "@/components/ui/PageHero";
+import { SITE } from "@/lib/constants/site";
 
 interface LegalSection {
   heading: string;
@@ -154,21 +155,22 @@ const LEGAL_DATA: Record<string, LegalDoc> = {
 };
 
 const LEGAL_KEYS = Object.keys(LEGAL_DATA);
+/** Purane / doosre naam (footer aur purane links) */
+const ALIASES: Record<string, string> = { refunds: "refund-policy", "refund-and-cancellation": "refund-policy", "prohibited": "prohibited-content", "privacy-policy": "privacy", "terms-of-service": "terms" };
+const docOf = (slug: string) => LEGAL_DATA[slug] ?? LEGAL_DATA[ALIASES[slug] ?? ""];
+const keyOf = (slug: string) => (LEGAL_DATA[slug] ? slug : (ALIASES[slug] ?? slug));
 
 export function generateStaticParams() {
-  return LEGAL_KEYS.map((slug) => ({ slug }));
+  return [...LEGAL_KEYS, ...Object.keys(ALIASES)].map((slug) => ({ slug }));
 }
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const data = LEGAL_DATA[slug];
+  const data = docOf(slug);
   return {
     title: data ? `${data.title} | Season Marketing` : "Legal | Season Marketing",
     description: data?.intro,
+    alternates: data ? { canonical: `/legal/${keyOf(slug)}` } : undefined,
   };
 }
 
@@ -179,203 +181,136 @@ function anchorId(heading: string) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
 }
+const cleanHeading = (h: string) => h.replace(/^\d+\.\s*/, "");
 
-async function LegalContent({ params }: { params: Promise<{ slug: string }> }) {
+export default async function LegalPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const data = LEGAL_DATA[slug];
+  const data = docOf(slug);
   if (!data) notFound();
-
-  const related = LEGAL_KEYS.filter((k) => k !== slug).slice(0, 3);
+  const key = keyOf(slug);
+  const related = LEGAL_KEYS.filter((k) => k !== key).slice(0, 3);
 
   return (
-    <div className="min-h-screen bg-neutral-50 pb-20">
-      <header className="border-b border-neutral-200 bg-white">
-        <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
-          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-neutral-500 sm:text-sm">
-            <Link href="/" className="transition hover:text-ink">Home</Link>
-            <FontAwesomeIcon icon={faChevronRight} className="h-2.5 w-2.5 text-neutral-300" />
-            <Link href="/legal/privacy" className="transition hover:text-ink">Legal Centre</Link>
-            <FontAwesomeIcon icon={faChevronRight} className="h-2.5 w-2.5 text-neutral-300" />
-            <span className="text-ink">{data.shortTitle}</span>
-          </nav>
+    <div className="min-h-screen bg-[#fffaf4] pb-20">
+      <PageHero
+        crumbs={[{ label: "Home", href: "/" }, { label: "Legal", href: "/legal/privacy" }, { label: data.shortTitle }]}
+        title={data.title}
+        text={data.intro}
+      >
+        <p className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-[14.5px] text-white/80">
+          <span className="inline-flex items-center gap-2">
+            <FontAwesomeIcon icon={faClock} className="h-3.5 w-3.5 text-brand-400" />
+            {data.readMinutes} min read
+          </span>
+          <span className="inline-flex items-center gap-2">
+            <FontAwesomeIcon icon={faFileLines} className="h-3.5 w-3.5 text-brand-400" />
+            Last updated {data.updated}
+          </span>
+        </p>
+      </PageHero>
 
-          <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2.5">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
-                  <FontAwesomeIcon icon={data.icon} className="h-4 w-4" />
-                </span>
-                <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-500">Legal Document</span>
-              </div>
-              <h1 className="mt-3 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl lg:text-4xl">{data.title}</h1>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-neutral-600">{data.intro}</p>
+      <div className="mx-auto grid max-w-7xl gap-6 px-4 pt-10 sm:px-6 lg:grid-cols-[270px_minmax(0,1fr)] lg:gap-10 lg:px-8 lg:pt-14">
+        {/* ---------- Sab documents ---------- */}
+        <nav aria-label="Legal documents" className="min-w-0 lg:sticky lg:top-28 lg:self-start">
+          <p className="mb-3 px-1 text-[14px] font-bold text-night">All legal documents</p>
+          <ul className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] lg:flex-col lg:gap-1 lg:overflow-visible">
+            {LEGAL_KEYS.map((k) => {
+              const d = LEGAL_DATA[k];
+              const on = k === key;
+              return (
+                <li key={k} className="shrink-0">
+                  <Link
+                    href={`/legal/${k}`}
+                    aria-current={on ? "page" : undefined}
+                    className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[14.5px] font-semibold transition-colors ${
+                      on ? "bg-night text-white" : "bg-white text-night/80 ring-1 ring-night/10 hover:text-night hover:ring-brand-300 lg:bg-transparent lg:ring-0 lg:hover:bg-white"
+                    }`}
+                  >
+                    <FontAwesomeIcon icon={d.icon} className={`h-3.5 w-3.5 shrink-0 ${on ? "text-brand-400" : "text-brand-600"}`} />
+                    <span className="whitespace-nowrap lg:whitespace-normal">{d.title}</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
 
-              <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11px] font-medium text-neutral-500 sm:text-xs">
-                <span className="inline-flex items-center gap-1.5">
-                  <FontAwesomeIcon icon={faClock} className="h-3 w-3 text-neutral-400" />
-                  {data.readMinutes} min read
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <FontAwesomeIcon icon={faCircleInfo} className="h-3 w-3 text-neutral-400" />
-                  Last updated: {data.updated}
-                </span>
+        {/* ---------- Document ---------- */}
+        <div className="min-w-0">
+          <article className="rounded-3xl bg-white p-6 ring-1 ring-night/10 sm:p-10">
+            {data.sections.length > 2 && (
+              <div className="mb-8 rounded-2xl bg-[#fffaf4] p-5 ring-1 ring-night/10">
+                <p className="text-[14px] font-bold text-night">On this page</p>
+                <ol className="mt-2.5 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
+                  {data.sections.map((s, i) => (
+                    <li key={s.heading}>
+                      <a href={`#${anchorId(s.heading)}`} className="flex gap-2 text-[14.5px] text-night/75 underline-offset-4 hover:text-brand-700 hover:underline">
+                        <span className="font-semibold text-brand-700">{i + 1}.</span>
+                        {cleanHeading(s.heading)}
+                      </a>
+                    </li>
+                  ))}
+                </ol>
               </div>
+            )}
+            <div className="space-y-9">
+              {data.sections.map((s, i) => (
+                <section key={s.heading} id={anchorId(s.heading)} className="scroll-mt-28">
+                  <h2 className="flex items-baseline gap-3 text-[1.25rem] font-bold leading-snug text-night sm:text-[1.35rem]">
+                    <span className="font-wide text-[1rem] text-brand-600">{String(i + 1).padStart(2, "0")}</span>
+                    {cleanHeading(s.heading)}
+                  </h2>
+                  <p className="mt-3 max-w-3xl text-[16px] leading-[1.75] text-night/80">{s.text}</p>
+                </section>
+              ))}
             </div>
+            <p className="mt-10 rounded-2xl bg-[#dfecf1] p-5 text-[14.5px] leading-relaxed text-night/80">
+              This page is a summary written to be clear. If anything here conflicts with the law of Pakistan, the law applies. For advice about a specific property, please talk to a qualified lawyer.
+            </p>
+          </article>
 
-            <div className="hidden shrink-0 sm:block">
-              <Link href="/contact" className="inline-flex h-9 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3.5 text-xs font-bold text-ink transition hover:border-ink hover:bg-neutral-50">
-                <FontAwesomeIcon icon={faEnvelope} className="h-3 w-3" />
-                Ask a question
+          {/* Sawal */}
+          <div className="mt-6 flex flex-col gap-4 rounded-3xl bg-[linear-gradient(115deg,#241b31_0%,#43284a_50%,#7c3a2c_100%)] p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
+            <div>
+              <h2 className="text-[1.25rem] font-bold">Questions about this page?</h2>
+              <p className="mt-1 text-[15px] text-white/85">Write to us and our team will reply within 2 working days.</p>
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <a
+                href={`mailto:${SITE.email}?subject=${encodeURIComponent(`Question about: ${data.title}`)}`}
+                className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-[14.5px] font-semibold text-night transition-colors hover:bg-brand-500 hover:text-white"
+              >
+                <FontAwesomeIcon icon={faEnvelope} className="h-3.5 w-3.5" />
+                Email us
+              </a>
+              <Link href="/contact" className="inline-flex h-11 items-center rounded-full px-5 text-[14.5px] font-semibold text-white ring-1 ring-white/40 transition-colors hover:bg-white hover:text-night">
+                Contact page
               </Link>
             </div>
           </div>
-        </div>
-      </header>
 
-      <div className="mx-auto max-w-5xl px-4 pt-8 sm:px-6 lg:px-8">
-        <div className="grid gap-6 lg:grid-cols-12 lg:gap-8">
-          {/* LEFT: Sidebar */}
-          <aside className="lg:col-span-4 xl:col-span-3">
-            <div className="space-y-4 lg:sticky lg:top-24">
-              <div className="rounded-xl border border-neutral-200 bg-white">
-                <div className="border-b border-neutral-100 px-4 py-2.5">
-                  <h2 className="text-[10px] font-bold uppercase tracking-widest text-neutral-500">Legal documents</h2>
-                </div>
-                <nav className="p-1.5">
-                  {LEGAL_KEYS.map((key) => {
-                    const item = LEGAL_DATA[key];
-                    const active = key === slug;
-                    return (
-                      <Link key={key} href={`/legal/${key}`} aria-current={active ? "page" : undefined} className={`flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition ${active ? "bg-brand-50 text-brand-700" : "text-neutral-600 hover:bg-neutral-50 hover:text-ink"}`}>
-                        <FontAwesomeIcon icon={item.icon} className={`h-3 w-3 shrink-0 ${active ? "text-brand-500" : "text-neutral-400"}`} />
-                        <span className="truncate">{item.title}</span>
-                      </Link>
-                    );
-                  })}
-                </nav>
-              </div>
-
-              <div className="rounded-xl border border-neutral-200 bg-white">
-                <div className="border-b border-neutral-100 px-4 py-2.5">
-                  <h2 className="text-[10px] font-bold uppercase tracking-widest text-neutral-500">On this page</h2>
-                </div>
-                <nav className="p-1.5">
-                  <ol className="space-y-0.5">
-                    {data.sections.map((s, i) => (
-                      <li key={i}>
-                        <a href={`#${anchorId(s.heading)}`} className="block rounded-md px-2.5 py-1.5 text-[12px] leading-snug text-neutral-600 transition hover:bg-neutral-50 hover:text-ink">
-                          <span className="mr-1.5 font-semibold text-neutral-400">{String(i + 1).padStart(2, "0")}</span>
-                          {s.heading.replace(/^\d+\.\s*/, "")}
-                        </a>
-                      </li>
-                    ))}
-                  </ol>
-                </nav>
-              </div>
-            </div>
-          </aside>
-
-          {/* RIGHT: Content */}
-          <article className="lg:col-span-8 xl:col-span-9">
-            <div className="rounded-xl border border-neutral-200 bg-white">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 px-5 py-3">
-                <div className="flex items-center gap-2 text-[11px] font-medium text-neutral-500">
-                  <FontAwesomeIcon icon={faFileLines} className="h-3 w-3 text-neutral-400" />
-                  <span>{data.sections.length} {data.sections.length === 1 ? "section" : "sections"}</span>
-                  <span className="text-neutral-300">·</span>
-                  <span>Last updated {data.updated}</span>
-                </div>
-                <a href="mailto:ceo@seasonmarketing.com.pk" className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-brand-600 transition hover:text-brand-700">
-                  <FontAwesomeIcon icon={faEnvelope} className="h-3 w-3" />
-                  ceo@seasonmarketing.com.pk
-                </a>
-              </div>
-
-              <div className="px-5 sm:px-6">
-                {data.sections.map((section, idx) => {
-                  const id = anchorId(section.heading);
-                  const num = String(idx + 1).padStart(2, "0");
-                  const cleanHeading = section.heading.replace(/^\d+\.\s*/, "");
-                  return (
-                    <section key={idx} id={id} className={`scroll-mt-28 py-5 ${idx !== data.sections.length - 1 ? "border-b border-neutral-100" : ""}`}>
-                      <div className="flex items-start gap-2.5">
-                        <span className="mt-0.5 shrink-0 font-mono text-[11px] font-bold text-brand-500">{num}</span>
-                        <div className="min-w-0 flex-1">
-                          <h2 className="text-base font-bold tracking-tight text-ink sm:text-lg">{cleanHeading}</h2>
-                          <p className="mt-2 text-sm leading-relaxed text-neutral-700">{section.text}</p>
-                        </div>
-                      </div>
-                    </section>
-                  );
-                })}
-              </div>
-
-              <div className="border-t border-neutral-100 bg-neutral-50/60 px-5 py-4 sm:px-6">
-                <div className="flex flex-col items-start justify-between gap-2.5 sm:flex-row sm:items-center">
-                  <div>
-                    <p className="text-sm font-bold text-ink">Have questions about this policy?</p>
-                    <p className="mt-0.5 text-[11px] text-neutral-500">Our legal team responds to written enquiries within 2 business days.</p>
-                  </div>
-                  <Link href="/contact" className="inline-flex h-9 items-center gap-2 rounded-lg border border-neutral-300 bg-white px-3.5 text-[11px] font-bold text-ink transition hover:border-ink hover:bg-white">
-                    <FontAwesomeIcon icon={faEnvelope} className="h-3 w-3" />
-                    Contact Legal
-                  </Link>
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-neutral-200 bg-white p-3.5">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-neutral-100 text-neutral-500">
-                <FontAwesomeIcon icon={faCircleInfo} className="h-3 w-3" />
-              </span>
-              <p className="text-[11px] leading-relaxed text-neutral-600">
-                <span className="font-semibold text-ink">Note:</span> This document is a summary for clarity. If anything here conflicts with applicable Pakistani law, the law prevails. For legal advice about a specific property, consult a qualified lawyer.
-              </p>
-            </div>
-          </article>
-        </div>
-
-        {/* RELATED DOCUMENTS */}
-        <section className="mt-10 sm:mt-14">
-          <div className="mb-4 flex items-end justify-between">
-            <div>
-              <h2 className="text-[10px] font-bold uppercase tracking-widest text-neutral-500">Other legal documents</h2>
-              <p className="mt-1 text-base font-bold text-ink sm:text-lg">Continue reading</p>
-            </div>
-            <Link href="/legal/privacy" className="hidden items-center gap-1.5 text-[11px] font-semibold text-brand-600 transition hover:text-brand-700 sm:inline-flex">
-              View all
-              <FontAwesomeIcon icon={faArrowRight} className="h-2.5 w-2.5" />
-            </Link>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {related.map((key) => {
-              const item = LEGAL_DATA[key];
+          {/* Aur parhein */}
+          <h2 className="mt-12 font-wide text-[1.4rem] font-semibold text-night">Keep reading</h2>
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            {related.map((k) => {
+              const d = LEGAL_DATA[k];
               return (
-                <Link key={key} href={`/legal/${key}`} className="group flex flex-col rounded-xl border border-neutral-200 bg-white p-4 transition hover:border-neutral-300">
-                  <div className="flex items-start justify-between">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-neutral-100 text-neutral-500 transition group-hover:bg-brand-50 group-hover:text-brand-600">
-                      <FontAwesomeIcon icon={item.icon} className="h-3 w-3" />
-                    </span>
-                    <FontAwesomeIcon icon={faArrowUpRightFromSquare} className="h-3 w-3 text-neutral-300 transition group-hover:text-brand-500" />
-                  </div>
-                  <h3 className="mt-3 text-sm font-bold text-ink">{item.title}</h3>
-                  <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-neutral-500">{item.intro}</p>
-                  <p className="mt-2 text-[10px] font-medium text-neutral-400">{item.readMinutes} min read</p>
+                <Link key={k} href={`/legal/${k}`} className="group flex flex-col rounded-2xl bg-white p-5 ring-1 ring-night/10 transition-[box-shadow] hover:shadow-[0_20px_40px_-28px_rgba(15,19,17,0.5)] hover:ring-brand-300">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ffe8d2] text-[#c24d00]">
+                    <FontAwesomeIcon icon={d.icon} className="h-4 w-4" />
+                  </span>
+                  <span className="mt-4 text-[16px] font-bold text-night group-hover:text-brand-700">{d.title}</span>
+                  <span className="mt-1.5 line-clamp-2 text-[14px] leading-relaxed text-night/70">{d.intro}</span>
+                  <span className="mt-auto inline-flex items-center gap-2 pt-4 text-[14px] font-semibold text-brand-700">
+                    {d.readMinutes} min read
+                    <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3 transition-transform group-hover:translate-x-1" />
+                  </span>
                 </Link>
               );
             })}
           </div>
-        </section>
+        </div>
       </div>
     </div>
-  );
-}
-
-export default function LegalPage({ params }: { params: Promise<{ slug: string }> }) {
-  return (
-    <Suspense fallback={<div className="flex min-h-screen items-center justify-center bg-neutral-50 pt-24"><p className="text-sm font-medium text-neutral-500">Loading...</p></div>}>
-      <LegalContent params={params} />
-    </Suspense>
   );
 }

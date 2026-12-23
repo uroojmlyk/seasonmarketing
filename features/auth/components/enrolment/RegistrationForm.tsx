@@ -1,4 +1,4 @@
-// FILE PATH: features/auth/components/enrolment/RegistrationForm.tsx   (NEW)
+// FILE PATH: features/auth/components/enrolment/RegistrationForm.tsx   (REPLACE)
 //
 // Season Marketing registration forms (PDF ke fields, naam aur placeholders bilkul wahi):
 //   FORM A  Individual Agent            7 sections (Personal & Contact, Business, Social Media, Experience, Interests, Education, Declaration)
@@ -61,6 +61,8 @@ import {
   EMPTY_DRAFT,
   EMPTY_MAIN_PROJECT,
   EMPTY_PROJECT,
+  projectFilled,
+  wantsProjects,
   REG_SECTIONS,
   clearDraft,
   partsOf,
@@ -379,11 +381,15 @@ export default function RegistrationForm({
       });
     }
     if (has("experience") && formId === "D") {
-      d.projects.forEach((p, j) => {
-        if (p.name.trim().length < 2) e[`p${j}.name`] = "Enter the project or society name.";
-        if (p.developer.trim().length < 2) e[`p${j}.developer`] = "Enter the developer name.";
-        if (!p.unitsSold) e[`p${j}.unitsSold`] = "Enter how many units or files you sold.";
-      });
+      // Naye dealer ka koi project nahi hota: "No" chuna ho (ya kuch na chuna ho) to koi rok nahi
+      if (wantsProjects(d)) {
+        d.projects.forEach((p, j) => {
+          // Doosri, teesri khali row ko chhor do
+          if (j > 0 && !projectFilled(p)) return;
+          if (p.name.trim().length < 2) e[`p${j}.name`] = "Enter the project or society name.";
+          if (p.developer.trim().length < 2) e[`p${j}.developer`] = "Enter the developer name.";
+        });
+      }
     }
     if (has("experience") && formId === "C") {
       if (!d.buildTypes.length) e.buildTypes = "Choose at least one thing you build.";
@@ -471,8 +477,8 @@ export default function RegistrationForm({
     const city = isCompanyForm ? cityFromDistrict(d.bProvince, d.bDistrict) || d.bDistrict : d.city || cityFromDistrict(d.province, d.district);
     const areaText = [d.bWorkArea.trim(), ...d.bSocieties].filter(Boolean).join(", ").slice(0, 300);
     const projects =
-      formId === "D"
-        ? d.projects.map((p) => ({
+      formId === "D" && wantsProjects(d)
+        ? d.projects.filter(projectFilled).map((p) => ({
             name: p.name.trim(),
             developer: p.developer.trim(),
             code: t(p.code),
@@ -543,7 +549,7 @@ export default function RegistrationForm({
             : undefined,
         servicesNeeded: formId === "C" ? d.servicesNeeded : undefined,
         projects,
-        otherProjects: formId === "D" && d.otherProjects.length ? d.otherProjects : undefined,
+        otherProjects: formId === "D" && wantsProjects(d) && d.otherProjects.length ? d.otherProjects : undefined,
       },
     };
 
@@ -1114,7 +1120,7 @@ export default function RegistrationForm({
                     </div>
 
                     <div>
-                      <SubHead title="Your Main Projects" optional />
+                      <SubHead title="Your Main Projects" optional text="New builder with no project yet? Leave this empty and go to the next step. You can add projects later." />
                       {errors.mainProjects && <p className="-mt-2 mb-3 px-0.5 text-[12.5px] font-medium text-red-700" data-err="true">{errors.mainProjects}</p>}
                       {/* Desktop par table ke column naam */}
                       <div className="hidden grid-cols-[1.3fr_1fr_1.05fr_40px] gap-3 border-b border-neutral-300 bg-[#f6f5f2] px-3 py-2.5 text-[12px] font-bold uppercase tracking-[0.06em] text-neutral-600 md:grid">
@@ -1187,8 +1193,40 @@ export default function RegistrationForm({
 
                     {formId === "D" && (
                       <div className="mt-2">
-                        <SubHead title="Project Authorisation" text="The project you are authorised to sell" />
-                        <div className="space-y-5">
+                        <SubHead title="Project Authorisation" optional text="Do you have a project you are authorised to sell?" />
+                        <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Do you have an authorised project?">
+                          {(
+                            [
+                              ["yes", "Yes, I have a project", "Add its name and developer below."],
+                              ["no", "No, I am new", "Go to the next step. You can add a project later."],
+                            ] as const
+                          ).map(([v, label, text]) => {
+                            const on = v === "yes" ? wantsProjects(d) : d.hasProject === "no";
+                            return (
+                              <button
+                                key={v}
+                                type="button"
+                                role="radio"
+                                aria-checked={on}
+                                onClick={() => {
+                                  set("hasProject", v);
+                                  setErrors({});
+                                }}
+                                className={`flex items-start gap-3 border px-4 py-3.5 text-left transition-colors duration-300 ${on ? "border-brand-500 bg-brand-50 ring-1 ring-brand-500" : "border-[#8f8f8f] bg-white hover:border-brand-500"}`}
+                              >
+                                <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${on ? "border-brand-500 bg-brand-500" : "border-neutral-500"}`}>
+                                  {on && <FontAwesomeIcon icon={faCheck} className="h-2.5 w-2.5 text-white" />}
+                                </span>
+                                <span>
+                                  <span className="block text-[15px] font-bold text-ink">{label}</span>
+                                  <span className="mt-0.5 block text-[13px] text-neutral-600">{text}</span>
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {wantsProjects(d) && (
+                        <div className="mt-6 space-y-5">
                           {d.projects.map((p, i) => (
                             <div key={i} className={i > 0 ? "border-t border-dashed border-neutral-300 pt-5" : ""}>
                               {i > 0 && (
@@ -1248,11 +1286,11 @@ export default function RegistrationForm({
                                   </div>
                                 </div>
                                 <Grid cols={3}>
-                                  <F id={`p${i}-units`} label="Units / Files Sold in This Project" req error={errors[`p${i}.unitsSold`]}>
+                                  <F id={`p${i}-units`} label="Units / Files Sold in This Project" error={errors[`p${i}.unitsSold`]}>
                                     <In
                                       id={`p${i}-units`}
                                       inputMode="numeric"
-                                      placeholder="e.g. 85"
+                                      placeholder="e.g. 85, or 0 if new"
                                       value={p.unitsSold}
                                       onValue={(v) => setProject(i, { unitsSold: digits(v, 6) })}
                                       maxLength={6}
@@ -1294,6 +1332,7 @@ export default function RegistrationForm({
                             </button>
                           )}
                         </div>
+                        )}
                       </div>
                     )}
                   </div>

@@ -1,18 +1,21 @@
 // FILE PATH: features/agents/components/AgentDirectory.tsx   (REPLACE)
-// Agents page. (Agencies page ab AgencyDirectory.tsx se banti hai, jo yahan ke chhote helpers use karti hai.)
-// - Upar: chhota header (title, ek line, Agents / Agencies tabs) aur Season Marketing ke office ki tasveer.
-// - Baayen: filters (Province > District > City, speciality). Mobile par "Filters" button ke andar.
-// - Daayen: list. Har agent ek row: photo, naam, ilaqe, tajurba, aur rabte ke buttons.
-// - Province ya district akela chunne par bhi list filter hoti hai. Jahan koi na ho wahan saaf likha
-//   aata hai aur baaki sab dikhte hain (abhi data thora hai).
+// Agents aur Agencies, dono pages isi file se (AgencyDirectory.tsx sirf mode="agency" deti hai).
+// - Upar: header (raasta, heading, Agents / Agencies switch, 3 ginti).
+// - Header ke upar chadhi hui safed patti: Province > District > City + naam se talash.
+// - Shehar ke chhote buttons, phir "Deals in" (ginti ke sath) aur sort.
+// - Cards: laptop par 3, tablet par 2, mobile par 1. Har card: photo, naam, agency, ilaqe, tajurba,
+//   WhatsApp, listings. Agency card par daftar ki tasveer.
+// - Jahan koi na ho wahan saaf likha aata hai aur baaki sab dikhte hain (abhi data thora hai).
+// Filters URL me rehte hain (?province=&district=&city=&type=&q=), is liye navbar ke links seedhe khulte hain.
+// Neeche ke helpers (locate, inPlace, ...) navbar ka Agents menu bhi use karta hai: naam mat badlein.
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCircleCheck, faEnvelope, faLocationDot, faMagnifyingGlass, faSliders, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { faArrowRight, faCircleCheck, faEnvelope, faLocationDot, faMagnifyingGlass, faUsers, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { WhatsAppIcon } from "@/features/societies/components/SocietyUI";
 import { agents, agencies, SPECIALITIES } from "@/lib/constants/agents";
 import type { DirectoryItem, Speciality } from "@/lib/constants/agents";
@@ -20,6 +23,8 @@ import { PROVINCES } from "@/lib/auth/role-fields";
 import { citiesOf, districtsOf, DISTRICTS, isProvinceValue } from "@/lib/constants/pakistan-locations";
 import { SITE } from "@/lib/constants/site";
 import { whatsappLink } from "@/lib/constants/season";
+import PageHero from "@/components/ui/PageHero";
+import InView from "@/features/home/components/InView";
 
 export const THIS_YEAR = new Date().getFullYear();
 export const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -53,83 +58,144 @@ export function inPlace(item: DirectoryItem, province: string, district: string,
   return true;
 }
 
-/* -------------------------------------------------------------------- row */
+const initials = (name: string) =>
+  name
+    .split(" ")
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join("");
 
 /** Photo na khule to naam ke pehle huroof */
-export function Photo({ item }: { item: DirectoryItem }) {
+export function Photo({ item, className = "" }: { item: DirectoryItem; className?: string }) {
   const [failed, setFailed] = useState(false);
   const agent = item.kind === "agent";
   return (
-    <div className={`relative shrink-0 overflow-hidden rounded-lg bg-stone ${agent ? "h-24 w-20 sm:h-32 sm:w-28" : "h-20 w-24 sm:h-32 sm:w-44"}`}>
+    <div className={`relative shrink-0 overflow-hidden bg-[linear-gradient(135deg,#ffe8d2,#f1e6ee)] ${className || (agent ? "h-16 w-16 rounded-full" : "aspect-[16/9] w-full")}`}>
       {failed ? (
-        <span className="absolute inset-0 flex items-center justify-center font-wide text-2xl font-semibold text-night/45">
-          {item.name.split(" ").map((w) => w[0]).slice(0, 2).join("")}
-        </span>
+        <span className={`absolute inset-0 flex items-center justify-center font-wide font-semibold text-night/50 ${agent ? "text-xl" : "text-4xl"}`}>{initials(item.name)}</span>
       ) : (
-        <Image src={item.image} alt={item.name} fill sizes={agent ? "112px" : "176px"} className="object-cover" onError={() => setFailed(true)} />
+        <Image
+          src={item.image}
+          alt={agent ? item.name : `${item.name} office`}
+          fill
+          sizes={agent ? "64px" : "(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"}
+          className="object-cover transition-transform duration-700 group-hover:scale-[1.04]"
+          onError={() => setFailed(true)}
+        />
       )}
     </div>
   );
 }
 
-function Row({ item }: { item: DirectoryItem }) {
+/* ------------------------------------------------------------------- card */
+
+function Card({ item, i }: { item: DirectoryItem; i: number }) {
   const agent = item.kind === "agent";
   const years = THIS_YEAR - item.since;
-  const facts = agent
-    ? [`${years} years' experience`, item.languages?.length ? `Speaks ${item.languages.join(", ")}` : ""]
-    : [`${years} years in business`, item.teamSize ? `${item.teamSize} ${item.teamSize === 1 ? "agent" : "agents"}` : ""];
+  const contact = whatsappLink(`Hi Season Marketing, I want to talk to ${item.name} in ${item.cityName}.`);
+
+  const facts: [string, string][] = agent
+    ? [
+        ["Experience", `${years} years`],
+        ["Listings", item.listings > 0 ? String(item.listings) : "None yet"],
+      ]
+    : [
+        ["In business", `${years} years`],
+        ["Team", item.teamSize ? `${item.teamSize} ${item.teamSize === 1 ? "agent" : "agents"}` : "Not added"],
+      ];
 
   return (
-    <article className="group relative grid gap-4 border-b border-night/10 p-4 transition-colors duration-200 last:border-b-0 hover:bg-brand-50 sm:p-5 lg:grid-cols-[minmax(0,1fr)_190px] lg:gap-6">
-      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 origin-top scale-y-0 bg-brand-500 transition-transform duration-300 group-hover:scale-y-100" />
-      <div className="flex min-w-0 gap-4 sm:gap-5">
-        <Photo item={item} />
-        <div className="min-w-0 flex-1">
-          <h3 className="text-[1.15rem] font-bold leading-tight text-night transition-colors group-hover:text-brand-700 sm:text-[1.3rem]">{item.name}</h3>
-          <p className="mt-1 text-[14.5px] text-night/70">{agent ? item.agency || "Independent agent" : item.specialities.map((s) => SPECIALITIES[s].label).join(", ")}</p>
-          <p className="mt-2 flex items-start gap-2 text-[14.5px] text-night">
-            <FontAwesomeIcon icon={faLocationDot} className="mt-1 h-3 w-3 shrink-0 text-brand-600" />
-            <span>
-              <strong className="font-semibold">{item.cityName}</strong>: {item.areas.join(", ")}
-            </span>
-          </p>
-          {agent && <p className="mt-1.5 text-[14.5px] text-night/70">Deals in {item.specialities.map((s) => SPECIALITIES[s].label.toLowerCase()).join(", ")}</p>}
-          <p className="mt-1.5 text-[14px] text-night/70">{facts.filter(Boolean).join(". ")}</p>
+    <article
+      style={{ "--i": Math.min(i, 5) } as CSSProperties}
+      className="rv rv-up group flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-night/10 transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-[0_24px_48px_-28px_rgba(15,19,17,0.45)] hover:ring-brand-300"
+    >
+      {!agent && (
+        <div className="relative">
+          <Photo item={item} />
           {item.idChecked && (
-            <p className="mt-2 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-emerald-800">
-              <FontAwesomeIcon icon={faCircleCheck} className="h-3.5 w-3.5" /> ID checked
-            </p>
+            <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[12.5px] font-bold text-emerald-800 shadow">
+              <FontAwesomeIcon icon={faCircleCheck} className="h-3 w-3" /> ID checked
+            </span>
           )}
         </div>
-      </div>
+      )}
 
-      <div className="flex gap-2 lg:flex-col lg:justify-center">
-        <a
-          href={whatsappLink(`Hi Season Marketing, I want to talk to ${item.name} in ${item.cityName}.`)}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-brand-500 px-3 text-[14px] font-bold text-white transition-colors hover:bg-brand-600 lg:flex-none"
-        >
-          <WhatsAppIcon className="h-4 w-4" />
-          Contact
-        </a>
-        <Link href={item.href} className="inline-flex h-11 flex-1 items-center justify-center rounded-lg border border-night/25 bg-white px-3 text-[14px] font-semibold text-night transition-colors hover:border-brand-500 hover:text-brand-700 lg:flex-none">
-          {item.listings > 0 ? `${item.listings} listings` : "Listings"}
-        </Link>
-        {agent ? (
+      <div className="flex flex-1 flex-col p-5">
+        <div className="flex items-start gap-4">
+          {agent && <Photo item={item} />}
+          <div className="min-w-0 flex-1">
+            <h3 className="text-[1.15rem] font-bold leading-tight text-night transition-colors group-hover:text-brand-700">{item.name}</h3>
+            <p className="mt-1 text-[14.5px] text-night/70">{agent ? item.agency || "Independent agent" : `${item.cityName}, ${provinceLabel(locate(item.city)?.province)}`}</p>
+            {agent && item.idChecked && (
+              <p className="mt-1.5 inline-flex items-center gap-1.5 text-[13px] font-bold text-emerald-800">
+                <FontAwesomeIcon icon={faCircleCheck} className="h-3 w-3" /> ID checked
+              </p>
+            )}
+          </div>
+        </div>
+
+        <p className="mt-4 flex items-start gap-2 text-[14.5px] text-night">
+          <FontAwesomeIcon icon={faLocationDot} className="mt-1 h-3.5 w-3.5 shrink-0 text-brand-600" />
+          <span>
+            <strong className="font-semibold">{item.cityName}:</strong> {item.areas.join(", ")}
+          </span>
+        </p>
+
+        <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Deals in">
+          {item.specialities.map((s) => (
+            <li key={s} className="rounded-full bg-[#ffe8d2] px-2.5 py-1 text-[12.5px] font-semibold text-[#8f3600]">
+              {SPECIALITIES[s].label}
+            </li>
+          ))}
+        </ul>
+
+        <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-night/10 pt-4">
+          {facts.map(([k, v]) => (
+            <div key={k}>
+              <dt className="text-[12.5px] text-night/60">{k}</dt>
+              <dd className="mt-0.5 text-[15px] font-semibold text-night">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        {agent && item.languages?.length ? <p className="mt-3 text-[13.5px] text-night/70">Speaks {item.languages.join(", ")}</p> : null}
+
+        <div className="mt-auto flex gap-2 pt-5">
           <a
-            href={`mailto:${SITE.email}?subject=${encodeURIComponent(`Enquiry for ${item.name}`)}`}
-            aria-label={`Email about ${item.name}`}
-            className="inline-flex h-11 w-11 items-center justify-center gap-2 rounded-lg text-[14px] font-semibold text-night/70 transition-colors hover:text-brand-700 lg:h-8 lg:w-auto"
+            href={contact}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Contact ${item.name} on WhatsApp`}
+            className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-brand-500 px-4 text-[14px] font-bold text-white transition-colors hover:bg-brand-600"
           >
-            <FontAwesomeIcon icon={faEnvelope} className="h-3.5 w-3.5" />
-            <span className="hidden lg:inline">Email</span>
+            <WhatsAppIcon className="h-4 w-4" />
+            Contact
           </a>
-        ) : (
-          <Link href={`/agents?city=${item.city}&q=${encodeURIComponent(item.name)}`} className="inline-flex h-11 items-center justify-center px-2 text-[14px] font-semibold text-night/70 transition-colors hover:text-brand-700 lg:h-8">
-            See agents
+          <Link
+            href={item.href}
+            className="inline-flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded-full px-4 text-[14px] font-semibold text-night ring-1 ring-night/20 transition-colors hover:text-brand-700 hover:ring-brand-500"
+          >
+            {item.listings > 0 ? `${item.listings} listings` : "Listings"}
           </Link>
-        )}
+          {agent ? (
+            <a
+              href={`mailto:${SITE.email}?subject=${encodeURIComponent(`Enquiry for ${item.name}`)}`}
+              aria-label={`Email about ${item.name}`}
+              title="Email"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-night/70 ring-1 ring-night/20 transition-colors hover:text-brand-700 hover:ring-brand-500"
+            >
+              <FontAwesomeIcon icon={faEnvelope} className="h-4 w-4" />
+            </a>
+          ) : (
+            <Link
+              href={`/agents?city=${item.city}&q=${encodeURIComponent(item.name)}`}
+              aria-label={`Agents at ${item.name}`}
+              title="See agents"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-night/70 ring-1 ring-night/20 transition-colors hover:text-brand-700 hover:ring-brand-500"
+            >
+              <FontAwesomeIcon icon={faUsers} className="h-4 w-4" />
+            </Link>
+          )}
+        </div>
       </div>
     </article>
   );
@@ -147,6 +213,8 @@ export type SortId = (typeof SORTS)[number]["id"];
 export const fieldCls =
   "h-12 w-full rounded-lg border border-night/25 bg-white px-3 text-[15px] text-night outline-none transition-colors hover:border-night/50 focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25 disabled:cursor-not-allowed disabled:border-night/10 disabled:bg-stone/50 disabled:text-night/45";
 
+const provinceLabel = (v?: string) => PROVINCES.find((p) => p.value === v)?.label ?? "";
+
 export default function AgentDirectory({ mode }: { mode: "agent" | "agency" }) {
   const isAgent = mode === "agent";
   const router = useRouter();
@@ -159,11 +227,10 @@ export default function AgentDirectory({ mode }: { mode: "agent" | "agency" }) {
   const province = searchParams.get("province") || found?.province || "";
   const district = searchParams.get("district") || found?.district || "";
   const cityName = city ? found?.city || titleOf(city) : "";
-  const placeName = cityName || district || PROVINCES.find((p) => p.value === province)?.label || "";
+  const placeName = cityName || district || provinceLabel(province);
 
   const [query, setQuery] = useState(searchParams.get("q") || "");
   const [sort, setSort] = useState<SortId>("listings");
-  const [showFilters, setShowFilters] = useState(false);
 
   /** Kai params ek saath (province badla to district / city saaf) */
   const setParams = (patch: Record<string, string>) => {
@@ -194,7 +261,9 @@ export default function AgentDirectory({ mode }: { mode: "agent" | "agency" }) {
   const activeCount = [province, district, city, type].filter(Boolean).length;
   const reset = () => {
     setQuery("");
-    router.replace(pathname, { scroll: false });
+    const p = new URLSearchParams(searchParams.toString());
+    ["q", "province", "district", "city", "type"].forEach((k) => p.delete(k));
+    router.replace(p.toString() ? `${pathname}?${p}` : pathname, { scroll: false });
   };
   const tabParams = new URLSearchParams();
   if (city) tabParams.set("city", city);
@@ -203,179 +272,232 @@ export default function AgentDirectory({ mode }: { mode: "agent" | "agency" }) {
   const tabQs = tabParams.size ? `?${tabParams}` : "";
   const joinHref = `/register?category=${encodeURIComponent(isAgent ? "Property Dealer / Agent" : "Real Estate Agency")}`;
 
+  /** Jin shehron me log hain (chhote buttons) */
+  const cities = Array.from(new Map(source.map((a) => [a.city, a.cityName])))
+    .map(([c, name]) => ({ city: c, name, count: source.filter((a) => a.city === c).length }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  const idChecked = source.filter((x) => x.idChecked).length;
+
+  const cell = "relative block border-night/12 px-4 pb-2.5 pt-3 text-[13px] font-semibold text-night/65 transition-colors focus-within:bg-[#fff6ee]";
+  const control =
+    "mt-0.5 block h-8 w-full cursor-pointer bg-transparent text-[16px] font-semibold text-night outline-none disabled:cursor-not-allowed disabled:font-medium disabled:text-night/45";
+
   return (
-    <div className="min-h-screen bg-marble pb-20">
-      {/* ---------- Header ---------- */}
-      <header className="border-b border-night/10 bg-white pt-24 sm:pt-28">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_440px] lg:px-8">
-          <div className="flex min-w-0 flex-col">
-            <h1 className="mt-2 text-balance font-wide text-[2rem] font-semibold leading-[1.06] text-night sm:text-[2.75rem]">
-              {isAgent ? "Property agents" : "Property agencies"}
-              {placeName ? ` in ${placeName}` : " in Pakistan"}
-            </h1>
-            <p className="mt-3 max-w-lg text-[16px] leading-relaxed text-night/75">
-              {isAgent ? "Choose your city, see which areas each agent covers, and contact them on WhatsApp." : "Choose your city and see what each agency deals in, then open its listings."}
-            </p>
-            <nav aria-label="Directory" className="mt-8 flex gap-7 lg:mt-auto lg:pt-8">
-              {[
-                { on: isAgent, href: `/agents${tabQs}`, label: "Agents" },
-                { on: !isAgent, href: `/agencies${tabQs}`, label: "Agencies" },
-              ].map((t) => (
-                <Link
-                  key={t.label}
-                  href={t.href}
-                  aria-current={t.on ? "page" : undefined}
-                  className={`border-b-[3px] pb-3 text-[16px] font-bold transition-colors ${t.on ? "border-brand-500 text-night" : "border-transparent text-night/60 hover:border-brand-200 hover:text-brand-700"}`}
-                >
-                  {t.label}
-                </Link>
-              ))}
-            </nav>
-          </div>
-          <div className="relative hidden h-[220px] overflow-hidden rounded-t-xl lg:block">
-            <Image src="/images/about-hero.jpg" alt="Season Marketing office reception" fill priority sizes="440px" className="object-cover" />
-          </div>
+    <div className="min-h-screen bg-[#fffaf4] pb-20">
+      <PageHero
+        overlap
+        crumbs={[{ label: "Home", href: "/" }, { label: isAgent ? "Agents" : "Agencies" }]}
+        title={`${isAgent ? "Property agents" : "Property agencies"} in ${placeName || "Pakistan"}`}
+        text={
+          isAgent
+            ? "Choose your area, see which places each agent covers, and talk to them on WhatsApp."
+            : "Choose your area, see what each agency deals in, then open its listings or its agents."
+        }
+      >
+        <div className="mt-7 flex flex-wrap items-center gap-x-8 gap-y-4">
+          <nav aria-label="Agents or agencies" className="inline-flex rounded-full bg-white/10 p-1 ring-1 ring-white/20">
+            {[
+              { on: isAgent, href: `/agents${tabQs}`, label: "Agents" },
+              { on: !isAgent, href: `/agencies${tabQs}`, label: "Agencies" },
+            ].map((t) => (
+              <Link
+                key={t.label}
+                href={t.href}
+                aria-current={t.on ? "page" : undefined}
+                className={`inline-flex h-10 items-center rounded-full px-6 text-[15px] font-semibold transition-colors ${t.on ? "bg-white text-night" : "text-white/85 hover:text-white"}`}
+              >
+                {t.label}
+              </Link>
+            ))}
+          </nav>
+          <dl className="flex flex-wrap gap-x-7 gap-y-2 text-white">
+            {[
+              [source.length, isAgent ? "agents" : "agencies"],
+              [idChecked, "ID checked"],
+              [cities.length, "cities"],
+            ].map(([n, l]) => (
+              <div key={l} className="flex items-baseline gap-1.5">
+                <dt className="sr-only">{l}</dt>
+                <dd className="font-wide text-[1.4rem] font-semibold">{n}</dd>
+                <span className="text-[14px] text-white/75">{l}</span>
+              </div>
+            ))}
+          </dl>
         </div>
-      </header>
+      </PageHero>
 
-      <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:grid lg:grid-cols-[270px_minmax(0,1fr)] lg:gap-10 lg:px-8 lg:pt-8">
-        {/* ---------- Filters ---------- */}
-        <aside>
-          <button
-            type="button"
-            aria-expanded={showFilters}
-            onClick={() => setShowFilters((v) => !v)}
-            className="flex h-12 w-full items-center justify-center gap-2.5 rounded-lg border border-night/25 bg-white text-[15px] font-bold text-night lg:hidden"
-          >
-            <FontAwesomeIcon icon={faSliders} className="h-3.5 w-3.5 text-brand-600" />
-            {showFilters ? "Hide filters" : activeCount ? `Filters (${activeCount} on)` : "Filters: city and speciality"}
-          </button>
-
-          <div className={`${showFilters ? "block" : "hidden"} mt-4 space-y-6 lg:sticky lg:top-28 lg:mt-0 lg:block`}>
-            <fieldset className="space-y-3">
-              <legend className="mb-3 text-[16px] font-bold text-night">Location</legend>
-              <label className="block text-[14px] font-medium text-night/80">
-                Province
-                <select value={isProvinceValue(province) ? province : ""} onChange={(e) => setParams({ province: e.target.value, district: "", city: "" })} className={`${fieldCls} mt-1.5`}>
-                  <option value="">All provinces</option>
-                  {PROVINCES.map((p) => (
-                    <option key={p.value} value={p.value}>
-                      {p.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block text-[14px] font-medium text-night/80">
-                District
-                <select value={district} disabled={!isProvinceValue(province)} onChange={(e) => setParams({ province, district: e.target.value, city: "" })} className={`${fieldCls} mt-1.5`}>
-                  <option value="">{province ? "All districts" : "Choose a province first"}</option>
-                  {districtsOf(province).map((d) => (
-                    <option key={d}>{d}</option>
-                  ))}
-                </select>
-              </label>
-              <label className="block text-[14px] font-medium text-night/80">
-                City
-                <select value={city} disabled={!district && !city} onChange={(e) => setParams({ province, district, city: e.target.value })} className={`${fieldCls} mt-1.5`}>
-                  <option value="">{district ? "All cities" : "Choose a district first"}</option>
-                  {city && !citiesOf(province, district).some((c) => slug(c) === city) && <option value={city}>{cityName}</option>}
-                  {citiesOf(province, district).map((c) => (
-                    <option key={c} value={slug(c)}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </fieldset>
-
-            <fieldset>
-              <legend className="mb-2 text-[16px] font-bold text-night">Deals in</legend>
-              {(["", ...Object.keys(SPECIALITIES)] as (Speciality | "")[]).map((s) => (
-                <label key={s || "any"} className="flex cursor-pointer items-center gap-3 py-2 text-[15px] text-night/85 transition-colors hover:text-brand-700">
-                  <input type="radio" name="speciality" checked={type === s} onChange={() => setParams({ type: s })} className="h-[18px] w-[18px] accent-brand-500" />
-                  <span className="flex-1">{s ? SPECIALITIES[s].label : "Any property"}</span>
-                  <span className="tabular-nums text-night/55">{pool.filter((x) => !s || x.specialities.includes(s)).length}</span>
-                </label>
-              ))}
-            </fieldset>
-
-            {(activeCount > 0 || query) && (
-              <button type="button" onClick={reset} className="text-[15px] font-semibold text-brand-700 underline underline-offset-4 hover:text-brand-600">
-                Clear all filters
-              </button>
-            )}
-          </div>
-        </aside>
-
-        {/* ---------- List ---------- */}
-        <div className="mt-5 min-w-0 lg:mt-0">
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <label className="relative block flex-1">
-              <span className="sr-only">Search {noun}</span>
-              <FontAwesomeIcon icon={faMagnifyingGlass} className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-night/50" />
-              <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={isAgent ? "Name, agency or area" : "Agency name or area"} className={`${fieldCls} !pl-11 !pr-11 placeholder:text-night/55`} />
-              {query && (
-                <button type="button" onClick={() => setQuery("")} aria-label="Clear search" className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center text-night/60 hover:text-night">
-                  <FontAwesomeIcon icon={faXmark} className="h-4 w-4" />
-                </button>
-              )}
-            </label>
-            <select aria-label="Sort by" value={sort} onChange={(e) => setSort(e.target.value as SortId)} className={`${fieldCls} sm:!w-[190px]`}>
-              {SORTS.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.label}
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        {/* ---------- Jagah + naam (header ke upar) ---------- */}
+        <div className="relative -mt-12 grid overflow-hidden rounded-2xl bg-white shadow-[0_30px_60px_-30px_rgba(36,27,49,0.55)] ring-1 ring-night/10 sm:-mt-14 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1.35fr]">
+          <label className={`${cell} border-b sm:border-r lg:border-b-0`}>
+            Province
+            <select value={isProvinceValue(province) ? province : ""} onChange={(e) => setParams({ province: e.target.value, district: "", city: "" })} className={control}>
+              <option value="">All provinces</option>
+              {PROVINCES.map((p) => (
+                <option key={p.value} value={p.value}>
+                  {p.label}
                 </option>
               ))}
             </select>
-          </div>
-
-          {fallback && (
-            <p className="mt-4 border-l-4 border-brand-500 bg-brand-50 px-4 py-3 text-[15px] leading-relaxed text-night">
-              <strong className="font-bold">
-                No {noun} in {placeName} yet.
-              </strong>{" "}
-              Showing {noun} from other cities.{" "}
-              <Link href={joinHref} className="font-semibold text-brand-700 underline underline-offset-4">
-                Work in {placeName}? Join free
-              </Link>
-            </p>
-          )}
-
-          <p className="mb-3 mt-5 text-[15px] text-night/75" aria-live="polite">
-            {results.length} {results.length === 1 ? one : noun}
-            {placeName && !fallback ? ` in ${placeName}` : ""}
-          </p>
-
-          {results.length > 0 ? (
-            <div className="overflow-hidden rounded-xl border border-night/15 bg-white">
-              {results.map((item) => (
-                <Row key={item.slug} item={item} />
+          </label>
+          <label className={`${cell} border-b lg:border-b-0 lg:border-r`}>
+            District
+            <select value={district} disabled={!isProvinceValue(province)} onChange={(e) => setParams({ province, district: e.target.value, city: "" })} className={control}>
+              <option value="">{province ? "All districts" : "Choose province first"}</option>
+              {districtsOf(province).map((d) => (
+                <option key={d}>{d}</option>
               ))}
-            </div>
-          ) : (
-            <div className="rounded-xl border border-night/15 bg-white px-6 py-14 text-center">
-              <p className="text-lg font-bold text-night">No {noun} match your search</p>
-              <p className="mt-1 text-[15px] text-night/70">Check the spelling, or clear the filters to see everyone.</p>
-              <button type="button" onClick={reset} className="mt-5 h-11 rounded-lg bg-brand-500 px-6 text-[15px] font-bold text-white transition-colors hover:bg-brand-600">
-                Clear all filters
+            </select>
+          </label>
+          <label className={`${cell} border-b sm:border-b-0 sm:border-r`}>
+            City
+            <select value={city} disabled={!district && !city} onChange={(e) => setParams({ province, district, city: e.target.value })} className={control}>
+              <option value="">{district ? "All cities" : "Choose district first"}</option>
+              {city && !citiesOf(province, district).some((c) => slug(c) === city) && <option value={city}>{cityName}</option>}
+              {citiesOf(province, district).map((c) => (
+                <option key={c} value={slug(c)}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={cell}>
+            {isAgent ? "Name, agency or area" : "Agency name or area"}
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={isAgent ? "For example, Gulberg" : "For example, Clifton"}
+              className={`${control} cursor-text pr-10 placeholder:font-medium placeholder:text-night/45`}
+            />
+            {query ? (
+              <button type="button" onClick={() => setQuery("")} aria-label="Clear search" className="absolute bottom-2.5 right-3 flex h-8 w-8 items-center justify-center rounded-full text-night/60 hover:bg-stone hover:text-night">
+                <FontAwesomeIcon icon={faXmark} className="h-4 w-4" />
               </button>
-            </div>
-          )}
+            ) : (
+              <FontAwesomeIcon icon={faMagnifyingGlass} className="pointer-events-none absolute bottom-[18px] right-5 h-4 w-4 text-brand-600" />
+            )}
+          </label>
+        </div>
 
-          <p className="mt-4 text-[13.5px] leading-relaxed text-night/65">
-            &ldquo;ID checked&rdquo; means our team reviewed the advertiser&apos;s identity documents. It is not a check of property ownership or title.
-          </p>
+        {/* ---------- Shehar ---------- */}
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-[14.5px] font-semibold text-night/75">Cities:</span>
+          {cities.map((c) => {
+            const on = city === c.city;
+            return (
+              <button
+                key={c.city}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setParams({ city: on ? "" : c.city, province: "", district: "" })}
+                className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold transition-colors ${
+                  on ? "bg-night text-white" : "bg-white text-night ring-1 ring-night/15 hover:ring-brand-500"
+                }`}
+              >
+                {c.name}
+                <span className={on ? "text-white/70" : "text-night/50"}>{c.count}</span>
+              </button>
+            );
+          })}
+        </div>
 
-          <div className="mt-10 flex flex-col gap-5 rounded-xl bg-brand-500 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
-            <div>
-              <h2 className="text-[1.4rem] font-bold leading-tight">{isAgent ? "Are you a property agent?" : "Do you run an agency?"}</h2>
-              <p className="mt-1.5 text-[15.5px]">Create a free profile, add your listings and get enquiries.</p>
-            </div>
-            <Link href={joinHref} className="inline-flex h-12 shrink-0 items-center justify-center rounded-lg bg-night px-6 text-[15px] font-bold text-white transition-colors hover:bg-white hover:text-night">
-              Create free profile
-            </Link>
+        {/* ---------- Deals in + sort ---------- */}
+        <div className="mt-6 flex flex-col gap-4 border-b border-night/12 lg:flex-row lg:items-end lg:justify-between">
+          <div role="group" aria-label="Deals in" className="-mb-px flex gap-6 overflow-x-auto [scrollbar-width:none]">
+            {(["", ...Object.keys(SPECIALITIES)] as (Speciality | "")[]).map((s) => (
+              <button
+                key={s || "any"}
+                type="button"
+                aria-pressed={type === s}
+                onClick={() => setParams({ type: s })}
+                className={`shrink-0 border-b-[3px] pb-3 text-[15px] font-semibold transition-colors ${type === s ? "border-brand-500 text-night" : "border-transparent text-night/65 hover:text-brand-700"}`}
+              >
+                {s ? SPECIALITIES[s].label : isAgent ? "All agents" : "All agencies"}{" "}
+                <span className="font-medium text-night/50">{pool.filter((x) => !s || x.specialities.includes(s)).length}</span>
+              </button>
+            ))}
+          </div>
+          <div className="order-first flex items-center justify-between gap-4 lg:order-none lg:pb-2.5">
+            <p className="text-[15px] text-night/75 lg:hidden" aria-live="polite">
+              {results.length} {results.length === 1 ? one : noun}
+            </p>
+            <label className="flex items-center gap-2 text-[15px] text-night/70">
+              Sort by
+              <select value={sort} onChange={(e) => setSort(e.target.value as SortId)} className="h-9 cursor-pointer rounded-lg bg-transparent font-semibold text-night outline-none focus-visible:ring-2 focus-visible:ring-brand-500">
+                {SORTS.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
         </div>
+
+        {fallback && (
+          <p className="mt-6 rounded-xl border-l-4 border-brand-500 bg-white px-5 py-4 text-[15px] leading-relaxed text-night ring-1 ring-night/10">
+            <strong className="font-bold">
+              No {noun} in {placeName} yet.
+            </strong>{" "}
+            Showing {noun} from other cities.{" "}
+            <Link href={joinHref} className="font-semibold text-brand-700 underline underline-offset-4">
+              Work in {placeName}? Join free
+            </Link>
+          </p>
+        )}
+
+        <div className="mb-4 mt-6 hidden items-center justify-between lg:flex">
+          <p className="text-[15px] text-night/75" aria-live="polite">
+            Showing <strong className="font-semibold text-night">{results.length}</strong> {results.length === 1 ? one : noun}
+            {placeName && !fallback ? ` in ${placeName}` : ""}
+          </p>
+          {(activeCount > 0 || query) && (
+            <button type="button" onClick={reset} className="text-[14.5px] font-semibold text-brand-700 underline underline-offset-4 hover:text-brand-600">
+              Clear all filters
+            </button>
+          )}
+        </div>
+
+        {results.length > 0 ? (
+          <InView className="mt-5 grid gap-5 sm:grid-cols-2 lg:mt-0 lg:grid-cols-3">
+            {results.map((item, i) => (
+              <Card key={item.slug} item={item} i={i} />
+            ))}
+          </InView>
+        ) : (
+          <div className="mt-6 rounded-2xl bg-white px-6 py-14 text-center ring-1 ring-night/10">
+            <p className="text-lg font-bold text-night">No {noun} match your search</p>
+            <p className="mt-1 text-[15px] text-night/70">Check the spelling, or clear the filters to see everyone.</p>
+            <button type="button" onClick={reset} className="mt-5 h-11 rounded-full bg-brand-500 px-6 text-[15px] font-bold text-white transition-colors hover:bg-brand-600">
+              Clear all filters
+            </button>
+          </div>
+        )}
+
+        <p className="mt-6 text-[13.5px] leading-relaxed text-night/65">
+          &ldquo;ID checked&rdquo; means our team reviewed the advertiser&apos;s identity documents. It is not a check of property ownership or title.
+        </p>
+
+        {/* ---------- Join ---------- */}
+        <section className="relative isolate mt-10 overflow-hidden rounded-3xl bg-[#8f3600] text-white">
+          <Image src="/images/about-hero.jpg" alt="" fill sizes="(min-width: 1280px) 1216px, 100vw" className="-z-20 object-cover object-[70%_40%]" />
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(143,54,0,0.97)_0%,rgba(160,62,0,0.9)_45%,rgba(180,72,0,0.35)_100%)]" />
+          <div className="flex flex-col gap-6 p-7 sm:p-10 lg:flex-row lg:items-center lg:justify-between">
+            <div className="max-w-xl">
+              <h2 className="font-wide text-[1.6rem] font-semibold leading-tight sm:text-[2rem]">{isAgent ? "Are you a property agent?" : "Do you run an agency?"}</h2>
+              <p className="mt-2 text-[16px] text-white/90">
+                {isAgent ? "Create a free profile, add your listings and get enquiries from your city." : "Create a free profile, add your team and get enquiries from your city."}
+              </p>
+            </div>
+            <Link
+              href={joinHref}
+              className="inline-flex h-12 shrink-0 items-center justify-center gap-2 self-start rounded-full bg-white px-6 text-[15px] font-bold text-[#8f3600] transition-colors hover:bg-night hover:text-white lg:self-auto"
+            >
+              {isAgent ? "Create free profile" : "Add your agency"}
+              <FontAwesomeIcon icon={faArrowRight} className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+        </section>
       </div>
     </div>
   );
