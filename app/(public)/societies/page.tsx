@@ -1,7 +1,7 @@
 // FILE PATH: app/(public)/societies/page.tsx   (REPLACE)
 // All societies page (professional design):
 // 1) Header: baayen title, ek line, city tabs aur 3 bharose ki baatein. Daayen ginti ka card
-//    (societies, approved, cities). Peeche 3 societies ki tasveerein, gehra saya.
+//    (societies, approved, cities). Peeche asli B-17 ki photo.
 // 2) SocietyDirectory: header par chadha hua toolbar (search, approval filter ginti ke saath, sort),
 //    NOC rangon ka matlab, phir cards.
 // 3) Neeche narangi patti: "Can't decide?" WhatsApp aur call.
@@ -29,8 +29,8 @@ export const metadata: Metadata = {
   },
 };
 
-/** Header ke peeche ki 3 tasveerein */
-const HEADER_COVERS = ["park-view-city-islamabad", "etihad-town-lahore", "faisal-hills-islamabad"];
+/** Header ke peeche ki tasveer: asli Multi Gardens B-17 */
+const HEADER_IMAGE = "/images/societies/b-17-multi-gardens-islamabad.webp";
 
 const TRUST = ["Date of last price update on every page", "NOC status shown for every society", "Free site visit"];
 
@@ -60,19 +60,10 @@ export default async function SocietiesPage({ searchParams }: { searchParams: Pr
   return (
     <div className="min-h-screen bg-gradient-to-b from-[#fff4ea] via-marble to-marble">
       <header className="relative overflow-hidden bg-night text-white">
-        <div aria-hidden="true" className="absolute inset-0 grid grid-cols-3">
-          {HEADER_COVERS.map((slug) => (
-            <div key={slug} className="relative">
-              <Image src={`/images/societies/${slug}-card.webp`} alt="" fill priority sizes="34vw" className="animate-kenburns object-cover" />
-            </div>
-          ))}
-        </div>
-        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-night via-night/85 to-night/50" />
+        <Image src={HEADER_IMAGE} alt="" fill priority sizes="100vw" className="object-cover" />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-night via-night/70 to-night/20" />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-night via-night/20 to-night/70" />
-        {/* halki narangi roshni */}
-        <div aria-hidden="true" className="absolute -left-32 top-10 h-72 w-72 rounded-full bg-brand-500/25 blur-[110px]" />
-
-        <div className="relative mx-auto grid max-w-6xl gap-10 px-4 pb-24 pt-28 sm:px-6 sm:pt-32 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:px-8 lg:pb-28">
+        <div className="relative mx-auto grid max-w-6xl gap-10 px-4 pb-20 pt-24 sm:px-6 sm:pt-28 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:px-8 lg:pb-24">
           <div className="min-w-0">
             <span aria-hidden="true" className="mb-4 block h-1 w-14 rounded-full bg-gradient-to-r from-brand-500 to-[#ffb37a]" />
             <h1 className="font-wide text-[2.2rem] font-semibold leading-[1.02] sm:text-5xl lg:text-[3.4rem]">

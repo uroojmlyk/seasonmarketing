@@ -158,10 +158,10 @@ export function SocietyDirectory({ list, showCity }: { list: SocietyMeta[]; show
           </button>
         </div>
       ) : (
-        <div className="mt-4 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
           {shown.map((s, i) => (
-            <div key={s.slug} className="soc-in h-full" style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }}>
-              <SocietyCard society={s} showCity={showCity} priority={i < 3} />
+            <div key={s.slug} className="soc-in h-full" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
+              <SocietyCard society={s} showCity={showCity} priority={i < 4} />
             </div>
           ))}
         </div>

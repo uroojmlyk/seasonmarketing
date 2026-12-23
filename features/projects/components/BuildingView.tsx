@@ -1,4 +1,4 @@
-// FILE PATH: features/projects/components/BuildingView.tsx   (NEW)
+// FILE PATH: features/projects/components/BuildingView.tsx   (REPLACE)
 // Explorer: 3D towers. Floor par hover = patti + tooltip (kitne apartment available), click = floor plan.
 // Side list se bhi floor chun sakte ho (mobile par yahi asaan).
 "use client";
@@ -90,7 +90,7 @@ export default function BuildingView({
   const hoverTower = hover ? project.towers.find((t) => t.id === hover.tower) : null;
 
   return (
-    <div ref={wrapRef} className="grid lg:h-[min(76vh,820px)] lg:grid-cols-[1fr_320px]">
+    <div ref={wrapRef} className="grid lg:h-[clamp(540px,calc(100vh-215px),880px)] lg:grid-cols-[1fr_320px]">
       {/* 3D */}
       <div className="relative h-[62vh] min-h-[420px] lg:h-full">
         <canvas ref={canvasRef} className="block h-full w-full touch-pan-y" aria-label={`3D view of ${project.name}. Click a floor to open its plan.`} />

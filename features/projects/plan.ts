@@ -1,4 +1,4 @@
-// FILE PATH: features/projects/plan.ts   (NEW)
+// FILE PATH: features/projects/plan.ts   (REPLACE)
 //
 // Unit type ke kamron se: deewarein (darwazon ki jagah chhor kar), khirkiyan aur furniture.
 // 2D floor plan (SVG) aur 3D unit dono yahi use karte hain, is liye dono hamesha match karte hain.
@@ -42,6 +42,10 @@ export interface FurnitureItem {
   h: number;
   /** Kursi: peeth kis taraf (-1 = y kam, 1 = y zyada) */
   back?: 1 | -1;
+  /** Bistar ka sirhana dayen deewar par (warna corridor wali taraf, y kam) */
+  headRight?: boolean;
+  /** Shower ka sheesha y zyada wali taraf */
+  glassLow?: boolean;
 }
 
 const EPS = 0.001;
@@ -83,7 +87,7 @@ function subtract(list: [number, number][], gaps: [number, number][]): [number, 
   return cur;
 }
 
-interface Door {
+export interface Door {
   /** h = horizontal deewar (y fixed), v = vertical (x fixed) */
   axis: "h" | "v";
   at: number;
@@ -92,7 +96,7 @@ interface Door {
 }
 
 /** Har band kamre (bedroom, bath, store) ka darwaza: pehle hall / living / kitchen ki taraf, warna bedroom ki taraf */
-function doorsFor(t: UnitType): Door[] {
+export function doorsFor(t: UnitType): Door[] {
   const doors: Door[] = [];
   for (const r of t.rooms) {
     if (r.kind === "living" || r.kind === "kitchen") continue;
@@ -223,21 +227,43 @@ export function planFurniture(t: UnitType): FurnitureItem[] {
   const put = (r: Room, kind: FurnitureItem["kind"], x: number, y: number, w: number, d: number, h: number, back?: 1 | -1) =>
     out.push({ kind, x: r.x + x, y: r.y + y, w, d, h, back });
 
+  const doors = doorsFor(t);
+  /** Is deewar ke is tukde par darwaza hai? (taake furniture darwaza band na kare) */
+  const doorOn = (axis: "h" | "v", at: number, a: number, b: number) =>
+    doors.some((o) => o.axis === axis && Math.abs(o.at - at) < 0.02 && o.from < b && o.to > a);
+
   for (const r of t.rooms) {
     const { w, d } = r;
     if (r.kind === "bed") {
       const master = /master/i.test(r.label);
       const bw = Math.min(master ? 1.8 : 1.6, w - 1.3);
       const bx = (w - bw) / 2;
-      put(r, "bed", bx, 0.12, bw, 2.05, 0.5);
-      put(r, "pillow", bx + 0.12, 0.2, bw / 2 - 0.18, 0.42, 0.62);
-      put(r, "pillow", bx + bw / 2 + 0.06, 0.2, bw / 2 - 0.18, 0.42, 0.62);
-      if (bx > 0.5) {
-        put(r, "nightstand", bx - 0.5, 0.12, 0.44, 0.4, 0.5);
-        put(r, "nightstand", bx + bw + 0.06, 0.12, 0.44, 0.4, 0.5);
+      const headRight = doorOn("h", r.y, r.x + bx - 0.5, r.x + bx + bw + 0.5);
+      if (headRight) {
+        // Sirhana dayen deewar par: upar wali deewar me attached bath ka darwaza hai
+        const by = d * 0.5 - bw / 2;
+        out.push({ kind: "bed", x: r.x + w - 2.17, y: r.y + by, w: 2.05, d: bw, h: 0.5, headRight });
+        out.push({ kind: "pillow", x: r.x + w - 0.62, y: r.y + by + 0.12, w: 0.42, d: bw / 2 - 0.18, h: 0.62, headRight });
+        out.push({ kind: "pillow", x: r.x + w - 0.62, y: r.y + by + bw / 2 + 0.06, w: 0.42, d: bw / 2 - 0.18, h: 0.62, headRight });
+        put(r, "nightstand", w - 0.52, by - 0.5, 0.4, 0.44, 0.5);
+        put(r, "nightstand", w - 0.52, by + bw + 0.06, 0.4, 0.44, 0.5);
+        put(r, "rug", w - 2.7, by - 0.3, 1.4, bw + 0.6, 0.01);
+      } else {
+        put(r, "bed", bx, 0.12, bw, 2.05, 0.5);
+        put(r, "pillow", bx + 0.12, 0.2, bw / 2 - 0.18, 0.42, 0.62);
+        put(r, "pillow", bx + bw / 2 + 0.06, 0.2, bw / 2 - 0.18, 0.42, 0.62);
+        if (bx > 0.5) {
+          put(r, "nightstand", bx - 0.5, 0.12, 0.44, 0.4, 0.5);
+          put(r, "nightstand", bx + bw + 0.06, 0.12, 0.44, 0.4, 0.5);
+        }
+        put(r, "rug", bx - 0.3, 1.3, bw + 0.6, 1.4, 0.01);
       }
-      if (d > 3.8) put(r, "wardrobe", 0.05, Math.max(2.4, d - 2.1), 0.6, Math.min(1.9, d - 2.5), 2.1);
-      put(r, "rug", bx - 0.3, 1.3, bw + 0.6, 1.4, 0.01);
+      if (d > 3.8) {
+        const wy = Math.max(2.4, d - 2.1);
+        const wl = Math.min(1.9, d - 2.5);
+        const leftBlocked = doorOn("v", r.x, r.y + wy - 0.1, r.y + wy + wl + 0.1);
+        put(r, "wardrobe", leftBlocked ? w - 0.65 : 0.05, wy, 0.6, wl, 2.1);
+      }
       if (d > 5) put(r, "plant", w - 0.55, d - 0.6, 0.45, 0.45, 1.1);
     } else if (r.kind === "living") {
       const small = w < 4;
@@ -257,13 +283,16 @@ export function planFurniture(t: UnitType): FurnitureItem[] {
       put(r, "chair", tx + tw - 0.57, ty + 0.95, 0.45, 0.45, 0.9, 1);
       put(r, "plant", w - 0.55, d - 0.6, 0.45, 0.45, 1.3);
     } else if (r.kind === "kitchen") {
-      put(r, "counter", 0.05, 0.1, 0.62, d - 0.4, 0.9);
-      put(r, "fridge", w - 0.78, 0.08, 0.7, 0.7, 1.9);
-      if (w >= 3.4) put(r, "island", 1.4, d - 1.35, 1.4, 0.65, 0.9);
+      // Fridge kone me, phir counter: dayen deewar par bath ka darwaza khula rahe
+      put(r, "fridge", 0.05, 0.08, 0.68, 0.7, 1.9);
+      put(r, "counter", 0.05, 0.82, 0.62, d - 1.1, 0.9);
+      if (w >= 3.4) put(r, "island", 1.55, d - 1.35, 1.4, 0.65, 0.9);
     } else if (r.kind === "bath") {
-      put(r, "shower", w - 0.95, 0.06, 0.9, 0.9, 2.0);
-      put(r, "vanity", 0.06, 0.25, 0.5, 0.9, 0.85);
-      put(r, "toilet", 0.08, 1.45, 0.4, 0.62, 0.45);
+      // Shower darwaze se door wali deewar par, vanity aur commode dayen deewar par
+      const doorBelow = doorOn("h", r.y + d, r.x, r.x + w);
+      out.push({ kind: "shower", x: r.x + 0.05, y: r.y + (doorBelow ? 0.05 : d - 0.95), w: w - 0.1, d: 0.9, h: 2.0, glassLow: doorBelow });
+      put(r, "vanity", w - 0.55, doorBelow ? 1.15 : 0.2, 0.5, w > 2.5 ? 1.2 : 0.95, 0.85);
+      put(r, "toilet", w - 0.68, doorBelow ? 2.5 : w > 2.5 ? 1.55 : 1.35, 0.62, 0.4, 0.45);
     }
   }
   return out;
@@ -271,3 +300,99 @@ export function planFurniture(t: UnitType): FurnitureItem[] {
 
 /** Plan ke liye kamre ka farsh: wood ya tile */
 export const floorFinish = (kind: Room["kind"]): "wood" | "tile" => (kind === "bath" || kind === "kitchen" ? "tile" : "wood");
+
+/* ---------- Andar ki sair (walk): kamre hamesha isi tarteeb me ---------- */
+
+export type StopKind = "kitchen" | "living" | "balcony" | "bed" | "bath";
+
+export interface WalkStop {
+  /** File ka naam aur URL: "kitchen", "living-dining", "master-bedroom" ... */
+  id: string;
+  kind: StopKind;
+  label: string;
+  /** Kahan khare ho (plan ke meter) */
+  x: number;
+  y: number;
+  /** Aate hi kis taraf dekhna hai (plan ka point) */
+  lookX: number;
+  lookY: number;
+  /** Size meter me */
+  w: number;
+  d: number;
+}
+
+export const roomSlug = (label: string) =>
+  label
+    .toLowerCase()
+    .replace(/&/g, " ")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+
+/**
+ * Tarteeb: darwaze se andar, kitchen, phir living, balcony, master bedroom aur us ka bath,
+ * phir baqi bedrooms, aakhir me bath. Har apartment me yehi tarteeb, kabhi random nahi.
+ */
+export function walkStops(t: UnitType): WalkStop[] {
+  const rank = (r: Room) => {
+    if (r.kind === "kitchen") return 0;
+    if (r.kind === "living") return 1;
+    if (r.kind === "bed") return /master/i.test(r.label) || t.bedrooms === 1 ? 3 : 5;
+    if (r.kind === "bath") return /master/i.test(r.label) ? 4 : 6;
+    return 7;
+  };
+  const list = t.rooms
+    .filter((r) => r.kind !== "store")
+    .map((r) => ({ r, k: rank(r) }))
+    .sort((a, b) => a.k - b.k || a.r.label.localeCompare(b.r.label));
+  const out: WalkStop[] = [];
+  for (const { r } of list) {
+    const s: WalkStop = { id: roomSlug(r.label), kind: r.kind as StopKind, label: r.label, x: r.x + r.w / 2, y: r.y + r.d / 2, lookX: 0, lookY: 0, w: r.w, d: r.d };
+    if (r.kind === "kitchen") {
+      s.x = r.x + 1.35;
+      s.y = r.y + 1.1;
+      s.lookX = r.x + 0.9;
+      s.lookY = r.y + r.d;
+    } else if (r.kind === "living") {
+      s.x = r.x + r.w * 0.55;
+      s.y = r.y + r.d * 0.42;
+      s.lookX = r.x + r.w * 0.25;
+      s.lookY = r.y + r.d;
+    } else if (r.kind === "bed") {
+      const bed = planFurniture(t).find((f) => f.kind === "bed" && f.x >= r.x && f.x < r.x + r.w && f.y >= r.y && f.y < r.y + r.d);
+      if (bed?.headRight) {
+        // Darwaze ke paas khare ho kar: saamne bistar, us ke peeche khirki
+        s.x = r.x + 0.85;
+        s.y = bed.y - 0.6;
+        s.lookX = bed.x + bed.w * 0.45;
+        s.lookY = bed.y + bed.d;
+      } else {
+        s.y = r.y + Math.min(r.d - 0.55, 3.35);
+        s.x = r.x + r.w * 0.42;
+        s.lookX = r.x + r.w * 0.55;
+        s.lookY = r.y;
+      }
+    } else if (r.kind === "bath") {
+      const below = doorsFor(t).some((o) => o.axis === "h" && Math.abs(o.at - (r.y + r.d)) < 0.02 && o.from >= r.x && o.to <= r.x + r.w);
+      s.x = r.x + Math.min(0.75, r.w * 0.36);
+      s.y = below ? r.y + r.d - 0.95 : r.y + 1.05;
+      s.lookX = r.x + r.w;
+      // Basin aur sheesha saamne; bade bath me shower bhi nazar me
+      s.lookY = below ? r.y + 1.1 : r.y + (r.w > 2.5 ? 1.5 : 0.95);
+    }
+    out.push(s);
+    if (r.kind === "living" && t.balcony) {
+      out.push({
+        id: "balcony",
+        kind: "balcony",
+        label: "Balcony",
+        x: t.balcony.x + t.balcony.w * 0.5,
+        y: t.d + 0.75,
+        lookX: t.balcony.x + t.balcony.w * 0.35,
+        lookY: t.d + 6,
+        w: t.balcony.w,
+        d: 1.6,
+      });
+    }
+  }
+  return out;
+}

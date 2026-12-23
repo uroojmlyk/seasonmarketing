@@ -1,4 +1,5 @@
-// FILE PATH: lib/constants/societies/al-hamra-avenue-islamabad.ts   (NEW)
+// FILE PATH: lib/constants/societies/al-hamra-avenue-islamabad.ts   (REPLACE)
+// Data: "Al-Hamra Avenue Islamabad" PDF (checked 22 Nov 2026).
 import { defineSociety } from "./define";
 
 export default defineSociety("al-hamra-avenue-islamabad", {
@@ -18,20 +19,7 @@ export default defineSociety("al-hamra-avenue-islamabad", {
     { label: "Residential plots", value: "626" },
   ],
   caution: "CDA says the scheme is still incomplete, 17+ years after approval; the development deadline (extended) ended on 15 Mar 2015. CDA has demanded PKR 27.5 million in fees and fines. Earlier members were offered partial refunds through NAB. Do not pay for a file here until CDA confirms development and the revised plan.",
-  planIntro: {
-    title: "",
-    text: "",
-    tables: [
-      {
-        title: "",
-        columns: [
-          "Short answer",
-          "No plot sizes, prices or payment plan are published anywhere official, and there is no open booking. Below is everything that is on record.",
-        ],
-        rows: [],
-      },
-    ],
-  },
+  planIntro: { title: "Short answer", text: "No plot sizes, prices or payment plan are published anywhere official, and there is no open booking. Below is everything that is on record." },
   blocks: [
     {
       id: "approved-scheme-1-074-kanal",
@@ -65,9 +53,7 @@ export default defineSociety("al-hamra-avenue-islamabad", {
           note: "No plot prices or payment schedule are published by the developer, the contractor or CDA.",
         },
       ],
-      notes: [
-        "There is no sector-wise plot size or payment table to show: neither the link nor CDA publishes one.",
-      ],
+      notes: ["There is no sector-wise plot size or payment table to show: neither the link nor CDA publishes one."],
     },
     {
       id: "revised-extended-layout-1-976-kanal",
@@ -96,11 +82,7 @@ export default defineSociety("al-hamra-avenue-islamabad", {
   ],
   legal: {
     rows: [
-      { label: "Step", value: "Record" },
-      {
-        label: "Layout plan",
-        value: "Approved by CDA, 25 Jul 2006 (other CDA lists: 5 Jul 2006) - 1,074 Kanal",
-      },
+      { label: "Layout plan", value: "Approved by CDA, 25 Jul 2006 (other CDA lists: 5 Jul 2006) - 1,074 Kanal" },
       { label: "NOC", value: "CDA Board approved 11 Mar 2008; issued 15 Mar 2008" },
       { label: "Development deadline", value: "15 Mar 2012; extended to 15 Mar 2015 on payment" },
       { label: "CDA letters", value: "10 Jun, 18 Jun, 23 Sep 2025; observations letter on revised plan" },
@@ -110,148 +92,95 @@ export default defineSociety("al-hamra-avenue-islamabad", {
     warning: "Ask CDA's Housing Societies directorate for the scheme's current status before any payment.",
   },
   location: {
-    intro: "Off Lehtrar Road in Zone V of Islamabad, in Mouza Chirah, Ara and Darwala, on the road leading to PINSTECH, about 20 minutes from the Serena Hotel. The main entrance is on Lehtrar Road. CDA planned a dual carriageway from",
+    intro: "Off Lehtrar Road in Zone V of Islamabad, in Mouza Chirah, Ara and Darwala, on the road leading to PINSTECH, about 20 minutes from the Serena Hotel. The main entrance is on Lehtrar Road. CDA planned a dual carriageway from Khanna Bridge (Islamabad Highway) to Nilore to improve access.",
     driveTimes: [
-      { time: "Khanna Bridge (Islamabad Highway) to Nilore to improve access.", label: "Main gate" },
-      { time: "Zone", label: "V, Islamabad" },
-      { time: "Lehtrar Road", label: "~20 min" },
+      { time: "Main gate", label: "Lehtrar Road" },
+      { time: "Zone V", label: "Islamabad" },
+      { time: "~20 min", label: "Serena Hotel" },
+      { time: "Nearby", label: "PINSTECH, Nilore" },
     ],
-    nearby: ["Serena Hotel", "PINSTECH, Nilore"],
+    nearby: ["Serena Hotel", "PINSTECH, Nilore", "Lehtrar Road"],
+    mapQuery: "Al-Hamra Avenue Lehtrar Road Islamabad",
   },
   masterPlan: {
     title: "Al-Hamra Avenue Master Plan",
-    description: "",
+    description: "The contractor's page shows an artist's impression of the scheme in green hills with an \"Al-Hamra Avenue\" sign. No master plan, sector map or plot schedule is published.",
     glance: [
       { label: "Approved area", value: "1,074 Kanal" },
-      { label: "only a concept render] Residential plots", value: "626" },
+      { label: "Residential plots", value: "626" },
       { label: "Proposed extension", value: "To 1,976 Kanal" },
       { label: "Sectors / blocks", value: "Not published" },
     ],
     blockMaps: [],
-    tables: [
-      {
-        title: "",
-        columns: [
-          "The contractor's page shows an artist's impression of the scheme in green hills with an \"Al-Hamra Avenue\" sign. No master plan, sector map or plot schedule is published.",
-          "Planned scheme (contractor's scope)",
-        ],
-        rows: [],
-      },
-    ],
   },
   developer: {
     title: "Owner & Developer",
-    summary: "Sponsor / owner",
+    summary: "Al-Hamra Avenue (Pvt) Ltd sponsors the scheme (the contractor's page names its client as Al-Hamra (Pvt.) Ltd). Public records link the project's launch to the Shaheen Foundation, set up for retired and deceased Pakistan Air Force personnel and their families.",
     facts: [
       { label: "Sponsor", value: "Al-Hamra Avenue (Pvt) Ltd" },
-      {
-        label: "Sponsor office (CDA record)",
-        value: "Eden Tower, 82-E/1 Main Boulevard, Gulberg III, Lahore; 80 Nazimud-Din Road, F-8/4, Islamabad",
-      },
-      { label: "Contractor", value: "Habib Rafiq (Pvt) Ltd" },
+      { label: "Sponsor office (CDA record)", value: "Eden Tower, 82-E/1 Main Boulevard, Gulberg III, Lahore; 80 Nazimud-Din Road, F-8/4, Islamabad" },
+      { label: "Contractor", value: "Habib Rafiq (Pvt) Ltd (HRL)" },
       { label: "HRL head office", value: "13, Block-H, Gulberg-II, Lahore · +92 423 571 1411" },
-      { label: "HRL MD", value: "Habib Ahmad" },
-      { label: "HRL building projects", value: "" },
-      {
-        label: "HRL mission Remain a leader in engineering, construction and project management; provide professional services and solutions to clients; stay profitable in growth.",
-        value: "",
-      },
+      { label: "HRL Managing Director", value: "Habib Ahmad" },
     ],
-    projects: [],
-    notes: [
-      "Al-Hamra Avenue (Pvt) Ltd sponsors the scheme (the contractor's page names its client as Al-Hamra (Pvt.) Ltd). Public records link the project's launch to the Shaheen Foundation, set up for retired and deceased Pakistan Air Force personnel and their families.",
-      "Development contractor - Habib Rafiq (Pvt) Ltd (HRL)",
-      "HRL has worked for over 60 years on civil, electrical and mechanical projects in Pakistan and abroad: power, petrochemicals, roads and motorways, buildings, oil & gas, water, airports and environmental works. It holds ISO 9001:2015, ISO 14001:2015 and ISO 45001:2018, and has built roads, houses, utilities and town planning for many housing schemes. Managing Director: Habib Ahmad.",
-      "HRL housing & infrastructure projects (local)",
-      "Bahria Town Phase VIII Bahria Town Garden City Bahria Town Paradise Bahria Town Sector C & Sector E Bahria Town Springs (South) Phase VII Bahria Expressway Bahria Civic Centre Cabinet Division Employees Cooperative Housing Scheme Flower Valley, Commoner's Sky Garden, Islamabad Grace Land Housing Tariq Gardens Housing Scheme Lake City, Bella Vista Phase I Mirpur New City development (MDR-24/25/34) DHA Gujranwala infrastructure (in progress) DHA Multan sectors I, N, W1, W2, G (in progress)",
-      "Bahria Town Icon, Karachi Bahria Heights (G+9) Grand Jamia Mosque, Bahria Town Lahore DHA Phase I Mosque Creek Vista at Creek City Lahore Sky Gardens",
+    projects: [
+      { label: "HRL housing schemes", value: "Bahria Town Phase VIII, Garden City, Paradise, Sector C & E, Springs (South) Phase VII; Cabinet Division Employees Cooperative Housing Scheme; Flower Valley, Commoner's Sky Garden, Islamabad; Grace Land Housing; Tariq Gardens; Lake City, Bella Vista Phase I" },
+      { label: "HRL infrastructure", value: "Bahria Expressway, Bahria Civic Centre, Mirpur New City development (MDR-24/25/34)" },
+      { label: "In progress", value: "DHA Gujranwala infrastructure; DHA Multan sectors I, N, W1, W2, G" },
+      { label: "HRL buildings", value: "Bahria Town Icon, Karachi; Bahria Heights (G+9); Grand Jamia Mosque, Bahria Town Lahore; DHA Phase I Mosque; Creek Vista at Creek City; Lahore Sky Gardens" },
     ],
+    notes: ["HRL has worked for over 60 years on civil, electrical and mechanical projects in Pakistan and abroad: power, petrochemicals, roads and motorways, buildings, oil & gas, water, airports and environmental works. It holds ISO 9001:2015, ISO 14001:2015 and ISO 45001:2018, and has built roads, houses, utilities and town planning for many housing schemes.", "HRL mission: remain a leader in engineering, construction and project management; provide professional services and solutions to clients; stay profitable in growth."],
   },
   progress: {
     timeline: [
-      { when: "2005 - 2006", update: "Project launched; CDA approves layout plan" },
+      { when: "2005 to 2006", update: "Project launched; CDA approves layout plan" },
       { when: "Mar 2008", update: "CDA NOC issued" },
-      {
-        when: "Sep 2009",
-        update: "Site ceremony and ballot of plot numbers; development later suspended (Oct 2009, as reported)",
-      },
+      { when: "Sep 2009", update: "Site ceremony and ballot of plot numbers; development later suspended (Oct 2009, as reported)" },
       { when: "Mar 2012 / Mar 2015", update: "Development deadline, then extended deadline, pass" },
       { when: "Sep 2015", update: "Members told the developers had reneged; matter referred to NAB" },
-      {
-        when: "2025",
-        update: "CDA letters on non-fulfilment of NOC terms; sponsor applies for 1,976-Kanal revised plan",
-      },
+      { when: "2025", update: "CDA letters on non-fulfilment of NOC terms; sponsor applies for 1,976-Kanal revised plan" },
       { when: "Feb 2026", update: "CDA demands PKR 27.545 million in fees and fines" },
     ],
   },
   facilities: [
-    {
-      title: "These are the works in Habib Rafiq's scope for the scheme, as listed on its project page. They are planned facilities; CDA says development is incomplete.",
-      text: "01",
-    },
-    { title: "02", text: "Carpeted roads" },
-    { title: "03", text: "Storm water drainage system" },
-    { title: "04", text: "Sewerage treatment plant" },
-    { title: "Main entrance at Lehtrar Road", text: "05" },
-    { title: "06", text: "Fence / boundary wall around the scheme" },
-    { title: "07", text: "Round-the-clock security" },
-    { title: "08", text: "Telephone facility" },
-    { title: "24-hour water supply through underground and overhead tanks", text: "09" },
-    { title: "10", text: "Street and park lights" },
-    { title: "11", text: "Natural gas supply system" },
-    { title: "12", text: "Satellite cable network" },
-    { title: "Underground electrification", text: "13" },
-    { title: "14", text: "Mosque" },
-    { title: "15", text: "Post office" },
-    { title: "16", text: "Hospital with ambulance facility" },
-    { title: "Commercial area and community centre", text: "17" },
+    { title: "Planned, not complete", text: "These are the works in Habib Rafiq's scope, as listed on its project page. CDA says development is incomplete." },
+    { title: "Entrance & roads", text: "Main entrance at Lehtrar Road; carpeted roads; street and park lights." },
+    { title: "Water & drainage", text: "24-hour water supply through underground and overhead tanks; storm water drainage; sewerage treatment plant." },
+    { title: "Security", text: "Fence / boundary wall around the scheme; round-the-clock security." },
+    { title: "Utilities", text: "Underground electrification, natural gas supply system, telephone facility, satellite cable network." },
+    { title: "Community", text: "Commercial area and community centre, mosque, post office." },
+    { title: "Health", text: "Hospital with ambulance facility." },
+    { title: "Public services", text: "Police station and school." },
   ],
   costs: {
     rows: [
       { label: "Development", value: "Incomplete (CDA, 2025-26)" },
       { label: "Possession", value: "Not given" },
-      { label: "NAB refund", value: "Original fee + 50% of deposit in 8 installments; ~28% paid (as reported)" },
+      { label: "NAB refund", value: "Original fee + 50% of deposit in 8 installments; about 28% paid (as reported)" },
       { label: "New bookings", value: "None published" },
     ],
-    verifySteps: [
-      "Keep your allotment letter, ballot number and all receipts.",
-      "Write to Al-Hamra Avenue (Pvt) Ltd for your file status.",
-      "Check CDA's housing-scheme page for the latest letters.",
-      "Ask about the NAB refund schedule if you opted for",
-    ],
-    title: "Status, Refunds & What Members Should Do",
+    verifySteps: ["Keep your allotment letter, ballot number and all receipts.", "Write to Al-Hamra Avenue (Pvt) Ltd for your file status.", "Check CDA's housing-scheme page for the latest letters.", "Ask about the NAB refund schedule if you opted for refund."],
   },
   booking: {
-    steps: [],
-    documents: [
-      "Revised plan approved?",
-      "Fines paid?",
-      "Confirm with the sponsor that it is valid and not refunded.",
-      "Check what development exists on the ground.",
-      "Never pay on promises alone.",
+    steps: [
+      { title: "Check CDA status", text: "Revised plan approved? Fines paid?" },
+      { title: "Verify the file", text: "Confirm with the sponsor that it is valid and not refunded." },
+      { title: "See the site", text: "Check what development exists on the ground." },
+      { title: "Pay only after proof", text: "Never pay on promises alone." },
     ],
-    title: "Before You Buy a File",
+    documents: ["CNIC copy (NICOP for overseas)", "Allotment letter and ballot number", "All payment receipts"],
   },
   faqTitle: "Al-Hamra Avenue: Frequently Asked Questions",
   faq: [
-    {
-      q: "Who owns Al-Hamra Avenue?",
-      a: "Al-Hamra Avenue (Pvt) Ltd is the sponsor; its launch is linked to the Shaheen Foundation.",
-    },
+    { q: "Who owns Al-Hamra Avenue?", a: "Al-Hamra Avenue (Pvt) Ltd is the sponsor; its launch is linked to the Shaheen Foundation." },
     { q: "Who is the developer?", a: "Habib Rafiq (Pvt) Ltd is the development contractor." },
-    {
-      q: "Is it CDA approved?",
-      a: "The 1,074-Kanal layout (2006) and NOC (2008) are approved. The extended 1,976-Kanal plan is not.",
-    },
+    { q: "Is it CDA approved?", a: "The 1,074-Kanal layout (2006) and NOC (2008) are approved. The extended 1,976-Kanal plan is not." },
     { q: "Where is it?", a: "Off Lehtrar Road, Mouza Chirah, Ara & Darwala, Zone V, Islamabad." },
     { q: "How many plots?", a: "626 residential plots of various sizes." },
     { q: "What are the plot sizes and prices?", a: "Not published by the sponsor, contractor or CDA." },
     { q: "Is there a payment plan?", a: "No current plan. The original plan was 3 years of installments." },
     { q: "Is development complete?", a: "No. CDA says it remains incomplete." },
-    {
-      q: "Can members get a refund?",
-      a: "NAB set a refund of the fee plus 50% of the deposit in 8 installments; about 28% had been paid, as reported.",
-    },
+    { q: "Can members get a refund?", a: "NAB set a refund of the fee plus 50% of the deposit in 8 installments; about 28% had been paid, as reported." },
   ],
   disclaimer: "Information only, based on habibrafiq.com, CDA records and press reports (checked November 2026). The scheme is delayed; confirm its status with Al-Hamra Avenue (Pvt) Ltd and CDA before you pay anything.",
   seo: {

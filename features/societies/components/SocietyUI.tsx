@@ -12,6 +12,21 @@
 //   seedha kinare pe kat jata tha, tota hua lagta tha).
 
 import type { ReactNode } from "react";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
+import {
+  faBuilding,
+  faChevronDown,
+  faCircleCheck,
+  faCircleQuestion,
+  faClipboardCheck,
+  faHandshake,
+  faHelmetSafety,
+  faLocationDot,
+  faMap,
+  faReceipt,
+  faTree,
+} from "@fortawesome/free-solid-svg-icons";
 import type { Fact, NocState } from "@/lib/constants/societies/types";
 
 /* ---------- Units: M / K ko poora likho (Marla / Kanal) ---------- */
@@ -23,33 +38,70 @@ export function expandUnits(text: string): string {
     .replace(/(\d(?:\.\d+)?)\s*K\b(?![-\w])/g, "$1 Kanal");
 }
 
-/* ---------- Section ---------- */
+/* ---------- Section: naam + ek line ka jawab, tap par poori detail ---------- */
 
+const SECTION_ICON: Record<string, IconDefinition> = {
+  legal: faCircleCheck,
+  location: faLocationDot,
+  masterplan: faMap,
+  developer: faBuilding,
+  progress: faHelmetSafety,
+  facilities: faTree,
+  costs: faReceipt,
+  booking: faClipboardCheck,
+  faq: faCircleQuestion,
+  why: faHandshake,
+};
+
+/**
+ * Pehle har section poora khula tha aur page bohat lamba ho jata tha. Ab har section ki ek line hai
+ * (nishan, naam, chhota jawab), tap karo to poora khulta hai. #legal jaise links khud khol dete hain
+ * (BlockHashOpener). Saara text HTML me rehta hai.
+ */
 export function Section({
   id,
   index,
   title,
+  short,
   subtitle,
+  open = false,
   children,
 }: {
   id: string;
   index: number;
-  /** Purana prop: ab dikhaya nahi jata (sticky jump nav me naam hai), files na tootein is liye rakha */
+  /** Purana prop: ab dikhaya nahi jata, files na tootein is liye rakha */
   eyebrow?: string;
   title: string;
+  /** Band halat me ek line ka jawab */
+  short?: string;
   subtitle?: string;
+  open?: boolean;
   children: ReactNode;
 }) {
   return (
-    <section id={id} className={`scroll-mt-40 py-12 sm:py-16 ${index % 2 ? "bg-[#fff6ee]" : "bg-white"}`}>
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        {/* Har heading ke saath narangi patli lakeer */}
-        <span aria-hidden="true" className="mb-4 block h-1 w-12 rounded-full bg-gradient-to-r from-brand-500 to-[#ffb37a]" />
-        <h2 className="font-wide text-[1.7rem] font-semibold leading-[1.08] text-night sm:text-[2.2rem]">{title}</h2>
-        {subtitle && <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-night/65 sm:text-base">{subtitle}</p>}
-        <div className="mt-7 sm:mt-9">{children}</div>
+    <details
+      id={id}
+      open={open}
+      data-section={index}
+      className="group/sec scroll-mt-44 overflow-hidden rounded-2xl bg-white ring-1 ring-night/10 transition-shadow duration-300 open:shadow-[0_20px_50px_-36px_rgba(15,19,17,0.5)] [&>summary::-webkit-details-marker]:hidden"
+    >
+      <summary className="flex cursor-pointer list-none items-center gap-4 px-4 py-4 transition-colors hover:bg-[#fff8f2] sm:px-6">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#fff0e3] text-brand-600 transition-colors group-open/sec:bg-brand-500 group-open/sec:text-white">
+          <FontAwesomeIcon icon={SECTION_ICON[id] ?? faCircleCheck} className="h-[18px] w-[18px]" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span role="heading" aria-level={2} className="block text-[17px] font-semibold leading-snug text-night sm:text-[18px]">
+            {title}
+          </span>
+          {short && <span className="mt-0.5 line-clamp-1 text-[14px] text-night/60">{short}</span>}
+        </span>
+        <FontAwesomeIcon icon={faChevronDown} className="h-3.5 w-3.5 shrink-0 text-night/45 transition-transform duration-300 group-open/sec:rotate-180" />
+      </summary>
+      <div className="border-t border-night/[0.08] px-4 pb-6 pt-5 sm:px-6 sm:pb-8">
+        {subtitle && <p className="mb-5 max-w-3xl text-[15px] leading-relaxed text-night/65">{subtitle}</p>}
+        {children}
       </div>
-    </section>
+    </details>
   );
 }
 
@@ -109,7 +161,7 @@ export function DataTable({
           <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 w-10 rounded-r-2xl bg-gradient-to-l from-white to-transparent sm:hidden" />
         )}
       </div>
-      {wide && <p className="mt-1.5 text-xs text-night/45 sm:hidden">Swipe sideways for more columns →</p>}
+      {wide && <p className="mt-1.5 text-xs text-night/45 sm:hidden">Swipe sideways for more columns</p>}
       {note && <p className="mt-2.5 text-[13px] leading-relaxed text-night/60">{note}</p>}
     </div>
   );

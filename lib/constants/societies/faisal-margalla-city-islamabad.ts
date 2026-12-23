@@ -1,4 +1,5 @@
-// FILE PATH: lib/constants/societies/faisal-margalla-city-islamabad.ts   (NEW)
+// FILE PATH: lib/constants/societies/faisal-margalla-city-islamabad.ts   (REPLACE)
+// Data: "Faisal Margalla City Islamabad" PDF (prices 2026, checked Nov 2026).
 import { defineSociety } from "./define";
 
 export default defineSociety("faisal-margalla-city-islamabad", {
@@ -17,20 +18,7 @@ export default defineSociety("faisal-margalla-city-islamabad", {
     { label: "Total area", value: "3,671.41 Kanal" },
   ],
   caution: "Prices are market ranges, not a payment plan. Check the NOC on RDA's website and confirm prices with Faisal Town Group before paying.",
-  planIntro: {
-    title: "",
-    text: "",
-    tables: [
-      {
-        title: "",
-        columns: [
-          "One block, five sizes",
-          "All residential plots are in Block A. Prices below are 2026 market ranges; the developer offers booking plus monthly installments but has not published the schedule.",
-        ],
-        rows: [],
-      },
-    ],
-  },
+  planIntro: { title: "One block, five sizes", text: "All residential plots are in Block A. Prices below are 2026 market ranges; the developer offers booking plus monthly installments but has not published the schedule." },
   blocks: [
     {
       id: "block-a-residential",
@@ -43,18 +31,6 @@ export default defineSociety("faisal-margalla-city-islamabad", {
       intro: "The society has one block, Block A, with more than 4,000 plots. Plot cutting is complete and plots are ready for construction.",
       tables: [
         {
-          title: "Residential plot sizes",
-          columns: ["Plot size", "Dimensions (ft)"],
-          rows: [
-            ["5.56 Marla", "25 × 50"],
-            ["8 Marla", "30 × 60"],
-            ["10.89 Marla", "35 × 70"],
-            ["14.22 Marla", "40 × 80"],
-            ["1 Kanal", "50 × 90"],
-          ],
-          note: "Marla sizes as stated by the source (based on a 225 sq ft marla).",
-        },
-        {
           title: "Price range (market, 2026)",
           columns: ["Plot size", "Price range (PKR)"],
           rows: [
@@ -65,6 +41,18 @@ export default defineSociety("faisal-margalla-city-islamabad", {
             ["1 Kanal", "22,000,000 - 28,000,000"],
           ],
           note: "Market prices, subject to change. The source says a flexible plan with booking and monthly installments is offered, but publishes no schedule.",
+        },
+        {
+          title: "Residential plot sizes",
+          columns: ["Plot size", "Dimensions (ft)"],
+          rows: [
+            ["5.56 Marla", "25 x 50"],
+            ["8 Marla", "30 x 60"],
+            ["10.89 Marla", "35 x 70"],
+            ["14.22 Marla", "40 x 80"],
+            ["1 Kanal", "50 x 90"],
+          ],
+          note: "Marla sizes as stated by the source (based on a 225 sq ft marla).",
         },
       ],
     },
@@ -101,33 +89,20 @@ export default defineSociety("faisal-margalla-city-islamabad", {
       { time: "28 min", label: "M-2 Motorway" },
       { time: "35 min", label: "Islamabad International Airport" },
       { time: "39 min", label: "Zero Point" },
-      { time: "Nearby landmarks", label: "Multi Gardens B-17" },
-      { time: "Faisal Hills", label: "HITEC University Taxila" },
-      { time: "M-1 Motorway", label: "Islamabad International Airport" },
-      { time: "Margalla Avenue", label: "Tarnol" },
     ],
-    nearby: [],
+    nearby: ["Multi Gardens B-17", "Faisal Hills", "M-1 Motorway", "Margalla Avenue", "HITEC University Taxila", "Sangjani Toll Plaza", "Tarnol", "Islamabad Toll Plaza", "Islamabad International Airport"],
+    mapQuery: "Faisal Margalla City Islamabad",
   },
   masterPlan: {
     title: "Faisal Margalla City Master Plan",
-    description: "",
+    description: "3,671.41 Kanal in a single block, Block A, mixing residential sectors, commercial zones and recreation: parks, schools, medical facilities, wide roads, mosques and apartment sites.",
     glance: [
       { label: "Area", value: "3,671.41 Kanal" },
       { label: "Blocks", value: "Block A" },
       { label: "Plots", value: "4,000+ residential; 140+ commercial" },
-      { label: "Plot sizes", value: "5.56 Marla - 1 Kanal" },
+      { label: "Plot sizes", value: "5.56 Marla to 1 Kanal" },
     ],
     blockMaps: ["Block A"],
-    tables: [
-      {
-        title: "",
-        columns: [
-          "3,671.41 Kanal in a single block, Block A, mixing residential sectors, commercial zones and recreation: parks, schools, medical facilities, wide roads, mosques and apartment sites.",
-          "At a glance",
-        ],
-        rows: [],
-      },
-    ],
   },
   developer: {
     title: "Owner & Developer: Faisal Town Group",
@@ -167,30 +142,21 @@ export default defineSociety("faisal-margalla-city-islamabad", {
   ],
   costs: {
     rows: [
-      { label: "Installment plan", value: "Booking + monthly installments - ask for schedule" },
-      { label: "Development charges", value: "[Confirm with developer]" },
-      { label: "Transfer fee", value: "[Confirm with developer]" },
-      { label: "Government taxes", value: "[Advance tax / stamp duty - confirm]" },
+      { label: "Installment plan", value: "Booking + monthly installments; ask for schedule" },
+      { label: "Development charges", value: "Confirm with developer" },
+      { label: "Transfer fee", value: "Confirm with developer" },
+      { label: "Government taxes", value: "Advance tax and stamp duty: confirm" },
     ],
-    verifySteps: [
-      "Get the plot number and seller's CNIC.",
-      "Confirm ownership and dues with Faisal Town Group.",
-      "Check the RDA NOC on RDA's website.",
-      "Transfer at the society office with both parties present.",
-    ],
+    verifySteps: ["Get the plot number and seller's CNIC.", "Confirm ownership and dues with Faisal Town Group.", "Check the RDA NOC on RDA's website.", "Transfer at the society office with both parties present."],
   },
   booking: {
     steps: [
       { title: "Choose a plot", text: "5.56 Marla to 1 Kanal, or commercial." },
       { title: "Visit", text: "Free site visit with Season Marketing." },
       { title: "Verify", text: "Ownership, dues and RDA status." },
+      { title: "Pay & transfer", text: "Booking payment, then installments or full payment." },
     ],
-    documents: [
-      "Two passport-size photographs of the applicant",
-      "Two CNIC copies of the applicant (NICOP for overseas)",
-      "Two CNIC copies of the next of kin",
-      "Proof of booking payment",
-    ],
+    documents: ["Two passport-size photographs of the applicant", "Two CNIC copies of the applicant (NICOP for overseas)", "Two CNIC copies of the next of kin", "Proof of booking payment"],
   },
   faqTitle: "Faisal Margalla City Islamabad: Frequently Asked Questions",
   faq: [
@@ -198,10 +164,7 @@ export default defineSociety("faisal-margalla-city-islamabad", {
     { q: "Who owns it?", a: "Chaudhary Abdul Majeed, chairman of Faisal Town Group." },
     { q: "Where is it?", a: "On the main GT Road, next to Multi Gardens B-17 and Faisal Hills." },
     { q: "What plot sizes are there?", a: "5.56, 8, 10.89, 14.22 Marla and 1 Kanal, plus commercial plots." },
-    {
-      q: "Is there an installment plan?",
-      a: "Yes, booking plus monthly installments; the schedule is not published.",
-    },
+    { q: "Is there an installment plan?", a: "Yes, booking plus monthly installments; the schedule is not published." },
   ],
   disclaimer: "Information only, based on details published for Faisal Margalla City (checked November 2026). Prices, approvals and terms can change, confirm with Faisal Town Group and RDA before you pay.",
   seo: {

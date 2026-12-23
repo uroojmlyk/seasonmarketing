@@ -1,7 +1,7 @@
-// FILE PATH: lib/constants/projects/season-heights.ts   (NEW)
+// FILE PATH: lib/constants/projects/season-heights.ts   (REPLACE)
 //
 // DEMO project (official renders, plans aur prices aane tak). Naam, units, statuses sab demo hain.
-// Official data aane par: naam, location, towers, unitTypes, gallery aur unitStatus yahan badal do.
+// Official data aane par: naam, location, towers, unitTypes, walk (kamron ki tasveerein) aur unitStatus yahan badal do.
 
 import type { ExplorerProject, Room, Tower, UnitType } from "./types";
 
@@ -32,19 +32,9 @@ const T1_ROOMS: Room[] = [
   { kind: "bed", label: "Bedroom", x: 3, y: 3, w: 3, d: 7 },
 ];
 
-// Kamron ki tasveerein: abhi website ki sample interiors. Official renders aane par badal do.
-const GALLERY_BIG = [
-  { room: "Living & Dining", src: "/images/flat-3.jpg" },
-  { room: "Lounge", src: "/images/penthouse-1.jpg" },
-  { room: "Living", src: "/images/flat-4.jpg" },
-  { room: "Master Bedroom", src: "/images/flat-1.jpg" },
-  { room: "Family Room", src: "/images/flat-2.jpg" },
-];
-const GALLERY_SMALL = [
-  { room: "Living", src: "/images/flat-4.jpg" },
-  { room: "Bedroom", src: "/images/flat-1.jpg" },
-  { room: "Living & Kitchen", src: "/images/flat-3.jpg" },
-];
+// Kamron ke andar ki 360 tasveerein: isi plan se render ki hui (public/images/projects/season-heights).
+// Official renders aane par folder me wahi naam se badal do.
+const WALK = "/images/projects/season-heights";
 
 const UNIT_TYPES: UnitType[] = [
   {
@@ -57,7 +47,7 @@ const UNIT_TYPES: UnitType[] = [
     d: 10,
     rooms: T1_ROOMS,
     balcony: { x: 0, w: 3 },
-    gallery: GALLERY_SMALL,
+    walk: `${WALK}/type-1`,
     priceNote: "Price on request",
   },
   {
@@ -70,7 +60,7 @@ const UNIT_TYPES: UnitType[] = [
     d: 10,
     rooms: T2_ROOMS,
     balcony: { x: 0, w: 5.5 },
-    gallery: GALLERY_BIG.slice(0, 4),
+    walk: `${WALK}/type-2`,
     priceNote: "Price on request",
   },
   {
@@ -83,7 +73,7 @@ const UNIT_TYPES: UnitType[] = [
     d: 10,
     rooms: T3_ROOMS,
     balcony: { x: 0, w: 5.5 },
-    gallery: GALLERY_BIG,
+    walk: `${WALK}/type-3`,
     priceNote: "Price on request",
   },
 ];

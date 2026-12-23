@@ -1,4 +1,5 @@
-// FILE PATH: lib/constants/societies/taj-residencia-islamabad.ts   (NEW)
+// FILE PATH: lib/constants/societies/taj-residencia-islamabad.ts   (REPLACE)
+// Data: "TAJ Residencia" PDF (information checked Nov 2026).
 import { defineSociety } from "./define";
 
 export default defineSociety("taj-residencia-islamabad", {
@@ -17,23 +18,7 @@ export default defineSociety("taj-residencia-islamabad", {
     { label: "Airport", value: "20-25 min" },
   ],
   caution: "",
-  planIntro: {
-    title: "",
-    text: "",
-    tables: [
-      {
-        title: "",
-        columns: [
-          "How payments work at TAJ",
-          "1. Book through the online portal, the site office or one of eight authorized dealers.",
-        ],
-        rows: [
-          ["-", "2. Pay by bank transfer or pay order only."],
-          ["-", "3. Track statements and schedules in the client portal."],
-        ],
-      },
-    ],
-  },
+  planIntro: { title: "How payments work at TAJ", text: "1. Book through the online portal, the site office or one of eight authorized dealers. 2. Pay by bank transfer or pay order only. 3. Track statements and schedules in the client portal." },
   blocks: [
     {
       id: "lily-lily-extension",
@@ -43,7 +28,7 @@ export default defineSociety("taj-residencia-islamabad", {
       sizes: "5, 8 M",
       payment: "Possession-ready",
       startsFrom: "On request",
-      intro: "View master plan",
+      intro: "At the entrance of TAJ beside the Link Road I-14 gateway. Developed plots with underground electricity, SNGPL gas and water live: construction can start right after transfer.",
       tables: [
         {
           title: "Plot sizes",
@@ -51,18 +36,10 @@ export default defineSociety("taj-residencia-islamabad", {
           rows: [
             ["5 Marla", "Residential"],
             ["8 Marla", "Residential"],
-            ["Payment plan - possession-ready plots", "-"],
-            ["Plot size Total price", "Down payment Installments Possession"],
-            ["5 Marla [Price]", "[Amount] [Plan] -"],
-            ["8 Marla [Price]", "[Amount] [Plan] -"],
-            ["Prices are not published on the official website; Season Marketing will fill them in from TAJ's current price list.", "-"],
-            ["TAJ ran a 14% \"Azadi\" discount on ready-to-build plots until 31 August 2026; that offer has ended.", "-"],
           ],
         },
       ],
-      notes: [
-        "At the entrance of TAJ beside the Link Road I-14 gateway. Developed plots with underground electricity, SNGPL gas and water live, construction can start right after transfer.",
-      ],
+      askNote: "Prices are not on the official website. Ask us on WhatsApp for TAJ's current price list. TAJ ran a 14% \"Azadi\" discount on ready-to-build plots until 31 August 2026; that offer has ended.",
     },
     {
       id: "daffodil-geranium",
@@ -72,25 +49,26 @@ export default defineSociety("taj-residencia-islamabad", {
       sizes: "5 M",
       payment: "20% + 36 months",
       startsFrom: "20% down",
-      intro: "View master plan",
+      intro: "Premium residential plots, including corner and park-facing plots, minutes from the Commercial Hub. Daffodil Villas were handed over to owners in August 2026.",
       tables: [
+        {
+          title: "Payment plan: Daffodil 5 Marla",
+          columns: ["Stage", "Share", "Amount"],
+          rows: [
+            ["Down payment", "20%", "20% of the price"],
+            ["Balance", "80%", "36 monthly installments"],
+            ["Total price", "100%", "Ask for price"],
+          ],
+          note: "Structure from the official FAQ; the price is not published.",
+        },
         {
           title: "Plot sizes",
           columns: ["Plot size", "Type"],
           rows: [
             ["5 Marla (premium)", "Residential"],
             ["Corner / park-facing", "Residential (category)"],
-            ["Payment plan - Daffodil 5 Marla", "-"],
-            ["Stage", "Share Amount"],
-            ["Down payment", "20% [20% of price]"],
-            ["Balance", "80% 36 monthly installments"],
-            ["Total price", "100% [Price]"],
-            ["Structure from the official FAQ; the price is not published.", "-"],
           ],
         },
-      ],
-      notes: [
-        "Premium residential plots, including corner and park-facing plots, minutes from the Commercial Hub. Daffodil Villas were handed over to owners in August 2026.",
       ],
     },
     {
@@ -101,19 +79,16 @@ export default defineSociety("taj-residencia-islamabad", {
       sizes: "5 M villas",
       payment: "See villas",
       startsFrom: "See villas",
-      intro: "View master plan",
+      intro: "The villa sector opposite CDA Sector I-14: fully finished 3 and 4-bedroom designer villas with Italian kitchens. Registry on full payment and possession; progress tracked with aerial footage.",
       tables: [
         {
           title: "Plot sizes",
           columns: ["Plot size", "Type"],
           rows: [
             ["5 Marla", "Villa (3 & 4 bed)"],
-            ["Villa prices and plans: see TAJ 5 Marla Villas below.", "-"],
           ],
+          note: "Villa prices and plans: see TAJ 5 Marla Villas below.",
         },
-      ],
-      notes: [
-        "The villa sector opposite CDA Sector I-14: fully finished 3 and 4-bedroom designer villas with Italian kitchens. Registry on full payment and possession; progress tracked with aerial footage.",
       ],
     },
     {
@@ -124,23 +99,8 @@ export default defineSociety("taj-residencia-islamabad", {
       sizes: "Not published",
       payment: "On request",
       startsFrom: "On request",
-      intro: "View master plan",
-      tables: [
-        {
-          title: "Plot sizes",
-          columns: ["Plot size", "Type"],
-          rows: [
-            ["[Sizes not published]", "Residential"],
-            ["Payment plan - family sectors", "-"],
-            ["Plot size Total price", "Down payment Installments Possession"],
-            ["[Size] [Price]", "[Amount] [Plan] [Amount]"],
-            ["Prices are not published on the official website; Season Marketing will fill them in from TAJ's current price list.", "-"],
-          ],
-        },
-      ],
-      notes: [
-        "Family plots around green belts, children's parks and the central boulevard, with wide roads and jogging and cycling tracks. Families already live in Gardenia.",
-      ],
+      intro: "Family plots around green belts, children's parks and the central boulevard, with wide roads and jogging and cycling tracks. Families already live in Gardenia.",
+      askNote: "No price is published for this. Ask us on WhatsApp and we send the current rate.",
     },
     {
       id: "tulip-zinnia-marigold-jasmine-sunflower-daisy",
@@ -150,23 +110,8 @@ export default defineSociety("taj-residencia-islamabad", {
       sizes: "Not published",
       payment: "On request",
       startsFrom: "On request",
-      intro: "View master plan",
-      tables: [
-        {
-          title: "Plot sizes",
-          columns: ["Plot size", "Type"],
-          rows: [
-            ["[Sizes not published]", "Residential"],
-            ["Payment plan - growth sectors", "-"],
-            ["Plot size Total price", "Down payment Installments Possession"],
-            ["[Size] [Price]", "[Amount] [Plan] [Amount]"],
-            ["Prices are not published on the official website; Season Marketing will fill them in from TAJ's current price list.", "-"],
-          ],
-        },
-      ],
-      notes: [
-        "Growth sectors for early investors, affordable plots that gain as development moves outward from the core.",
-      ],
+      intro: "Growth sectors for early investors: affordable plots that gain as development moves outward from the core.",
+      askNote: "No price is published for this. Ask us on WhatsApp and we send the current rate.",
     },
     {
       id: "taj-5-marla-villas",
@@ -176,7 +121,7 @@ export default defineSociety("taj-residencia-islamabad", {
       sizes: "3 & 4 bed",
       payment: "3 or 4 years",
       startsFrom: "25,000,000",
-      intro: "View master plan",
+      intro: "Elegant 3 and 4-bedroom villas opposite CDA Sector I-14 with Italian kitchens, laundry areas, car porches and customizable colours, materials and finishes.",
       tables: [
         {
           title: "Villa options",
@@ -184,16 +129,17 @@ export default defineSociety("taj-residencia-islamabad", {
           rows: [
             ["3-bed (single-family)", "952 sq ft", "841 sq ft", "359 sq ft", "PKR 25,000,000"],
             ["4-bed (multi-family)", "942 sq ft", "917 sq ft", "294 sq ft", "PKR 25,000,000"],
-            ["Payment plans (either villa)", "-", "-", "-", "-"],
-            ["Plan Down payment", "Monthly option", "Quarterly option", "On possession (10%)", "Total"],
-            ["3 years 5,000,000", "486,111 × 36", "1,458,333 × 12*", "2,500,000", "25,000,000"],
-            ["4 years 3,900,000", "387,500 × 48", "1,162,500 × 16", "2,500,000", "25,000,000"],
-            ["All amounts in PKR. *The website says \"× 16 quarterly\" for the 3-year plan, but 3 years is 12 quarters and only 12 × 1,458,333 matches the total. Confirm with TAJ.", "-", "-", "-", "-"],
           ],
         },
-      ],
-      notes: [
-        "Elegant 3 and 4-bedroom villas opposite CDA Sector I-14 with Italian kitchens, laundry areas, car porches and customizable colours, materials and finishes.",
+        {
+          title: "Payment plans (either villa)",
+          columns: ["Plan", "Down payment", "Monthly option", "Quarterly option", "On possession (10%)", "Total"],
+          rows: [
+            ["3 years", "5,000,000", "486,111 x 36", "1,458,333 x 12*", "2,500,000", "25,000,000"],
+            ["4 years", "3,900,000", "387,500 x 48", "1,162,500 x 16", "2,500,000", "25,000,000"],
+          ],
+          note: "All amounts in PKR. *The website says \"x 16 quarterly\" for the 3-year plan, but 3 years is 12 quarters and only 12 x 1,458,333 matches the total. Confirm with TAJ.",
+        },
       ],
     },
     {
@@ -204,22 +150,23 @@ export default defineSociety("taj-residencia-islamabad", {
       sizes: "8 M commercial",
       payment: "25% + 4 quarterly",
       startsFrom: "80,000,000 (8 M)",
-      intro: "View master plan",
+      intro: "An Italian piazza-inspired commercial hub on Main Boulevard with a central courtyard, cafés, high-end retail, food and fun areas, basement parking, free electricity and 24/7 security.",
       tables: [
+        {
+          title: "Payment plan",
+          columns: ["Plot size", "Total price", "Down payment (25%)", "Balance", "4 equal quarterly installments"],
+          rows: [
+            ["8 Marla", "80,000,000", "20,000,000", "60,000,000", "15,000,000"],
+          ],
+          note: "All amounts in PKR, worked out from the published PKR 80M price and 25% down. The website describes the four installments as \"over two years\"; confirm the schedule with TAJ.",
+        },
         {
           title: "Plot sizes",
           columns: ["Plot size", "Type"],
           rows: [
             ["8 Marla", "Commercial"],
-            ["Payment plan", "-"],
-            ["Plot size Total price", "Down payment (25%) Balance 4 equal quarterly installments"],
-            ["8 Marla 80,000,000", "20,000,000 60,000,000 15,000,000"],
-            ["All amounts in PKR, worked out from the published PKR 80M price and 25% down. The website describes the four installments as \"over two years\"; confirm the schedule with TAJ.", "-"],
           ],
         },
-      ],
-      notes: [
-        "An Italian piazza-inspired commercial hub on Main Boulevard with a central courtyard, cafés, high-end retail, food and fun areas, basement parking, free electricity and 24/7 security.",
       ],
     },
     {
@@ -227,28 +174,22 @@ export default defineSociety("taj-residencia-islamabad", {
       name: "Commercial Hub & Commercial Area",
       kicker: "30,216 sq yd centre",
       group: "Commercial",
-      sizes: "100×110 ft",
+      sizes: "100x110 ft",
       payment: "On request",
       startsFrom: "On request",
-      intro: "View master plan",
+      intro: "The commercial centre of the society, ringed by 80-110-ft Business Avenues, with G+9 commercial plots, corner commercial plots, retail outlets and office spaces.",
       tables: [
         {
           title: "Plot sizes",
           columns: ["Plot", "Type"],
           rows: [
-            ["100 × 110 ft (G+9)", "Commercial"],
+            ["100 x 110 ft (G+9)", "Commercial"],
             ["Corner commercial plots", "Commercial"],
             ["Larger commercial parcels", "Commercial"],
-            ["Payment plan - Commercial Hub", "-"],
-            ["Plot size Total price", "Down payment Installments Possession"],
-            ["100 × 110 ft [Price]", "[Amount] [Plan] [Amount]"],
-            ["Prices are not published on the official website; Season Marketing will fill them in from TAJ's current price list.", "-"],
           ],
         },
       ],
-      notes: [
-        "The commercial centre of the society, ringed by 80-110-ft Business Avenues, with G+9 commercial plots, corner commercial plots, retail outlets and office spaces.",
-      ],
+      askNote: "No price is published for this. Ask us on WhatsApp and we send the current rate.",
     },
     {
       id: "taj-boulevard-reit",
@@ -258,7 +199,7 @@ export default defineSociety("taj-residencia-islamabad", {
       sizes: "Studio-penthouse",
       payment: "REIT",
       startsFrom: "On request",
-      intro: "View master plan",
+      intro: "The community's first high-rise: studios, one and two-bed apartments, penthouses and prime retail, offered under a REIT model managed by Arif Habib Group (SECP regulation, CDC custody). Pool, spa and sauna, gym, EV charging, daycare and concierge.",
       tables: [
         {
           title: "Units",
@@ -270,12 +211,9 @@ export default defineSociety("taj-residencia-islamabad", {
             ["Penthouse", "-"],
             ["Retail", "-"],
           ],
-          note: "[REIT unit prices and terms - ask TAJ / SG REIT]",
         },
       ],
-      notes: [
-        "The community's first high-rise: studios, one and two-bed apartments, penthouses and prime retail, offered under a REIT model managed by Arif Habib Group (SECP regulation, CDC custody). Pool, spa and sauna, gym, EV charging, daycare and concierge.",
-      ],
+      askNote: "No price is published for this. Ask us on WhatsApp and we send the current rate.",
     },
     {
       id: "taj-suites",
@@ -285,7 +223,7 @@ export default defineSociety("taj-residencia-islamabad", {
       sizes: "731-935 sq ft",
       payment: "Flexible",
       startsFrom: "On request",
-      intro: "View master plan",
+      intro: "Freehold luxury apartments with private balconies and panoramic twin-city views, for small and growing families, on highly flexible payment plans.",
       tables: [
         {
           title: "Units",
@@ -298,12 +236,9 @@ export default defineSociety("taj-residencia-islamabad", {
             ["F-02", "First", "813.39 sq ft"],
             ["F-03", "First", "811.17 sq ft"],
           ],
-          note: "[TAJ Suites prices and payment plan - not published]",
         },
       ],
-      notes: [
-        "Freehold luxury apartments with private balconies and panoramic twin-city views, for small and growing families, on highly flexible payment plans.",
-      ],
+      askNote: "No price is published for this. Ask us on WhatsApp and we send the current rate.",
     },
     {
       id: "the-grand-minar",
@@ -313,7 +248,7 @@ export default defineSociety("taj-residencia-islamabad", {
       sizes: "Studio-3 bed",
       payment: "On request",
       startsFrom: "On request",
-      intro: "View master plan",
+      intro: "Victorian-inspired interiors above a commercial centre with retail, a food court and cafés, plus reception, gym, prayer area and basement parking. Brochure by Minaar Construction.",
       tables: [
         {
           title: "Units",
@@ -324,12 +259,9 @@ export default defineSociety("taj-residencia-islamabad", {
             ["Three-bedroom (Type A)", "Apartment"],
             ["Shops / food court", "Commercial"],
           ],
-          note: "[Grand Minar prices - not published]",
         },
       ],
-      notes: [
-        "Victorian-inspired interiors above a commercial centre with retail, a food court and cafés, plus reception, gym, prayer area and basement parking. Brochure by Minaar Construction.",
-      ],
+      askNote: "No price is published for this. Ask us on WhatsApp and we send the current rate.",
     },
     {
       id: "farmhouses-lake-garden",
@@ -339,80 +271,49 @@ export default defineSociety("taj-residencia-islamabad", {
       sizes: "Not published",
       payment: "-",
       startsFrom: "On request",
-      intro: "View master plan",
-      notes: [
-        "\"Farmhouse (Lake Garden)\" appears as an option in TAJ's booking form; no other details are published.",
-        "[Farmhouse sizes and plan - not published]",
-      ],
+      intro: "\"Farmhouse (Lake Garden)\" appears as an option in TAJ's booking form; no other details are published.",
+      askNote: "No sizes or plan are published for farmhouses. Ask us and we check with TAJ.",
     },
   ],
   legal: {
     rows: [
       { label: "Approving authority", value: "Rawalpindi Development Authority (RDA)" },
       { label: "Status", value: "RDA approved, NOCs in place (per developer)" },
-      {
-        label: "Latest approval",
-        value: "Revised & Extension Layout Plan approved by RDA (announced 16 Sep 2026)",
-      },
+      { label: "Latest approval", value: "Revised & Extension Layout Plan approved by RDA (announced 16 Sep 2026)" },
       { label: "Master plan revision", value: "Rev-39, August 2024" },
-      { label: "NOC number", value: "[Add from RDA letter]" },
+      { label: "NOC number", value: "Ask for the RDA letter" },
     ],
     statement: "The developer says every sector on the master plan is approved, documented and publicly tracked, and that any approval or plot file can be verified at the site office or on UAN 051 111 857 857.",
     warning: "Ask for the RDA approval letter covering your sector and check it with the RDA before paying.",
   },
   location: {
-    intro: "On Link Road I-14 beside I.J.P Road, adjacent to CDA Sectors I-14 & I-15, between Rawalpindi and Islamabad.",
+    intro: "On Link Road I-14 beside I.J.P Road, adjacent to CDA Sectors I-14 & I-15, between Rawalpindi and Islamabad. The website gives 10 or 15 minutes to the motorway and 20 or 25 minutes to the airport on different pages.",
     driveTimes: [
       { time: "10-15 min", label: "Motorway M-1 / M-2 interchange" },
       { time: "20-25 min", label: "New Islamabad International Airport" },
       { time: "Adjacent", label: "CDA Sectors I-14 & I-15" },
       { time: "Direct", label: "I.J.P Road" },
-      { time: "Routes", label: "GT Road, Kashmir Highway, Islamabad Expressway" },
     ],
-    nearby: [],
+    nearby: ["GT Road", "Kashmir Highway", "Islamabad Expressway", "I.J.P Road", "CDA Sector I-14", "CDA Sector I-15"],
+    mapQuery: "TAJ Residencia Islamabad",
   },
   masterPlan: {
     title: "TAJ Residencia Master Plan",
-    description: "",
-    glance: [],
-    blockMaps: [],
-    tables: [
-      {
-        title: "",
-        columns: [
-          "Thirteen flower-named residential sectors radiate from a 30,216 sq yd Commercial Hub at the centre, each with its own parks, mosques and green belts, from the Lily entrance beside I.J.P Road to the lake and Commercial Hub.",
-          "Sectors",
-        ],
-        rows: [],
-      },
-      {
-        title: "",
-        columns: ["Lily", "Tulip", "Orchid", "Commercial Hub", "Zinnia", "Marigold"],
-        rows: [
-          ["an interactive sector map)] Jasmine Sunflower", "-", "Geranium Daisy", "Rose Gardenia", "Iris", "Daffodil"],
-        ],
-      },
-      {
-        title: "Roads",
-        columns: ["140-ft circular & grand avenues", "150-ft Sardar Avenue"],
-        rows: [
-          ["80-110-ft Business Avenues", "Green-strip buffers"],
-        ],
-      },
-      {
-        title: "Sector plans",
-        columns: ["Lily", "Tulip", "Orchid", "Commercial Hub"],
-        rows: [
-          ["Zinnia", "Marigold", "Jasmine", "Geranium"],
-          ["Rose", "Gardenia", "Iris", "Daffodil"],
-          ["Sunflower", "Daisy", "-", "-"],
-        ],
-      },
+    description: "Thirteen flower-named residential sectors radiate from a 30,216 sq yd Commercial Hub at the centre, each with its own parks, mosques and green belts, from the Lily entrance beside I.J.P Road to the lake and Commercial Hub.",
+    glance: [
+      { label: "Sectors", value: "13 residential + Commercial Hub" },
+      { label: "Commercial Hub", value: "30,216 sq yd" },
+      { label: "Circular & grand avenues", value: "140 ft" },
+      { label: "Sardar Avenue", value: "150 ft" },
+      { label: "Business Avenues", value: "80 to 110 ft" },
+      { label: "Green belts", value: "Green-strip buffers" },
+      { label: "Official plan", value: "Rev-39, Aug 2024 (interactive sector map on TAJ's website)" },
     ],
+    blockMaps: ["Lily", "Tulip", "Orchid", "Commercial Hub", "Zinnia", "Marigold", "Jasmine", "Geranium", "Rose", "Gardenia", "Iris", "Daffodil", "Sunflower", "Daisy"],
   },
   developer: {
-    title: "Owner, Developer & Past Projects",
-    summary: "Society owner - Sardar Group of Companies",
+    title: "Owner & Developer: Sardar Group of Companies",
+    summary: "Sardar Tanveer Ilyas Khan, President of the Sardar Group of Companies: three decades of business leadership, builder of The Centaurus, and former Prime Minister of Azad Jammu & Kashmir. Sardar Omer Tanveer is CEO of TAJ, leading construction, possession drives and its transparency systems.",
     facts: [
       { label: "President, SGC", value: "Sardar Tanveer Ilyas Khan" },
       { label: "CEO, TAJ", value: "Sardar Omer Tanveer" },
@@ -421,61 +322,49 @@ export default defineSociety("taj-residencia-islamabad", {
       { label: "Delivered projects", value: "PKR 1,200+ billion (developer figure)" },
       { label: "Institutions", value: "250+ established (developer figure)" },
       { label: "TAJ established", value: "2013 (homepage says 2018)" },
+      { label: "UAN", value: "051 111 857 857 · 0345 6677 885" },
+      { label: "Site sales office", value: "Next to CDA I-14 & I-15" },
     ],
-    projects: [],
-    notes: [
-      "Sardar Tanveer Ilyas Khan, President of the Sardar Group of Companies: three decades of business leadership, builder of The Centaurus, and former Prime Minister of Azad Jammu & Kashmir. Sardar Omer Tanveer is CEO of TAJ, leading construction, possession drives and its transparency systems.",
-      "Vision \"Live your dreams\", a premium society where luxury living is attainable: a safe, modern gated community families are proud of and investors trust.",
-      "Mission \"Deliver, document, repeat\", approved plans, documented payments, published progress and possession on schedule.",
-      "Sardar Group ventures",
-      "TAJ Residencia",
-      "CommCraft (digital solutions)",
-      "TIGES (education system)",
-      "Tenacious Law College",
-      "Cicon (nursing education)",
-      "Usman Solar",
-      "FreshFold",
-      "Kashmir Supreme League (cricket)",
-      "SG REIT",
-      "Sardar Prime Builders",
-      "Royal Crete (concrete)",
-      "TAJ Villas",
-      "Ultra Fuel",
-      "Itihaas (lifestyle)",
-      "UITH - Umme Ilyas Trust Hospital",
+    projects: [
+      { label: "Real estate", value: "TAJ Residencia, TAJ Villas, SG REIT, Sardar Prime Builders, Royal Crete (concrete)" },
+      { label: "Education", value: "TIGES (education system), Tenacious Law College, Cicon (nursing education)" },
+      { label: "Health", value: "UITH: Umme Ilyas Trust Hospital" },
+      { label: "Other ventures", value: "CommCraft (digital solutions), Usman Solar, FreshFold, Kashmir Supreme League (cricket), Ultra Fuel, Itihaas (lifestyle)" },
     ],
+    notes: ["Vision: \"Live your dreams\", a premium society where luxury living is attainable: a safe, modern gated community families are proud of and investors trust.", "Mission: \"Deliver, document, repeat\": approved plans, documented payments, published progress and possession on schedule."],
   },
   progress: {
     timeline: [
-      {
-        when: "Date",
-        update: "20 Nov 2026 16 Sep 2026 8 Aug 2026 Aug 2026 Jul 2026 Update (developer) Weekly update; aerial visit by President SGC Sardar Tanveer Ilyas Khan RDA approves Revised & Extension Layout Plan Daffodil Villas handover announced Tent Pegging Championship Trust Hospital inaugurated; successful delivery of TAJ Villas; concerts; Kashmir Supreme League signing; Grand Iftar Already working on site Families living in Orchid and Gardenia TIGES School open and teaching Tenacious Law College operating Underground electricity, SNGPL gas and water live in developed sectors TAJ Darbar ready for possession Weekly, monthly and aerial video updates; 360° virtual tour",
-      },
+      { when: "20 Nov 2026", update: "Weekly update; aerial visit by President SGC Sardar Tanveer Ilyas Khan" },
+      { when: "16 Sep 2026", update: "RDA approves Revised & Extension Layout Plan" },
+      { when: "8 Aug 2026", update: "Daffodil Villas handover announced" },
+      { when: "Aug 2026", update: "Tent Pegging Championship" },
+      { when: "Jul 2026", update: "Trust Hospital inaugurated; successful delivery of TAJ Villas; concerts; Kashmir Supreme League signing; Grand Iftar" },
+      { when: "Already working", update: "Families living in Orchid and Gardenia; TIGES School open and teaching; Tenacious Law College operating; underground electricity, SNGPL gas and water live in developed sectors; TAJ Darbar ready for possession" },
     ],
   },
   facilities: [
-    { title: "Grand Mosque & sector mosques", text: "Underground electricity" },
-    { title: "Tenacious Law College", text: "Food court" },
-    { title: "SNGPL gas", text: "Lake with walking trails" },
-    {
-      title: "Gym & sports complex",
-      text: "What members say (from TAJ's website, moderated) Reviews mention well-managed maintenance, underground services, security, a transparent booking process and easy installment tracking for overseas buyers.",
-    },
+    { title: "Mosques", text: "Grand Mosque & sector mosques." },
+    { title: "Education", text: "TIGES School and Tenacious Law College." },
+    { title: "Hospital", text: "Umme Ilyas Trust Hospital." },
+    { title: "Security", text: "24/7 security & CCTV." },
+    { title: "Utilities", text: "Underground electricity, SNGPL gas, water supply & sewerage." },
+    { title: "Tracks & parks", text: "Jogging & cycling tracks, children's parks & green belts, lake with walking trails." },
+    { title: "Sports", text: "Gym & sports complex." },
+    { title: "Food & business", text: "Food court and business centre." },
+    { title: "Roads", text: "Wide carpeted roads." },
+    { title: "What members say", text: "Reviews on TAJ's website (moderated) mention well-managed maintenance, underground services, security, a transparent booking process and easy installment tracking for overseas buyers." },
   ],
   costs: {
     rows: [
-      {
-        label: "Possession-ready now",
-        value: "Lily plots, TAJ Darbar commercial, Orchid villas (fully finished)",
-      },
+      { label: "Possession-ready now", value: "Lily plots, TAJ Darbar commercial, Orchid villas (fully finished)" },
       { label: "Villa possession payment", value: "10% (PKR 2,500,000)" },
       { label: "Villa registry", value: "On full payment and possession" },
       { label: "Payment method", value: "Bank transfer or pay order only" },
-      { label: "Development charges", value: "[Confirm with TAJ]" },
-      { label: "Transfer fee", value: "[Confirm with TAJ customer care]" },
+      { label: "Development charges", value: "Confirm with TAJ" },
+      { label: "Transfer fee", value: "Confirm with TAJ customer care" },
     ],
-    verifySteps: [],
-    title: "Charges & Possession",
+    verifySteps: ["Verify the dealer or payment instruction on UAN 051 111 857 857.", "Ask for the RDA approval letter covering your sector.", "Pay only by bank transfer or pay order, never cash.", "Track your statement in the client portal."],
   },
   booking: {
     steps: [
@@ -485,62 +374,19 @@ export default defineSociety("taj-residencia-islamabad", {
       { title: "Complete installments", text: "Follow your documented payment plan." },
       { title: "Get possession", text: "Take handover of your property." },
     ],
-    documents: [
-      "For overseas Pakistanis",
-      "Developer contacts",
-      "CNIC copy (NICOP for overseas)",
-      "Next of kin's CNIC copy",
-      "Passport-size photographs",
-      "Bank transfer / pay order receipt",
-      "Online booking and documented bank payments",
-      "Client portal with statements and schedules",
-      "360° virtual tour and video updates",
-      "Season Marketing video-call site visit",
-      "UAN 051 111 857 857 · 0345 6677",
-      "885",
-      "Site sales office: next to CDA I-14",
-      "& I-15",
-      "Customer care for complaints, transfers and possession",
-      "Not listed on the official website; confirm with",
-      "TAJ.",
-    ],
-    title: "Booking in Five Steps",
+    documents: ["CNIC copy (NICOP for overseas)", "Next of kin's CNIC copy", "Passport-size photographs", "Bank transfer / pay order receipt"],
   },
   faqTitle: "TAJ Residencia: Frequently Asked Questions",
   faq: [
-    {
-      q: "Is TAJ Residencia RDA approved?",
-      a: "Yes, according to the developer, with NOCs in place; the RDA approved its revised and extension layout plan in September 2026.",
-    },
-    {
-      q: "Who is the developer?",
-      a: "The Sardar Group of Companies, builders of The Centaurus. President: Sardar Tanveer Ilyas Khan; CEO of TAJ: Sardar Omer Tanveer.",
-    },
-    {
-      q: "Where is it?",
-      a: "On Link Road I-14, next to CDA Sectors I-14 and I-15, with access from I.J.P Road.",
-    },
-    {
-      q: "Which sectors are possession-ready?",
-      a: "Lily (5 and 8 Marla plots), TAJ Darbar commercial, and Orchid villas.",
-    },
-    {
-      q: "What plot sizes are available?",
-      a: "Residential 5 and 8 Marla (Lily), premium 5 Marla (Daffodil); commercial 8 Marla (Darbar) and 100 × 110 ft Commercial Hub plots.",
-    },
-    {
-      q: "What does a villa cost?",
-      a: "PKR 25 million for a 3 or 4-bed 5 Marla villa, on a 3-year or 4-year plan.",
-    },
+    { q: "Is TAJ Residencia RDA approved?", a: "Yes, according to the developer, with NOCs in place; the RDA approved its revised and extension layout plan in September 2026." },
+    { q: "Who is the developer?", a: "The Sardar Group of Companies, builders of The Centaurus. President: Sardar Tanveer Ilyas Khan; CEO of TAJ: Sardar Omer Tanveer." },
+    { q: "Where is it?", a: "On Link Road I-14, next to CDA Sectors I-14 and I-15, with access from I.J.P Road." },
+    { q: "Which sectors are possession-ready?", a: "Lily (5 and 8 Marla plots), TAJ Darbar commercial, and Orchid villas." },
+    { q: "What plot sizes are available?", a: "Residential 5 and 8 Marla (Lily), premium 5 Marla (Daffodil); commercial 8 Marla (Darbar) and 100 x 110 ft Commercial Hub plots." },
+    { q: "What does a villa cost?", a: "PKR 25 million for a 3 or 4-bed 5 Marla villa, on a 3-year or 4-year plan." },
     { q: "What is the easiest plot plan?", a: "Daffodil 5 Marla: 20% down and the balance over 36 months." },
-    {
-      q: "How do I pay safely?",
-      a: "Only by bank transfer or pay order, through the portal or one of eight authorized dealers. Verify on UAN 051 111 857 857.",
-    },
-    {
-      q: "Can overseas Pakistanis invest?",
-      a: "Yes, with online booking, banking-channel payments and the client portal.",
-    },
+    { q: "How do I pay safely?", a: "Only by bank transfer or pay order, through the portal or one of eight authorized dealers. Verify on UAN 051 111 857 857." },
+    { q: "Can overseas Pakistanis invest?", a: "Yes, with online booking, banking-channel payments and the client portal." },
   ],
   disclaimer: "Information only, based on details published for TAJ Residencia (official website, checked November 2026). Prices, approvals and terms can change, confirm with TAJ (UAN 051 111 857 857) and the RDA before you pay.",
   seo: {

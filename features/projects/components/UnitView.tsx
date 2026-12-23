@@ -1,16 +1,17 @@
-// FILE PATH: features/projects/components/UnitView.tsx   (NEW)
+// FILE PATH: features/projects/components/UnitView.tsx   (REPLACE)
 // Explorer: ek apartment. Baen taraf video jaisa card (Type, price, isi floor ke units, bedrooms, area),
-// dayen taraf "3D plan" (ghuma sakte ho) ya "Rooms" (kamron ki tasveerein).
+// dayen taraf "Go inside" (har kamra 360 me, tarteeb se) ya "3D plan" (poora apartment upar se ghumao).
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faBath, faBed, faChevronLeft, faChevronRight, faCube, faImages, faRulerCombined } from "@fortawesome/free-solid-svg-icons";
+import { faArrowLeft, faBath, faBed, faCube, faDoorOpen, faRulerCombined } from "@fortawesome/free-solid-svg-icons";
 import { STATUS_LABEL, floorUnits, type ExplorerProject, type Tower } from "@/lib/constants/projects";
 import { whatsappLink } from "@/lib/constants/season";
 import { WhatsAppIcon } from "@/features/auth/components/AuthUI";
 import type { UnitSceneApi } from "../three/unitScene";
+import { walkStops } from "../plan";
+import RoomWalk from "./RoomWalk";
 
 function Unit3D({ type }: { type: import("@/lib/constants/projects").UnitType }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -61,57 +62,6 @@ function Unit3D({ type }: { type: import("@/lib/constants/projects").UnitType })
   );
 }
 
-function Rooms({ gallery, demo }: { gallery: { room: string; src: string }[]; demo: boolean }) {
-  const [i, setI] = useState(0);
-  const cur = gallery[i] ?? gallery[0];
-  if (!cur) return null;
-  const step = (d: number) => setI((x) => (x + d + gallery.length) % gallery.length);
-  return (
-    <div className="relative flex h-full min-h-[380px] flex-col">
-      <div className="relative flex-1 overflow-hidden bg-black">
-        {gallery.map((g, k) => (
-          <Image
-            key={g.src + k}
-            src={g.src}
-            alt={g.room}
-            fill
-            sizes="(min-width: 1024px) 60vw, 100vw"
-            className={`object-cover transition-opacity duration-500 ${k === i ? "opacity-100" : "opacity-0"}`}
-          />
-        ))}
-        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 bg-gradient-to-t from-black/70 to-transparent p-4">
-          <div>
-            <p className="font-display text-[20px] font-extrabold">{cur.room}</p>
-            {demo && <p className="text-[12px] text-white/70">Sample interior. Official renders will be added.</p>}
-          </div>
-          <div className="flex gap-1.5">
-            <button type="button" aria-label="Previous room" onClick={() => step(-1)} className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-ink transition-colors hover:bg-white">
-              <FontAwesomeIcon icon={faChevronLeft} className="h-3.5 w-3.5" />
-            </button>
-            <button type="button" aria-label="Next room" onClick={() => step(1)} className="flex h-10 w-10 items-center justify-center rounded-full bg-white/90 text-ink transition-colors hover:bg-white">
-              <FontAwesomeIcon icon={faChevronRight} className="h-3.5 w-3.5" />
-            </button>
-          </div>
-        </div>
-      </div>
-      <div className="flex gap-2 overflow-x-auto bg-[#0f131b] p-2">
-        {gallery.map((g, k) => (
-          <button
-            key={g.src + k}
-            type="button"
-            onClick={() => setI(k)}
-            aria-label={g.room}
-            aria-current={k === i}
-            className={`relative h-14 w-20 shrink-0 overflow-hidden rounded-md ring-2 transition ${k === i ? "ring-brand-500" : "ring-transparent opacity-70 hover:opacity-100"}`}
-          >
-            <Image src={g.src} alt="" fill sizes="80px" className="object-cover" />
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export default function UnitView({
   project,
   tower,
@@ -129,20 +79,28 @@ export default function UnitView({
 }) {
   const units = useMemo(() => floorUnits(project, tower, floor), [project, tower, floor]);
   const unit = units.find((u) => u.id === unitId) ?? units[0];
-  const [tab, setTab] = useState<"3d" | "rooms">("3d");
   const t = unit.type;
+  const [tab, setTab] = useState<"3d" | "rooms">(t.walk ? "rooms" : "3d");
+  const stops = useMemo(() => walkStops(t), [t]);
+  const [room, setRoom] = useState({ type: t.id, i: 0 });
+  // Doosri type ka apartment khule to sair phir pehle kamre se
+  const at = room.type === t.id ? Math.min(room.i, stops.length - 1) : 0;
+  const goRoom = (i: number) => {
+    setRoom({ type: t.id, i });
+    if (t.walk) setTab("rooms");
+  };
   const msg = `Hi Season Marketing, I am interested in ${project.name}, ${tower.name}, floor ${floor}, apartment ${unit.id} (${t.name}, ${t.bedrooms} bed). Please share the price and payment plan.`;
 
   return (
-    <div className="grid lg:h-[min(76vh,820px)] lg:grid-cols-[360px_1fr]">
+    <div className="grid lg:h-[clamp(540px,calc(100vh-215px),880px)] lg:grid-cols-[360px_1fr]">
       {/* Card */}
       <aside className="order-2 flex min-h-0 flex-col border-t border-white/10 bg-[#f7f5f1] text-ink lg:order-1 lg:border-r lg:border-t-0">
         <div className="flex-1 overflow-y-auto p-5">
           <button type="button" onClick={onBack} className="inline-flex h-9 items-center gap-2 rounded-full border border-neutral-300 px-3.5 text-[13px] font-semibold transition-colors hover:border-ink">
             <FontAwesomeIcon icon={faArrowLeft} className="h-3 w-3" />
-            {tower.name} · Floor {floor}
+            {tower.name}, floor {floor}
           </button>
-          <p className="mt-5 text-[12px] font-semibold uppercase tracking-[0.12em] text-neutral-500">Apartment {unit.id}</p>
+          <p className="mt-5 text-[13.5px] font-semibold text-neutral-500">Apartment {unit.id}</p>
           <h2 className="font-display text-[2rem] font-extrabold leading-tight tracking-tight">{t.name}</h2>
           <p className="text-[15px] font-semibold text-neutral-700">{t.priceNote}</p>
           <span
@@ -153,7 +111,44 @@ export default function UnitView({
             {STATUS_LABEL[unit.status]}
           </span>
 
-          <p className="mt-5 text-[12.5px] font-semibold text-neutral-600">On this floor</p>
+          <dl className="mt-5 grid grid-cols-3 gap-2">
+            {[
+              { icon: faBed, label: "Bedrooms", value: t.bedrooms },
+              { icon: faBath, label: "Bathrooms", value: t.bathrooms },
+              { icon: faRulerCombined, label: "Area", value: `${t.areaSqft.toLocaleString("en-US")} sq ft` },
+            ].map((x) => (
+              <div key={x.label} className="rounded-xl bg-white p-3 ring-1 ring-neutral-200">
+                <FontAwesomeIcon icon={x.icon} className="h-3.5 w-3.5 text-brand-600" />
+                <dt className="mt-1.5 text-[11.5px] font-semibold text-neutral-500">{x.label}</dt>
+                <dd className="text-[15px] font-bold leading-tight">{x.value}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <p className="mt-5 text-[14px] font-bold">{t.walk ? "Walk through the rooms" : "Rooms"}</p>
+          <ol className="mt-2 space-y-1">
+            {stops.map((r, i) => {
+              const on = tab === "rooms" && i === at;
+              return (
+                <li key={r.id}>
+                  <button
+                    type="button"
+                    onClick={() => goRoom(i)}
+                    aria-current={on ? "step" : undefined}
+                    className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left transition-colors ${on ? "bg-brand-500 text-white" : "hover:bg-white"}`}
+                  >
+                    <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold ${on ? "bg-white text-brand-700" : "bg-neutral-200 text-neutral-700"}`}>{i + 1}</span>
+                    <span className="min-w-0 flex-1 truncate text-[14.5px] font-semibold">{r.label}</span>
+                    <span className={`text-[13px] tabular-nums ${on ? "text-white/90" : "text-neutral-500"}`}>
+                      {Math.round(r.w * 3.281)} x {Math.round(r.d * 3.281)} ft
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+
+          <p className="mt-5 text-[12.5px] font-semibold text-neutral-600">Other apartments on this floor</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {units.map((u) => {
               const on = u.id === unit.id;
@@ -175,38 +170,6 @@ export default function UnitView({
               );
             })}
           </div>
-
-          <dl className="mt-5 grid grid-cols-3 gap-2">
-            {[
-              { icon: faBed, label: "Bedrooms", value: t.bedrooms },
-              { icon: faBath, label: "Bathrooms", value: t.bathrooms },
-              { icon: faRulerCombined, label: "Area", value: `${t.areaSqft.toLocaleString("en-US")} sq ft` },
-            ].map((x) => (
-              <div key={x.label} className="rounded-xl bg-white p-3 ring-1 ring-neutral-200">
-                <FontAwesomeIcon icon={x.icon} className="h-3.5 w-3.5 text-brand-600" />
-                <dt className="mt-1.5 text-[11.5px] font-semibold text-neutral-500">{x.label}</dt>
-                <dd className="text-[15px] font-bold leading-tight">{x.value}</dd>
-              </div>
-            ))}
-          </dl>
-
-          <p className="mt-5 text-[12.5px] font-semibold text-neutral-600">Rooms</p>
-          <ul className="mt-1.5 divide-y divide-neutral-200 text-[13.5px]">
-            {t.rooms.map((r) => (
-              <li key={r.label} className="flex justify-between py-1.5">
-                <span>{r.label}</span>
-                <span className="text-neutral-500">
-                  {Math.round(r.w * 3.281)}&apos; x {Math.round(r.d * 3.281)}&apos;
-                </span>
-              </li>
-            ))}
-            {t.balcony && (
-              <li className="flex justify-between py-1.5">
-                <span>Balcony</span>
-                <span className="text-neutral-500">{Math.round(t.balcony.w * 3.281)}&apos; x 5&apos;</span>
-              </li>
-            )}
-          </ul>
         </div>
         <div className="border-t border-neutral-200 p-4">
           <a
@@ -218,19 +181,21 @@ export default function UnitView({
             <WhatsAppIcon className="h-[18px] w-[18px]" />
             Ask on WhatsApp
           </a>
-          {project.demo && <p className="mt-2 text-center text-[11.5px] text-neutral-500">Demo project. Units and status are examples.</p>}
+          {project.demo && <p className="mt-2 text-center text-[11.5px] text-neutral-500">Demo project. Units, rooms and status are examples.</p>}
         </div>
       </aside>
 
       {/* 3D / Rooms */}
       <div className="relative order-1 flex min-h-[420px] flex-col bg-[radial-gradient(ellipse_at_center,#1b2437,#0e121b)] lg:order-2">
-        <div className="absolute left-3 top-3 z-10 flex gap-1 rounded-xl bg-black/45 p-1 ring-1 ring-white/10 backdrop-blur" role="tablist">
+        <div className="absolute left-3 top-3 z-30 flex gap-1 rounded-xl bg-black/45 p-1 ring-1 ring-white/10 backdrop-blur" role="tablist">
           {(
             [
+              { id: "rooms", label: "Go inside", icon: faDoorOpen },
               { id: "3d", label: "3D plan", icon: faCube },
-              { id: "rooms", label: `Rooms (${t.gallery.length})`, icon: faImages },
             ] as const
-          ).map((x) => (
+          )
+            .filter((x) => x.id === "3d" || t.walk)
+            .map((x) => (
             <button
               key={x.id}
               type="button"
@@ -244,7 +209,7 @@ export default function UnitView({
             </button>
           ))}
         </div>
-        <div className="h-[56vh] min-h-[380px] lg:h-full">{tab === "3d" ? <Unit3D type={t} /> : <Rooms gallery={t.gallery} demo={project.demo} />}</div>
+        <div className="h-[64vh] min-h-[440px] lg:h-full">{tab === "3d" || !t.walk ? <Unit3D type={t} /> : <RoomWalk type={t} stops={stops} index={at} onIndex={goRoom} />}</div>
       </div>
     </div>
   );

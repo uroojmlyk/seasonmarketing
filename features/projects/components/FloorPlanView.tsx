@@ -1,11 +1,12 @@
-// FILE PATH: features/projects/components/FloorPlanView.tsx   (NEW)
+// FILE PATH: features/projects/components/FloorPlanView.tsx   (REPLACE)
 // Explorer: ek floor ka plan (upar se). Har apartment ke kamre, furniture aur status:
 // Available (saaf), Reserved (peela), Sold (gehra). Available / Reserved par click = Apartment.
 "use client";
 
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { STATUS_LABEL, floorUnits, type ExplorerProject, type FloorUnit, type Tower, type UnitType } from "@/lib/constants/projects";
-import { floorFinish, planFurniture, planWalls } from "../plan";
+import { floorFinish, planFurniture, planWalls, walkStops } from "../plan";
+import { planImage } from "./RoomWalk";
 
 const STATUS_STYLE = {
   available: { dot: "bg-emerald-400", text: "text-emerald-300" },
@@ -58,6 +59,11 @@ function UnitDrawing({ t, ids }: { t: UnitType; ids: { wood: string; tile: strin
   );
 }
 
+const imgBox = (t: UnitType) => {
+  const p = planImage(t);
+  return { x: p.x, y: p.y, width: p.w, height: p.h };
+};
+
 export default function FloorPlanView({
   project,
   tower,
@@ -80,6 +86,7 @@ export default function FloorPlanView({
   const W = tower.plateW;
   const D = tower.plateD;
   const cy = (D - tower.corridor) / 2; // corridor ka upar wala kinara
+  const hovered = units.find((u) => u.id === hover);
   const available = units.filter((u) => u.status === "available").length;
 
   /** Unit ka group: north units ulte (entrance corridor ki taraf) */
@@ -91,7 +98,7 @@ export default function FloorPlanView({
   };
 
   return (
-    <div className="grid lg:h-[min(76vh,820px)] lg:grid-cols-[1fr_340px]">
+    <div className="grid lg:h-[clamp(540px,calc(100vh-215px),880px)] lg:grid-cols-[1fr_340px]">
       <div className="relative flex min-h-[380px] items-center justify-center bg-[radial-gradient(ellipse_at_center,#1d2433,#111520)] p-3 sm:p-6">
         <svg viewBox={`-2.5 -3 ${W + 5} ${D + 6}`} className="h-full max-h-full w-full" role="img" aria-label={`${tower.name}, floor ${floor} plan`}>
           <defs>
@@ -118,7 +125,7 @@ export default function FloorPlanView({
             <rect x={-0.4} y={-0.4} width={W + 0.8} height={D + 0.8} fill="#cfc8bd" />
           </g>
           {units.map((u) =>
-            u.type.balcony ? (
+            u.type.balcony && !u.type.walk ? (
               <rect
                 key={`b-${u.id}`}
                 x={u.slot.x + u.type.balcony.x}
@@ -145,7 +152,7 @@ export default function FloorPlanView({
               <line key={k} x1={tower.core.x + 5.4} x2={tower.core.x + 7.4} y1={cy + tower.corridor + 4 + k * 0.6} y2={cy + tower.corridor + 4 + k * 0.6} stroke="#5f5a53" strokeWidth={0.05} />
             ))}
             <text x={tower.core.x + tower.core.w / 2} y={D - 0.8} textAnchor="middle" fontSize={0.7} fontWeight={700} fill="#f3f1ec">
-              LIFTS · STAIRS
+              LIFTS, STAIRS
             </text>
           </g>
 
@@ -174,7 +181,7 @@ export default function FloorPlanView({
                 className={clickable ? "cursor-pointer outline-none" : "cursor-not-allowed outline-none"}
               >
                 <g transform={place(u)}>
-                  <UnitDrawing t={u.type} ids={ids} />
+                  {u.type.walk ? <image href={planImage(u.type).src} {...imgBox(u.type)} preserveAspectRatio="none" /> : <UnitDrawing t={u.type} ids={ids} />}
                 </g>
                 {u.status === "sold" && <rect x={b.x} y={b.y} width={b.w} height={b.h} fill={`url(#${ids.hatch})`} />}
                 {u.status === "reserved" && <rect x={b.x} y={b.y} width={b.w} height={b.h} fill="rgba(251,191,36,0.32)" />}
@@ -202,9 +209,29 @@ export default function FloorPlanView({
             );
           })}
           <text x={W / 2} y={-1.9} textAnchor="middle" fontSize={0.75} fontWeight={700} fill="rgba(255,255,255,0.45)" letterSpacing={0.1}>
-            NORTH · MARGALLA VIEW
+            North, Margalla view
           </text>
         </svg>
+        {/* Cursor jis apartment par ho us ke kamre */}
+        {hovered && (
+          <div className={`pointer-events-none absolute bottom-3 hidden w-[290px] rounded-2xl bg-white p-4 text-ink shadow-2xl sm:block ${hovered.slot.x < W / 2 - 6 ? "right-3" : "left-3"}`}>
+            <p className="flex items-baseline justify-between gap-3">
+              <span className="font-display text-[20px] font-extrabold leading-tight">{hovered.id}</span>
+              <span className={`text-[13px] font-bold ${hovered.status === "available" ? "text-emerald-700" : hovered.status === "reserved" ? "text-amber-700" : "text-neutral-500"}`}>{STATUS_LABEL[hovered.status]}</span>
+            </p>
+            <p className="text-[13.5px] text-neutral-600">
+              {hovered.type.bedrooms} bed, {hovered.type.bathrooms} bath, {hovered.type.areaSqft.toLocaleString("en-US")} sq ft
+            </p>
+            <ul className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-1 border-t border-neutral-200 pt-2.5 text-[13px]">
+              {walkStops(hovered.type).map((r) => (
+                <li key={r.id} className="truncate">
+                  {r.label}
+                </li>
+              ))}
+            </ul>
+            {hovered.status !== "sold" && <p className="mt-2.5 text-[13.5px] font-semibold text-brand-700">Click to go inside</p>}
+          </div>
+        )}
       </div>
 
       <aside className="flex min-h-0 flex-col border-t border-white/10 bg-[#0f131b] lg:border-l lg:border-t-0">

@@ -1,4 +1,5 @@
-// FILE PATH: lib/constants/societies/new-city-paradise-islamabad.ts   (NEW)
+// FILE PATH: lib/constants/societies/new-city-paradise-islamabad.ts   (REPLACE)
+// Data: "New City Paradise" PDF (plans checked Nov 2026, some dated 2024).
 import { defineSociety } from "./define";
 
 export default defineSociety("new-city-paradise-islamabad", {
@@ -17,20 +18,7 @@ export default defineSociety("new-city-paradise-islamabad", {
     { label: "Main boulevard", value: "250 ft wide" },
   ],
   caution: "Only 4,256 of about 20,000 kanals are approved so far (PHATA); other NOCs are still being obtained, and the society is not RDA approved. Several published payment plans date from 2024. Confirm current prices and approvals before any payment. Season Marketing makes no promise of profit.",
-  planIntro: {
-    title: "",
-    text: "",
-    tables: [
-      {
-        title: "",
-        columns: [
-          "Development charges",
-          "The source says development charges are included in the land price. The Awami Block plan confirms this, but the Paradise Highlands plan says its prices exclude development charges. Confirm for your block before booking.",
-        ],
-        rows: [],
-      },
-    ],
-  },
+  planIntro: { title: "Development charges", text: "The source says development charges are included in the land price. The Awami Block plan confirms this, but the Paradise Highlands plan says its prices exclude development charges. Confirm for your block before booking." },
   blocks: [
     {
       id: "residential-plots",
@@ -40,8 +28,30 @@ export default defineSociety("new-city-paradise-islamabad", {
       sizes: "3.5, 5, 10 M, 1 K",
       payment: "3 years: 36 monthly + 4 half-yearly",
       startsFrom: "1,580,000 (3.5 M)",
-      intro: "View master plan",
+      intro: "The main residential plots, offered on a 3-year installment schedule. The source lists 3.5, 4, 5, 6 and 10 Marla and 1 Kanal; the published payment plans cover 3.5, 5 and 10 Marla and 1 Kanal (4 and 6 Marla are in the Awami Block).",
       tables: [
+        {
+          title: "New payment plan (residential)",
+          columns: ["Plot size", "Total price", "Booking", "Confirmation", "36 monthly installments", "4 half-yearly installments", "Balloting", "Allotment"],
+          rows: [
+            ["3.5 Marla", "1,580,000", "150,000", "150,000", "18,000", "53,000", "210,000", "210,000"],
+            ["5 Marla", "2,275,000", "230,000", "230,000", "22,000", "80,000", "351,500", "351,500"],
+            ["10 Marla", "4,500,000", "445,000", "445,000", "44,500", "252,500", "500,000", "500,000"],
+            ["1 Kanal", "9,100,000", "845,000", "845,000", "106,000", "500,000", "800,000", "800,000"],
+          ],
+          note: "All amounts in PKR. As published; for 10 Marla and 1 Kanal the installments add up to 2,000 and 6,000 more than the total price.",
+        },
+        {
+          title: "Old payment plan (residential, for reference)",
+          columns: ["Plot size", "Total price", "Booking", "Confirmation", "36 monthly installments", "4 half-yearly installments", "Balloting", "Last payment*"],
+          rows: [
+            ["3.5 Marla", "1,580,000", "185,000", "185,000", "20,000", "60,000", "125,000", "125,000"],
+            ["5 Marla", "2,275,000", "250,000", "250,000", "26,000", "96,000", "227,500", "227,500"],
+            ["10 Marla", "4,300,000", "500,000", "500,000", "46,000", "196,000", "430,000", "430,000"],
+            ["1 Kanal", "8,200,000", "900,000", "900,000", "90,000", "380,000", "820,000", "820,000"],
+          ],
+          note: "*The last column is cut off in the published image; this amount is the remaining balance worked out from the total. All amounts in PKR.",
+        },
         {
           title: "Plot sizes",
           columns: ["Plot size", "Type"],
@@ -52,25 +62,8 @@ export default defineSociety("new-city-paradise-islamabad", {
             ["6 Marla", "Residential (Awami Block)"],
             ["10 Marla", "Residential"],
             ["1 Kanal", "Residential"],
-            ["New payment plan (residential)", "-"],
-            ["Plot size Total price", "Booking Confirmation 36 monthly installments 4 half-yearly installments Balloting Allotment"],
-            ["3.5 Marla 1,580,000", "150,000 150,000 18,000 53,000 210,000 210,000"],
-            ["5 Marla 2,275,000", "230,000 230,000 22,000 80,000 351,500 351,500"],
-            ["10 Marla 4,500,000", "445,000 445,000 44,500 252,500 500,000 500,000"],
-            ["1 Kanal 9,100,000", "845,000 845,000 106,000 500,000 800,000 800,000"],
-            ["All amounts in PKR. As published; for 10 Marla and 1 Kanal the installments add up to 2,000 and 6,000 more than the total price.", "-"],
-            ["Old payment plan (residential, for reference)", "-"],
-            ["Plot size Total price", "Booking Confirmation 36 monthly installments 4 half-yearly installments Balloting Last payment*"],
-            ["3.5 Marla 1,580,000", "185,000 185,000 20,000 60,000 125,000 125,000"],
-            ["5 Marla 2,275,000", "250,000 250,000 26,000 96,000 227,500 227,500"],
-            ["10 Marla 4,300,000", "500,000 500,000 46,000 196,000 430,000 430,000"],
-            ["1 Kanal 8,200,000", "900,000 900,000 90,000 380,000 820,000 820,000"],
-            ["*The last column is cut off in the published image; this amount is the remaining balance worked out from the total. All amounts in PKR.", "-"],
           ],
         },
-      ],
-      notes: [
-        "The main residential plots, offered on a 3-year installment schedule. The source lists 3.5, 4, 5, 6 and 10 Marla and 1 Kanal; the published payment plans cover 3.5, 5 and 10 Marla and 1 Kanal (4 and 6 Marla are in the Awami Block).",
       ],
     },
     {
@@ -81,24 +74,25 @@ export default defineSociety("new-city-paradise-islamabad", {
       sizes: "4, 6 M",
       payment: "3.5 years, development included",
       startsFrom: "1,475,000 (4 M)",
-      intro: "View master plan",
+      intro: "An upcoming block for low-income buyers, to be developed to international standards. Its key feature: development charges are included in the payment plan, so there is no hidden amount later.",
       tables: [
+        {
+          title: "3.5-year payment schedule (prices include development charges)",
+          columns: ["Plot size", "Total price", "Booking", "Confirmation", "36 monthly installments", "4 balloon payments", "Balloting", "Possession"],
+          rows: [
+            ["4 Marla", "1,475,000", "180,000", "180,000", "14,500", "74,500", "147,500", "147,500"],
+            ["6 Marla", "1,995,000", "250,000", "250,000", "20,500", "89,500", "199,500", "199,500"],
+          ],
+          note: "All amounts in PKR. Totals check out.",
+        },
         {
           title: "Plot sizes",
           columns: ["Plot size", "Type"],
           rows: [
             ["4 Marla", "Residential"],
             ["6 Marla", "Residential"],
-            ["3.5-year payment schedule (prices include development charges)", "-"],
-            ["Plot size Total price Booking", "Confirmation 36 monthly installments 4 balloon payments Balloting Possession"],
-            ["4 Marla 1,475,000 180,000", "180,000 14,500 74,500 147,500 147,500"],
-            ["6 Marla 1,995,000 250,000", "250,000 20,500 89,500 199,500 199,500"],
-            ["All amounts in PKR. Totals check out.", "-"],
           ],
         },
-      ],
-      notes: [
-        "An upcoming block for low-income buyers, to be developed to international standards. Its key feature: development charges are included in the payment plan, so there is no hidden amount later.",
       ],
     },
     {
@@ -109,8 +103,18 @@ export default defineSociety("new-city-paradise-islamabad", {
       sizes: "2, 4, 8 K",
       payment: "36 monthly + 4 balloon",
       startsFrom: "8,000,000 (2 K)",
-      intro: "View master plan",
+      intro: "The latest launch, in a prime location with views of nature from every corner, offering large residential plots.",
       tables: [
+        {
+          title: "Payment schedule (non-category plots; development charges extra)",
+          columns: ["Plot size", "Total price", "Booking", "Confirmation", "36 monthly installments", "4 half-yearly balloon payments", "Balloting", "Last payment*"],
+          rows: [
+            ["2 Kanal", "8,000,000", "1,000,000", "1,000,000", "75,000", "425,000", "800,000", "800,000"],
+            ["4 Kanal", "14,900,000", "1,500,000", "1,500,000", "150,000", "875,500", "1,500,000", "1,498,000"],
+            ["8 Kanal", "26,000,000", "2,000,000", "2,000,000", "300,000", "1,450,000", "2,700,000", "2,700,000"],
+          ],
+          note: "*The last column is cut off in the published image; this amount is the remaining balance worked out from the total. All amounts in PKR. Prices exclude development charges and are for non-category plots.",
+        },
         {
           title: "Plot sizes",
           columns: ["Plot size", "Type"],
@@ -119,18 +123,9 @@ export default defineSociety("new-city-paradise-islamabad", {
             ["4 Kanal", "Residential"],
             ["8 Kanal (in payment plan)", "Residential"],
             ["5 Kanal (in text only)", "Residential"],
-            ["The source text lists 2, 4 and 5 Kanal, but the payment plan shows 2, 4 and 8 Kanal. Confirm with the developer.", "-"],
-            ["Payment schedule (non-category plots; development charges extra)", "-"],
-            ["Plot size Total price Booking Confirmation", "36 monthly installments 4 half-yearly balloon payments Balloting Last payment*"],
-            ["2 Kanal 8,000,000 1,000,000 1,000,000", "75,000 425,000 800,000 800,000"],
-            ["4 Kanal 14,900,000 1,500,000 1,500,000", "150,000 875,500 1,500,000 1,498,000"],
-            ["8 Kanal 26,000,000 2,000,000 2,000,000", "300,000 1,450,000 2,700,000 2,700,000"],
-            ["*The last column is cut off in the published image; this amount is the remaining balance worked out from the total. All amounts in PKR. Prices exclude development charges and are for non-category plots.", "-"],
           ],
+          note: "The source text lists 2, 4 and 5 Kanal, but the payment plan shows 2, 4 and 8 Kanal. Confirm with the developer.",
         },
-      ],
-      notes: [
-        "The latest launch, in a prime location with views of nature from every corner, offering large residential plots.",
       ],
     },
     {
@@ -141,11 +136,8 @@ export default defineSociety("new-city-paradise-islamabad", {
       sizes: "Not launched",
       payment: "-",
       startsFrom: "Upcoming",
-      intro: "View master plan",
-      notes: [
-        "An upcoming block facing the natural Haro River, which runs through the centre of the society. Construction has started on both banks and a bridge over the river is complete.",
-        "[Waterfront District sizes and payment plan - not yet launched; add when published]",
-      ],
+      intro: "An upcoming block facing the natural Haro River, which runs through the centre of the society. Construction has started on both banks and a bridge over the river is complete.",
+      askNote: "No price is published for this. Ask us on WhatsApp and we send the current rate.",
     },
     {
       id: "commercial-plots",
@@ -155,8 +147,28 @@ export default defineSociety("new-city-paradise-islamabad", {
       sizes: "2.5, 4, 7 M",
       payment: "3 years",
       startsFrom: "6,750,000 (2.5 M)",
-      intro: "View master plan",
+      intro: "Commercial plots for investors, part of an all-in-one commercial area.",
       tables: [
+        {
+          title: "New 3-year payment plan (commercial)",
+          columns: ["Plot size", "Total price", "Booking", "Confirmation", "36 monthly installments", "4 half-yearly installments", "Balloting", "Last payment*"],
+          rows: [
+            ["2.5 Marla", "6,750,000", "650,000", "650,000", "76,000", "303,500", "750,000", "750,000"],
+            ["4 Marla", "11,000,000", "1,050,000", "1,050,000", "115,500", "610,500", "1,150,000", "1,150,000"],
+            ["7 Marla", "18,500,000", "1,800,000", "1,800,000", "190,000", "1,190,000", "1,650,000", "1,650,000"],
+          ],
+          note: "*The last column is cut off in the published image; this amount is the remaining balance worked out from the total. All amounts in PKR.",
+        },
+        {
+          title: "Old payment plan (commercial, for reference)",
+          columns: ["Plot size", "Total price", "Booking", "Confirmation", "36 monthly installments", "4 half-yearly installments", "Possession", "Last payment*"],
+          rows: [
+            ["2.5 Marla", "5,500,000", "650,000", "650,000", "55,556", "275,000", "550,000", "550,000"],
+            ["4 Marla", "8,500,000", "1,000,000", "1,000,000", "86,000", "426,000", "850,000", "850,000"],
+            ["7 Marla", "14,500,000", "1,800,000", "1,800,000", "141,500", "726,000", "1,450,000", "1,452,000"],
+          ],
+          note: "*The last column is cut off in the published image; this amount is the remaining balance worked out from the total. All amounts in PKR.",
+        },
         {
           title: "Plot sizes",
           columns: ["Plot size", "Type"],
@@ -164,22 +176,9 @@ export default defineSociety("new-city-paradise-islamabad", {
             ["2.5 Marla", "Commercial"],
             ["4 Marla", "Commercial"],
             ["7 Marla", "Commercial"],
-            ["New 3-year payment plan (commercial)", "-"],
-            ["Plot size Total price Booking", "Confirmation 36 monthly installments 4 half-yearly installments Balloting Last payment*"],
-            ["2.5 Marla 6,750,000 650,000", "650,000 76,000 303,500 750,000 750,000"],
-            ["4 Marla 11,000,000 1,050,000", "1,050,000 115,500 610,500 1,150,000 1,150,000"],
-            ["7 Marla 18,500,000 1,800,000", "1,800,000 190,000 1,190,000 1,650,000 1,650,000"],
-            ["*The last column is cut off in the published image; this amount is the remaining balance worked out from the total. All amounts in PKR.", "-"],
-            ["Old payment plan (commercial, for reference)", "-"],
-            ["Plot size Total price Booking", "Confirmation 36 monthly installments 4 half-yearly installments Possession Last payment*"],
-            ["2.5 Marla 5,500,000 650,000", "650,000 55,556 275,000 550,000 550,000"],
-            ["4 Marla 8,500,000 1,000,000", "1,000,000 86,000 426,000 850,000 850,000"],
-            ["7 Marla 14,500,000 1,800,000", "1,800,000 141,500 726,000 1,450,000 1,452,000"],
-            ["*The last column is cut off in the published image; this amount is the remaining balance worked out from the total. All amounts in PKR.", "-"],
           ],
         },
       ],
-      notes: ["Commercial plots for investors, part of an all-in-one commercial area."],
     },
     {
       id: "farmhouses",
@@ -189,11 +188,8 @@ export default defineSociety("new-city-paradise-islamabad", {
       sizes: "Not published",
       payment: "-",
       startsFrom: "On request",
-      intro: "View master plan",
-      notes: [
-        "Farmhouses are listed among the blocks of the master plan.",
-        "[Farmhouse sizes and payment plan - not published on the source page]",
-      ],
+      intro: "Farmhouses are listed among the blocks of the master plan.",
+      askNote: "No price is published for this. Ask us on WhatsApp and we send the current rate.",
     },
     {
       id: "overseas-block",
@@ -203,11 +199,8 @@ export default defineSociety("new-city-paradise-islamabad", {
       sizes: "Not published",
       payment: "-",
       startsFrom: "On request",
-      intro: "View master plan",
-      notes: [
-        "Listed among the blocks of the master plan for overseas Pakistanis.",
-        "[Overseas Block sizes and payment plan - not published on the source page]",
-      ],
+      intro: "Listed among the blocks of the master plan for overseas Pakistanis.",
+      askNote: "No price is published for this. Ask us on WhatsApp and we send the current rate.",
     },
   ],
   legal: {
@@ -225,96 +218,54 @@ export default defineSociety("new-city-paradise-islamabad", {
   location: {
     intro: "On a 330-ft section of the GT Road, next to the CPEC route, Burhan Interchange and the M-1 Motorway, with a 250-ft-wide main boulevard. Address: New City Paradise, GT Road, Burhan Interchange, M-1 Motorway.",
     driveTimes: [
-      { time: "Drive times", label: "0 min" },
+      { time: "0 min", label: "Burhan Interchange" },
       { time: "2 min", label: "M-1 Motorway" },
-      { time: "Burhan Interchange", label: "10 min" },
+      { time: "10 min", label: "New City Wah" },
       { time: "10 min", label: "Hazara Motorway" },
-      { time: "New City Wah", label: "15 min" },
+      { time: "15 min", label: "Brahma Jhang Bahtar Interchange" },
       { time: "18 min", label: "Islamabad-Rawalpindi Interchange" },
-      { time: "Brahma Jhang Bahtar Interchange", label: "20 min" },
+      { time: "20 min", label: "Islamabad International Airport" },
       { time: "22 min", label: "Quaid Avenue" },
-      { time: "Islamabad International Airport", label: "25 min" },
+      { time: "25 min", label: "M-2 Motorway" },
       { time: "26 min", label: "Jhang Bahtar Road" },
-      { time: "M-2 Motorway", label: "36 min" },
+      { time: "36 min", label: "Thalian Interchange" },
     ],
-    nearby: [],
+    nearby: ["New City Wah", "Kamra City", "Wah City", "Taxila City", "Wah Cantt", "POF Golf Club", "Hassan Abdal", "Wah Gardens", "New City Arcade", "Wah Model Town", "UET Wah", "HITEC University Taxila", "Pakistan Ordnance Factories (POF), Wah"],
+    mapQuery: "New City Paradise Burhan Interchange",
   },
   masterPlan: {
     title: "New City Paradise Master Plan",
-    description: "",
-    glance: [],
-    blockMaps: [],
-    tables: [
-      {
-        title: "",
-        columns: [
-          "Designed by architects, engineers and town planners. About 20,000 kanals planned, of which 4,256 kanals are approved. A new, more detailed master plan has been launched.",
-          "Blocks",
-        ],
-        rows: [],
-      },
-      {
-        title: "",
-        columns: ["Awami Block", "Farmhouses", "Waterfront Block"],
-        rows: [
-          ["Overseas Block", "Paradise Highlands", "-"],
-        ],
-      },
-      {
-        title: "",
-        columns: ["Paradise]", "Road widths"],
-        rows: [],
-      },
-      {
-        title: "",
-        columns: ["Item", "Value 1", "Value 2", "Value 3", "Value 4", "Value 5"],
-        rows: [
-          ["40 ft", "80 ft", "100 ft", "120 ft", "150 ft", "180 ft"],
-          ["250 ft (main boulevard)", "-", "-", "-", "-", "-"],
-        ],
-      },
-      {
-        title: "",
-        columns: ["Block plans Residential Plots", "Awami Block (Awami District)", "Paradise Highlands"],
-        rows: [],
-      },
-      {
-        title: "image]",
-        columns: ["Waterfront District", "Commercial Plots", "Farmhouses"],
-        rows: [
-          ["Overseas Block", "-", "-"],
-        ],
-      },
+    description: "Designed by architects, engineers and town planners. About 20,000 kanals planned, of which 4,256 kanals are approved. A new, more detailed master plan has been launched.",
+    glance: [
+      { label: "Planned area", value: "About 20,000 Kanals" },
+      { label: "Approved area", value: "4,256 Kanals" },
+      { label: "Main boulevard", value: "250 ft" },
+      { label: "Other roads", value: "40, 80, 100, 120, 150 and 180 ft" },
     ],
+    blockMaps: ["Residential Plots", "Awami Block (Awami District)", "Paradise Highlands", "Waterfront District", "Commercial Plots", "Farmhouses", "Overseas Block"],
   },
   developer: {
     title: "Owner, Developer & Past Projects",
-    summary: "Society owner",
+    summary: "New City Paradise is developed by the developers of New City Wah. Chaudhry Qamar Zaman is the Chairman and Chaudhry Saad Zaman is the Chief Executive of the project; the source's FAQ names Chaudhry Saad Zaman as owner.",
     facts: [
       { label: "Chairman", value: "Ch. Qamar Zaman" },
       { label: "Chief Executive / owner", value: "Ch. Saad Zaman" },
       { label: "Developer", value: "Developers of New City Wah" },
-      {
-        label: "New City Arcade",
-        value: "Commercial project; brands present there are expected to come to New City Paradise too.",
-      },
     ],
-    projects: [],
-    notes: [
-      "New City Paradise is developed by the developers of New City Wah. Chaudhry Qamar Zaman is the Chairman and Chaudhry Saad Zaman is the Chief Executive of the project; the source's FAQ names Chaudhry Saad Zaman as owner.",
-      "Past projects (track record)",
-      "New City Wah",
-      "The developers' established housing society in Wah. The source says they built more houses there in a short time than other developers in the area did in about 8 years.",
-      "There is no merger between New City Wah and New City Paradise.",
+    projects: [
+      { label: "New City Wah", value: "The developers' established housing society in Wah. The source says they built more houses there in a short time than other developers in the area did in about 8 years" },
+      { label: "New City Arcade", value: "Commercial project; brands present there are expected to come to New City Paradise too" },
     ],
+    notes: ["There is no merger between New City Wah and New City Paradise.", "The source page claims plots will give \"a high-profit margin in just 2-3 months\". Season Marketing does not promise any profit; property values can go down as well as up."],
   },
   progress: {
     timeline: [
-      { when: "Work in progress / planned", update: "Latest news" },
-      {
-        when: "The source says a significant portion is developed and the rest is under fast development. Its FAQ also says on- ground work was expected to begin \"within a week or a month\", so check the site yourself.",
-        update: "Mosques Linear park Plot cuttings Smart homes Main boulevard Operational tube wells Site office & marketing office Smart villas Link roads Street lights Overhead tanks A new cricket stadium is planned; an MOU was signed with Shahid Afridi. International matches, hockey and other outdoor sports are envisioned. Awami Block launched; new payment plan for 3.5 Marla residential and commercial plots. Bridge over the Haro River completed for the Waterfront District. Brands planned: Burger King, Pizza Hut, McDonald's, Minnie Minors, Sapphire. month & year on each]",
-      },
+      { when: "Overall", update: "The source says a significant portion is developed and the rest is under fast development. Its FAQ also says on-ground work was expected to begin \"within a week or a month\", so check the site yourself" },
+      { when: "In progress / planned", update: "Mosques, linear park, plot cuttings, smart homes and villas, main boulevard, link roads, street lights, overhead tanks, operational tube wells, site and marketing office" },
+      { when: "Cricket stadium", update: "A new stadium is planned; an MOU was signed with Shahid Afridi. International matches, hockey and other outdoor sports are envisioned" },
+      { when: "Awami Block", update: "Launched; new payment plan for 3.5 Marla residential and commercial plots" },
+      { when: "Haro River bridge", update: "Completed for the Waterfront District" },
+      { when: "Brands planned", update: "Burger King, Pizza Hut, McDonald's, Minnie Minors, Sapphire" },
     ],
   },
   facilities: [
@@ -323,92 +274,44 @@ export default defineSociety("new-city-paradise-islamabad", {
     { title: "Smart environment", text: "Large green areas and hydroponic farms." },
     { title: "Eco-friendly", text: "A nature-close lifestyle with modern amenities." },
     { title: "Water resources", text: "Water reservoirs for daily needs." },
-    { title: "Business & commercial hub", text: "All-in-one commercial area inside the society." },
+    { title: "Commercial hub", text: "All-in-one commercial area inside the society; shops." },
     { title: "Secure project", text: "24/7 CCTV, surveillance and a boundary wall." },
-    { title: "Salient features", text: "Shops" },
-    { title: "Accessibility", text: "Luxurious amenities" },
-    { title: "24/7 security", text: "Botanical garden" },
-    { title: "Maintenance", text: "Mini golf course" },
-    { title: "Glow Park", text: "Pros & cons" },
-    { title: "Gymnasium", text: "Water, gas, electricity" },
-    { title: "Beautiful entrance", text: "Waterfront District" },
-    { title: "Dancing fountain", text: "Lawn tennis court" },
-    { title: "Football stadium", text: "Direct access from 330-ft GT Road" },
-    { title: "Sewerage & waste disposal", text: "Why people invest (as stated by the source)" },
-    { title: "World-class infrastructure", text: "International-standard infrastructure" },
-    { title: "Affordable", text: "Spacious properties" },
-    {
-      title: "Well-known developers",
-      text: "The source page claims plots will give \"a high-profit margin in just 2-3 months\". Season Marketing does not promise any profit; property values can go down as well as up.",
-    },
+    { title: "Parks", text: "Glow Park, botanical garden, dancing fountain." },
+    { title: "Sports", text: "Gymnasium, mini golf course, cricket and football stadiums, basketball and lawn tennis courts, 4-lane bicycle track." },
+    { title: "Utilities", text: "Water, gas, electricity; sewerage & waste disposal." },
+    { title: "Access", text: "Direct access from the 330-ft GT Road; close to the CPEC route & economic zone." },
+    { title: "Good to know", text: "Pros: 24/7 utilities, CCTV and guards, central location. Cons: perception of high prices, only part of the land approved so far, some plans date from 2024." },
   ],
   costs: {
     rows: [
-      {
-        label: "Development charges",
-        value: "Included (Awami Block); excluded (Paradise Highlands); confirm for other blocks",
-      },
+      { label: "Development charges", value: "Included (Awami Block); excluded (Paradise Highlands); confirm for other blocks" },
       { label: "Late payment", value: "May carry a surcharge, per the booking form" },
       { label: "Balloting", value: "In phases; buyers who have paid 50% are included" },
       { label: "Possession", value: "About 1 year after paying 100% (per developer)" },
       { label: "Allotment certificates", value: "Issued by management from time to time" },
-      { label: "Transfer fee", value: "[Confirm with developer]" },
+      { label: "Transfer fee", value: "Confirm with developer" },
+      { label: "Transfer documents", value: "Transfer request with No Demand Certificate (NDC), original membership letter, CNIC copies, next of kin details, photographs, membership / associate form of the purchaser, affidavit of purchaser and seller, undertaking by the purchaser, General Power of Attorney (GPA)" },
     ],
-    verifySteps: [],
-    title: "Charges, Possession, Balloting & Transfer",
+    verifySteps: ["Verify the NOC and approval documents with PHATA.", "Make sure your funds match the payment plan.", "Visit the site after checking documents.", "Track your booking on the official New City Paradise website."],
   },
   booking: {
-    steps: [],
-    documents: [
-      "Fill out the booking application form carefully.",
-      "Attach CNIC copies of the applicant.",
-      "Pay by cheque or pay order in favour of \"New City",
-      "Paradise\" (confirm with management). Cash accepted after confirmation.",
-      "Submit documents and payment, and collect your receipt.",
-      "Two passport-size pictures",
-      "Two copies of your CNIC",
-      "Two copies of next of kin's CNIC",
-      "NICOP for overseas clients",
-      "Payment receipt / screenshot of online payment slip",
-      "Verify the NOC and approval documents",
-      "Make sure your funds match the payment plan",
-      "Visit the site after checking documents",
-      "Track your booking on the official New City",
-      "Paradise website.",
+    steps: [
+      { title: "Application form", text: "Contact the salesperson, select the plot size and fill out the booking form carefully, with your nominee (next of kin) details." },
+      { title: "CNIC copies", text: "Attach CNIC copies of the applicant." },
+      { title: "Payment", text: "Pay by cheque or pay order in favour of \"New City Paradise\" (confirm with management). Cash accepted after confirmation." },
+      { title: "Submit", text: "Submit documents and payment, sign the form and collect your receipt." },
     ],
-    intro: "Fill out the booking application form carefully.",
-    title: "Booking Procedure",
+    documents: ["Two passport-size pictures", "Two copies of your CNIC", "Two copies of next of kin's CNIC", "NICOP for overseas clients", "Payment receipt / screenshot of online payment slip"],
   },
   faqTitle: "New City Paradise: Frequently Asked Questions",
   faq: [
-    {
-      q: "Is New City Paradise approved?",
-      a: "Yes, by PHATA (registration DG-PHATA/W-I/PHS/61/2022) for 4,256 kanals. It is not RDA approved.",
-    },
-    {
-      q: "Who owns and develops it?",
-      a: "The developers of New City Wah. Chairman: Ch. Qamar Zaman; Chief Executive: Ch. Saad Zaman.",
-    },
-    {
-      q: "Where is it?",
-      a: "On GT Road, next to Burhan Interchange and the M-1 Motorway, close to the CPEC route.",
-    },
-    {
-      q: "What plot sizes are available?",
-      a: "Residential 3.5, 4, 5, 6, 10 Marla and 1 Kanal; Paradise Highlands 2, 4 and 8 Kanal; commercial 2.5, 4 and 7 Marla.",
-    },
-    {
-      q: "What is the lowest price?",
-      a: "4 Marla in the Awami Block for PKR 1,475,000 including development charges.",
-    },
-    {
-      q: "Are plots on installments?",
-      a: "Yes, mostly over 3 years: monthly installments plus half-yearly payments, balloting and allotment.",
-    },
-    {
-      q: "When is possession?",
-      a: "Buyers who pay 50% join the balloting; those who pay 100% get possession in about a year, according to the developer.",
-    },
+    { q: "Is New City Paradise approved?", a: "Yes, by PHATA (registration DG-PHATA/W-I/PHS/61/2022) for 4,256 kanals. It is not RDA approved." },
+    { q: "Who owns and develops it?", a: "The developers of New City Wah. Chairman: Ch. Qamar Zaman; Chief Executive: Ch. Saad Zaman." },
+    { q: "Where is it?", a: "On GT Road, next to Burhan Interchange and the M-1 Motorway, close to the CPEC route." },
+    { q: "What plot sizes are available?", a: "Residential 3.5, 4, 5, 6, 10 Marla and 1 Kanal; Paradise Highlands 2, 4 and 8 Kanal; commercial 2.5, 4 and 7 Marla." },
+    { q: "What is the lowest price?", a: "4 Marla in the Awami Block for PKR 1,475,000 including development charges." },
+    { q: "Are plots on installments?", a: "Yes, mostly over 3 years: monthly installments plus half-yearly payments, balloting and allotment." },
+    { q: "When is possession?", a: "Buyers who pay 50% join the balloting; those who pay 100% get possession in about a year, according to the developer." },
     { q: "Is there a Waterfront District?", a: "Yes, it will face the Haro River and is due to launch soon." },
     { q: "Are New City Wah and New City Paradise merging?", a: "No, there is no merger." },
     { q: "What is the total area?", a: "About 20,000 kanals planned; 4,256 kanals approved so far." },
@@ -416,6 +319,6 @@ export default defineSociety("new-city-paradise-islamabad", {
   disclaimer: "Information only, based on details published for New City Paradise (several payment plans from 2024). Prices, approvals and terms can change, confirm with the developer and PHATA before you pay. No profit is guaranteed.",
   seo: {
     title: "New City Paradise Payment Plan 2026 | NOC, Map",
-    description: "Plots from from PKR 1,475,000. New City Paradise payment plan, PHATA approved (4,256 kanals), location map and master plan. Book with Season Marketing.",
+    description: "Plots from PKR 1,475,000. New City Paradise payment plan, PHATA approved (4,256 kanals), location map and master plan. Book with Season Marketing.",
   },
 });

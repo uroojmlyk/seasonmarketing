@@ -1,4 +1,4 @@
-// FILE PATH: lib/constants/societies/bahria-enclave-ii-islamabad.ts   (NEW)
+// FILE PATH: lib/constants/societies/bahria-enclave-ii-islamabad.ts   (REPLACE)
 import { defineSociety, STANDARD_DOCUMENTS } from "./define";
 
 export default defineSociety("bahria-enclave-ii-islamabad", {
@@ -18,7 +18,7 @@ export default defineSociety("bahria-enclave-ii-islamabad", {
     { label: "Serena Hotel", value: "19 min" },
   ],
   caution:
-    "The society's NOC is CDA approved, but Bahria Town's founder and CEO face ongoing NAB cases, and NAB has frozen and auctioned some Bahria Town properties. Prices below are from a 2021 schedule — confirm current prices and status before any payment. Check the latest position before you invest.",
+    "The society's NOC is CDA approved, but Bahria Town's founder and CEO face ongoing NAB cases, and NAB has frozen and auctioned some Bahria Town properties. Prices below are from a 2021 schedule - confirm current prices and status before any payment. Check the latest position before you invest.",
   planIntro: {
     title: "CDA-approved phase of Bahria Enclave",
     text: "Residential plots: down payment + profit, balance in installments. Agro Farm Houses: 3-year plan. Apartments and commercial: ask developer.",
@@ -156,6 +156,11 @@ export default defineSociety("bahria-enclave-ii-islamabad", {
       { label: "Bahria Golf City", value: "Golf-centred township on the Murree Expressway" },
       { label: "Bahria Agro Farm Houses & Bahria Hills", value: "Part of Bahria Enclave II Phase II" },
     ],
+    notes: [
+      "Vision: to build housing societies based on modern and fresh ideas, expertise and technology. Mission: to provide an innovative, quality lifestyle to residents at an unprecedented level. Philosophy: design and complete projects with quality at affordable cost for all classes, as seen in its projects in Islamabad, Rawalpindi, Lahore and Karachi.",
+      "Awards (Asia Pacific International Property Awards, Kuala Lumpur, Malaysia): Highly Commended Leisure Interior, Best 5-Star Golf Development, Best 5-Star Leisure Architecture, Highly Commended Hi-Rise Architecture, Highly Commended Retail Interior.",
+      "International media coverage: New York Times, Los Angeles Times, Kuwait Times, Gulf News, Eurasia Industry, The National, CNN, Newsweek.",
+    ],
     statusNote:
       "NAB is pursuing corruption, land and money-laundering cases against Malik Riaz and his associates. In April 2026 the NAB chairman said Interpol had issued Red Notices for Malik Riaz and his son (not independently verified). NAB has frozen and auctioned some Bahria Town properties; in July 2026 Bahria Town asked for the auctions to be stopped. They have not been convicted of a criminal offence. Check the latest position before you invest.",
   },
@@ -177,7 +182,11 @@ export default defineSociety("bahria-enclave-ii-islamabad", {
     { title: "Education", text: "A large area reserved for a world-class education complex." },
     { title: "Commercial hub", text: "An all-in-one commercial area inside the society." },
     { title: "Security", text: "Gated, boundary wall, 24/7 CCTV and surveillance." },
-    { title: "Roads", text: "Wide main boulevard and streets." },
+    { title: "Roads", text: "Wide, well-planned carpeted boulevard, roads and walkways." },
+    { title: "Parks", text: "Large areas reserved for parks, including a central theme park for children and elders." },
+    { title: "Sports & club", text: "Sports complex (indoor & outdoor), club house and modern spa." },
+    { title: "Utilities", text: "24/7 water, gas and electricity, underground electrification, sewerage and waste disposal." },
+    { title: "Good to know", text: "Cons listed by the source: perception of high plot rates, the owner's ongoing NAB cases, and published prices that date from 2021." },
   ],
   costs: {
     rows: [
@@ -187,7 +196,8 @@ export default defineSociety("bahria-enclave-ii-islamabad", {
       { label: "Government taxes", value: "Confirm" },
     ],
     verifySteps: [
-      "Get the plot size and category.",
+      "Get the plot size and category, and make sure your funds match your purchase plan.",
+      "After checking documents, visit the site to confirm the plot matches the papers.",
       "Confirm dues with Bahria Town office.",
       "Verify the CDA NOC documents.",
       "Transfer at the society office.",
@@ -211,7 +221,7 @@ export default defineSociety("bahria-enclave-ii-islamabad", {
     { q: "Is it affordable?", a: "The installment plans are designed to balance luxury and affordability." },
   ],
   disclaimer:
-    "Information only, based on details published for Bahria Enclave II (payment schedules from 2021) and news reports to November 2026. Prices, terms and the developer's legal position can change — confirm everything with Bahria Town and the CDA before you pay.",
+    "Information only, based on details published for Bahria Enclave II (payment schedules from 2021) and news reports to November 2026. Prices, terms and the developer's legal position can change - confirm everything with Bahria Town and the CDA before you pay.",
   seo: {
     title: "Bahria Enclave II Islamabad Payment Plan 2026 | CDA NOC",
     description:

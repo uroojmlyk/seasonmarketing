@@ -12,7 +12,7 @@ type P = { society: Society; index: number };
 export function BookingSection({ society, index, overseas = false }: P & { overseas?: boolean }) {
   const b = society.booking;
   return (
-    <Section id="booking" index={index} eyebrow="How to book" title={b.title || "How to Book"} subtitle={b.intro}>
+    <Section id="booking" index={index} title="How to book" short={b.steps.map((x) => x.title).join(", ") || b.intro} subtitle={b.intro}>
       {b.steps.length > 0 && (
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
           {b.steps.map((s, i) => (
@@ -56,7 +56,7 @@ export function BookingSection({ society, index, overseas = false }: P & { overs
 
 export function FaqSection({ society, index }: P) {
   return (
-    <Section id="faq" index={index} eyebrow="FAQ" title={society.faqTitle}>
+    <Section id="faq" index={index} title="Common questions" short={`${society.faq.length} answers about ${society.name}`}>
       <div className="max-w-3xl">
         {society.faq.map((f) => (
           <details key={f.q} className="group border-t border-night/10 last:border-b [&_summary::-webkit-details-marker]:hidden">
@@ -77,17 +77,17 @@ export function FaqSection({ society, index }: P) {
 export function WhySection({ index }: { index: number }) {
   const reg = [SEASON.agentRegNo && `Agent registration ${SEASON.agentRegNo}`, SEASON.secpNo && `SECP company ${SEASON.secpNo}`]
     .filter(Boolean)
-    .join(" · ");
+    .join(", ");
   const cards = [
     { title: "Registered agent", text: reg || "Registration details are published here once issued." },
-    { title: "Real office", text: `${SEASON.office} · ${SEASON.hours}` },
+    { title: "Real office", text: `${SEASON.office}. ${SEASON.hours}` },
     { title: "Free site visit", text: "We take you to the plot, or show it on a video call." },
     { title: "Plot verification", text: "We check ownership, dues and approval before you pay." },
     { title: "Overseas support", text: "NICOP booking, payments from abroad, regular updates." },
     { title: "Honest advice", text: "Approval status and all charges up front." },
   ];
   return (
-    <Section id="why" index={index} eyebrow="Why Season Marketing" title="Why Book Through Season Marketing">
+    <Section id="why" index={index} title="Why book through Season Marketing" short="Free site visit, plot verification, honest advice">
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {cards.map((c) => (
           <div key={c.title} className="min-w-0 rounded-2xl border border-night/10 bg-white px-5 py-4">
@@ -119,7 +119,7 @@ export function ContactSection({ society, index }: P) {
   ];
   return (
     <section id="contact" className="scroll-mt-40 bg-night py-14 text-white sm:py-20">
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 sm:px-6 lg:grid-cols-2 lg:gap-10 lg:px-8">
+      <div className="mx-auto grid max-w-6xl gap-6 px-4 sm:px-6 lg:grid-cols-2 lg:gap-10 lg:px-8">
         <div className="min-w-0">
           <h2 className="font-wide text-[1.7rem] font-semibold leading-[1.08] sm:text-[2.2rem]" data-section={index}>Talk to Season Marketing</h2>
           <p className="mt-2 max-w-xl text-[15px] text-white/75">

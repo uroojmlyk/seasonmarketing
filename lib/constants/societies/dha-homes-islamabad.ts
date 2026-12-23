@@ -1,4 +1,4 @@
-// FILE PATH: lib/constants/societies/dha-homes-islamabad.ts   (NEW)
+// FILE PATH: lib/constants/societies/dha-homes-islamabad.ts   (REPLACE)
 import { defineSociety, STANDARD_DOCUMENTS } from "./define";
 
 export default defineSociety("dha-homes-islamabad", {
@@ -34,6 +34,19 @@ export default defineSociety("dha-homes-islamabad", {
         "Double-storey independent houses for medium-size families of 4 to 6 members. Single unit with 3 bedrooms and attached bathrooms. About 2,226 sq ft covered.",
       tables: [
         {
+          title: "Home details",
+          columns: ["Item", "Detail"],
+          rows: [
+            ["Plot size", "8 Marla"],
+            ["Storeys", "Double storey"],
+            ["Covered area", "About 2,226 sq ft"],
+            ["Bedrooms", "3, with attached bathrooms"],
+            ["Living", "Drawing room, dining, lounge"],
+            ["Other", "Kitchen, store, terrace, servant room, car porch"],
+            ["Best for", "Families of 4 to 6 members"],
+          ],
+        },
+        {
           title: "Price guide - 8 Marla home",
           columns: ["Price point", "Amount (PKR)", "Source & date"],
           rows: [
@@ -56,6 +69,18 @@ export default defineSociety("dha-homes-islamabad", {
       intro:
         "Single-storey independent houses, ideal for small families. About 1,024 sq ft covered; 2 bedrooms, kitchen, TV lounge, car porch.",
       tables: [
+        {
+          title: "Home details",
+          columns: ["Item", "Detail"],
+          rows: [
+            ["Plot size", "5 Marla"],
+            ["Storeys", "Single storey"],
+            ["Covered area", "About 1,024 sq ft"],
+            ["Bedrooms", "2"],
+            ["Other", "Kitchen, TV lounge, car porch"],
+            ["Best for", "Small families"],
+          ],
+        },
         {
           title: "Price guide - 5 Marla home",
           columns: ["Price point", "Amount (PKR)", "Source & date"],
@@ -144,7 +169,9 @@ export default defineSociety("dha-homes-islamabad", {
   progress: {
     timeline: [
       { when: "23 Dec 2018", update: "DHA Valley ballot held to hand over developed plots" },
-      { when: "Following year", update: "Another ballot projected for about 15,000 developed plots" },
+      { when: "Following year", update: "Another ballot projected for about 15,000 developed plots; about 13,000 plots developed each year" },
+      { when: "Works", update: "DHA Valley grid station finished; sewerage, water and roads being built in phases; work begun on a bridge linking DHA Valley with DHA Phase 5 and Islamabad Expressway via DHA Expressway" },
+      { when: "Past estimate", update: "The source compared these houses with Bahria Town Safari Valley and expected values to rise 70 to 100% once the Expressway is finished. That is a past estimate, not a guarantee" },
       { when: "Source page", update: "About 1,200 houses ready; possession 'very soon'" },
       { when: "Later reports", update: "Possession delayed, then planned in phases; gas and smooth road access still pending" },
       { when: "Q3 2026", update: "DHA Valley now Phase 7; DHA Homes are occupied, per an industry review of DHA announcements" },

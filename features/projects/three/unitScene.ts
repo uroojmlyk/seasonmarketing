@@ -1,4 +1,4 @@
-// FILE PATH: features/projects/three/unitScene.ts   (NEW)
+// FILE PATH: features/projects/three/unitScene.ts   (REPLACE)
 //
 // Ek apartment ka 3D plan (dollhouse: deewarein aadhi kati hui, upar se andar nazar aaye).
 // Deewarein, darwaze, khirkiyan aur furniture features/projects/plan.ts se (2D plan jaisa hi).
@@ -200,11 +200,24 @@ export function createUnitScene(canvas: HTMLCanvasElement, initial: UnitType, li
     const long = f.d > f.w; // lambai y (z) taraf
     switch (f.kind) {
       case "bed": {
-        box(f.w, 0.28, f.d, mats.oak, x, 0.14, z, 0.03);
-        box(f.w - 0.06, 0.22, f.d - 0.12, mats.fabricLight, x, 0.38, z + 0.04, 0.06);
-        box(f.w - 0.02, 0.08, f.d * 0.62, mats.duvet, x, 0.52, z + f.d * 0.19, 0.04);
-        box(f.w + 0.02, 0.06, 0.45, mats.throwBlanket, x, 0.57, z + f.d * 0.32, 0.02);
-        box(f.w + 0.1, 0.9, 0.08, mats.walnut, x, 0.55, z - f.d / 2 - 0.02, 0.02);
+        // Bistar ek group me: sirhana dayen deewar par ho to poora ghuma do
+        const L = f.headRight ? f.w : f.d;
+        const W = f.headRight ? f.d : f.w;
+        const g = new THREE.Group();
+        const add = (w: number, h: number, d: number, mat: THREE.Material, px: number, py: number, pz: number, r: number) => {
+          const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(r, h / 2, w / 2, d / 2)), mat);
+          m.position.set(px, py, pz);
+          m.castShadow = m.receiveShadow = true;
+          g.add(m);
+        };
+        add(W, 0.28, L, mats.oak, 0, 0.14, 0, 0.03);
+        add(W - 0.06, 0.22, L - 0.12, mats.fabricLight, 0, 0.38, 0.04, 0.06);
+        add(W - 0.02, 0.08, L * 0.62, mats.duvet, 0, 0.52, L * 0.19, 0.04);
+        add(W + 0.02, 0.06, 0.45, mats.throwBlanket, 0, 0.57, L * 0.32, 0.02);
+        add(W + 0.1, 0.9, 0.08, mats.walnut, 0, 0.55, -L / 2 - 0.02, 0.02);
+        g.position.set(x, 0, z);
+        if (f.headRight) g.rotation.y = -Math.PI / 2;
+        root.add(g);
         break;
       }
       case "pillow":
@@ -286,17 +299,18 @@ export function createUnitScene(canvas: HTMLCanvasElement, initial: UnitType, li
         box(f.w + 0.02, 0.04, f.d + 0.02, mats.ceramic, x, f.h, z);
         break;
       case "toilet": {
-        box(0.36, 0.38, 0.22, mats.ceramic, x, 0.19, z - f.d / 2 + 0.11, 0.05);
+        // Peeth dayen deewar par
+        box(0.2, 0.5, 0.38, mats.ceramic, x + f.w / 2 - 0.1, 0.25, z, 0.05);
         const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.15, 0.4, 20), mats.ceramic);
-        bowl.position.set(x, 0.2, z + 0.08);
+        bowl.position.set(x - 0.06, 0.2, z);
         bowl.castShadow = true;
         root.add(bowl);
         break;
       }
       case "shower": {
         box(f.w, 0.05, f.d, mats.ceramic, x, 0.025, z);
-        const gl = new THREE.Mesh(new THREE.BoxGeometry(0.02, 1.2, f.d), mats.glass);
-        gl.position.set(x - f.w / 2, 0.6, z);
+        const gl = new THREE.Mesh(new THREE.BoxGeometry(f.w * 0.56, 1.2, 0.02), mats.glass);
+        gl.position.set(x - f.w * 0.22, 0.6, z + (f.glassLow ? 1 : -1) * (f.d / 2));
         root.add(gl);
         break;
       }

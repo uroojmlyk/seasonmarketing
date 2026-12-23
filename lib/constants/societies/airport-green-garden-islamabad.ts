@@ -1,4 +1,4 @@
-// FILE PATH: lib/constants/societies/airport-green-garden-islamabad.ts   (NEW)
+// FILE PATH: lib/constants/societies/airport-green-garden-islamabad.ts   (REPLACE)
 import { defineSociety, STANDARD_DOCUMENTS } from "./define";
 
 export default defineSociety("airport-green-garden-islamabad", {
@@ -121,7 +121,7 @@ export default defineSociety("airport-green-garden-islamabad", {
   masterPlan: {
     title: "Airport Green Garden Master Plan",
     description:
-      "Residential plots (Block A open), farmhouses and commercial plots, with a 150 ft entrance road on Kashmir Highway next to Top City-1.",
+      "Residential blocks, farmhouses, commercial plots, Sky-line apartments and community facilities planned around a 150 ft main road, on Kashmir Highway next to Top City-1. Block A is open.",
     glance: [
       { label: "Location", value: "Kashmir Highway, next to Top City-1" },
       { label: "Main road", value: "150 ft" },
@@ -133,7 +133,7 @@ export default defineSociety("airport-green-garden-islamabad", {
   developer: {
     title: "Owner & Developer: Airport Green Garden (Pvt) Ltd",
     summary:
-      "Airport Green Garden is developed by Airport Green Garden (Pvt) Ltd. Office: Plot 24, G-11 Markaz. Phone: 051-2364058-59.",
+      "Airport Green Garden is developed by Airport Green Garden (Pvt) Ltd. It also announced Sky-line Apartments under the Naya Pakistan housing scheme. Office: Plot 24, Raja Haq Nawaz Plaza, G-11 Markaz. Phone: 051-2364058-59.",
     facts: [
       { label: "Developer", value: "Airport Green Garden (Pvt) Ltd" },
       { label: "Office", value: "Plot 24, G-11 Markaz" },
@@ -148,10 +148,15 @@ export default defineSociety("airport-green-garden-islamabad", {
     ],
   },
   facilities: [
-    { title: "Location", text: "On Kashmir Highway, next to Top City-1, near the new airport." },
-    { title: "Access", text: "150 ft entrance road." },
-    { title: "Security", text: "Confirm with developer." },
-    { title: "Utilities", text: "Confirm with developer." },
+    { title: "Access", text: "On Kashmir Highway next to Top City-1, near the new airport, with a 150 ft entrance road." },
+    { title: "Security", text: "Gated with security." },
+    { title: "Mosque", text: "Mosques in the society." },
+    { title: "Education", text: "School sites." },
+    { title: "Health", text: "Hospital / dispensary sites." },
+    { title: "Parks", text: "Parks and green areas." },
+    { title: "Commercial", text: "Commercial area." },
+    { title: "Utilities", text: "Water, electricity, gas, sewerage." },
+    { title: "Earthquake-safe", text: "EQRU-compliant design (per source)." },
   ],
   costs: {
     rows: [

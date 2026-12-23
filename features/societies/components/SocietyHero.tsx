@@ -1,31 +1,61 @@
 // FILE PATH: features/societies/components/SocietyHero.tsx   (REPLACE)
 //
-// Society page ka upar wala hissa (tasveer ke saath):
-// 1) Bari tasveer ki patti (covers.ts): breadcrumb, NOC chip aur naam tasveer par, neeche gehra saya
-//    taake naam har tasveer par parha jaye. Tasveer baaki saaf dikhti hai.
-// 2) Neeche safed hissa: summary, price, buttons (baayen) aur "At a glance" card (daayen, tasveer par
-//    thora chadha hua). Saara data safed par, parhna aasan.
-// 3) "Before you invest" note, phir sticky section nav.
+// 1) SocietyHero: tasveer ki patti. Naam, NOC, shuru ki qeemat aur do buttons, sab tasveer par.
+//    Neeche ka kinara khali: us par payment plan chadha hota hai (PaymentSections).
+// 2) SocietyGlance: payment plan ke baad khulasa, 8 facts aur "Before you invest".
 
 import Image from "next/image";
 import Link from "next/link";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 import { coverOf } from "@/lib/constants/societies/covers";
 import type { Society } from "@/lib/constants/societies/types";
 import { SEASON, whatsappLink } from "@/lib/constants/season";
-import { BlueprintGrid, FactList, NocChip, WhatsAppIcon, expandUnits } from "./SocietyUI";
-import { JumpNav } from "./JumpNav";
+import { NocChip, WhatsAppIcon, expandUnits } from "./SocietyUI";
 
-export function SocietyHero({
-  society,
-  jump,
-  toggle,
-}: {
-  society: Society;
-  jump: { id: string; label: string }[];
-  /** Standard / overseas view ka link (sticky nav ke daayen) */
-  toggle?: { href: string; label: string };
-}) {
+export function SocietyHero({ society }: { society: Society }) {
   const wa = whatsappLink(`Hi Season Marketing, I want the payment plan for ${society.name}.`);
+  const cover = coverOf(society.slug);
+  return (
+    <section className="relative overflow-hidden bg-night text-white">
+      {cover && <Image src={cover.hero} alt={cover.label ?? society.name} fill priority sizes="100vw" className="object-cover object-center" />}
+      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-night/85 via-night/50 to-night/10" />
+      <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-night/75 via-transparent to-night/55" />
+      <div className="relative mx-auto max-w-6xl px-4 pb-24 pt-24 sm:px-6 sm:pb-28 sm:pt-28 lg:px-8">
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-2 text-[13px] text-white/80">
+          <Link href="/societies" className="hover:text-white">
+            Societies
+          </Link>
+          <span aria-hidden="true">/</span>
+          <Link href={`/societies?city=${society.city}`} className="hover:text-white">
+            {society.cityLabel}
+          </Link>
+        </nav>
+        <h1 className="mt-2 max-w-3xl break-words font-wide text-[2rem] font-semibold leading-[1.05] [text-shadow:0_2px_24px_rgba(0,0,0,0.45)] sm:text-[2.7rem]">{society.name}</h1>
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-3">
+          <span className="rounded-full bg-white">
+            <NocChip state={society.nocState} label={society.nocLabel} light />
+          </span>
+          <p className="text-[15px] text-white/85">
+            {expandUnits(society.startsFrom.label)} <span className="font-semibold text-white">{society.startsFrom.value}</span>
+          </p>
+        </div>
+        <a
+          href={wa}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-4 inline-flex h-11 items-center gap-2 rounded-xl bg-brand-500 px-5 text-[15px] font-semibold text-white transition-colors duration-200 hover:bg-brand-600"
+        >
+          <WhatsAppIcon className="h-4 w-4" />
+          Get the payment plan
+        </a>
+        {cover?.label && !cover.photo && <p className="absolute right-4 top-24 text-[11.5px] text-white/70 sm:right-6 sm:top-28 lg:right-8">{cover.label}</p>}
+      </div>
+    </section>
+  );
+}
+
+export function SocietyGlance({ society }: { society: Society }) {
   const trust = [
     SEASON.legalName,
     SEASON.agentRegNo && `Agent registration ${SEASON.agentRegNo}`,
@@ -33,111 +63,34 @@ export function SocietyHero({
     SEASON.office,
     "Free site visit",
   ].filter(Boolean) as string[];
-
-  const cover = coverOf(society.slug);
-
   return (
-    <>
-      {/* 1) Tasveer ki bari patti: naam aur NOC tasveer par (neeche gehra saya), baaki tasveer saaf dikhe */}
-      <section className="relative overflow-hidden bg-night text-white">
-        {cover && <Image src={cover.hero} alt={`${society.name}, ${cover.photo ? "photo" : "illustration"}`} fill priority sizes="100vw" className="animate-kenburns object-cover object-center" />}
-        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-night/85 via-night/45 to-transparent" />
-        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-night/70 via-transparent to-night/50" />
-        {/* Content navbar ke foran neeche se shuru (pehle tasveer ke neeche tak jata tha) */}
-        <div className="relative mx-auto flex min-h-[340px] max-w-6xl flex-col px-4 pb-24 pt-24 sm:min-h-[380px] sm:px-6 sm:pt-28 lg:min-h-[400px] lg:px-8 lg:pb-28">
-          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-2 text-[13px] text-white/80">
-            <Link href="/societies" className="hover:text-white">
-              Societies
-            </Link>
-            <span aria-hidden="true">/</span>
-            <Link href={`/societies?city=${society.city}`} className="hover:text-white">
-              {society.cityLabel}
-            </Link>
-            <span aria-hidden="true">/</span>
-            <span className="text-white">{society.name}</span>
-          </nav>
-          <div className="mt-5 flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-white/95">
-              <NocChip state={society.nocState} label={society.nocLabel} light />
-            </span>
-            <span className="hidden rounded-full bg-night/55 px-3 py-1.5 text-[12.5px] text-white/90 backdrop-blur sm:inline-block">
-              {society.plansPeriod}, checked {society.updated}
-            </span>
-          </div>
-          <h1 className="mt-4 max-w-4xl break-words font-wide text-[2.3rem] font-semibold leading-[1.02] [text-shadow:0_2px_24px_rgba(0,0,0,0.45)] sm:text-5xl lg:text-[3.6rem]">{society.name}</h1>
-          <span aria-hidden="true" className="mt-5 block h-1 w-16 rounded-full bg-gradient-to-r from-brand-500 to-[#ffb37a]" />
-          {cover && !cover.photo && <span className="absolute bottom-4 left-4 hidden text-[11px] font-medium text-white/70 sm:left-6 sm:block lg:left-8">Illustration, not an actual photo</span>}
-        </div>
-      </section>
-
-      {/* 2) Saaf safed hissa: summary, price, buttons, aur "At a glance" (tasveer ke upar thora chadha hua) */}
-      <section className="bg-gradient-to-b from-[#fff4ea] to-marble">
-        <div className="mx-auto max-w-6xl px-4 pb-10 sm:px-6 lg:px-8 lg:pb-14">
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-14">
-            <div className="min-w-0 pt-8 lg:pt-10">
-              <p className="mb-3 text-[12.5px] text-night/55 sm:hidden">
-                {society.plansPeriod}, checked {society.updated}
-                {cover && !cover.photo ? ". Top picture is an illustration." : ""}
-              </p>
-              <p className="max-w-xl text-[15.5px] leading-relaxed text-night/80 sm:text-[17px]">{society.summary}</p>
-
-              <div className="mt-7 flex flex-wrap items-end gap-x-8 gap-y-5">
-                <div>
-                  <p className="text-[13px] text-night/55">{expandUnits(society.startsFrom.label)}</p>
-                  <p className="mt-1 font-wide text-3xl font-semibold tabular-nums text-brand-600 sm:text-[2.4rem]">{society.startsFrom.value}</p>
-                </div>
-                <div className="flex flex-wrap gap-2.5">
-                  <a
-                    href={wa}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-brand-500 px-6 text-[15px] font-semibold text-white shadow-[0_12px_28px_-12px_rgba(255,106,0,0.9)] transition-[background-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:bg-brand-600 hover:shadow-[0_16px_34px_-12px_rgba(255,106,0,1)]"
-                  >
-                    <WhatsAppIcon className="h-4 w-4" />
-                    Get the payment plan
-                  </a>
-                  <a href="#payment" className="inline-flex h-12 items-center justify-center rounded-full bg-white px-6 text-[15px] font-semibold text-night ring-1 ring-night/15 transition-[background-color,color,transform] duration-200 hover:-translate-y-0.5 hover:bg-night hover:text-white">
-                    See prices
-                  </a>
-                </div>
-              </div>
-
-              <div className="mt-8 flex flex-wrap gap-x-6 gap-y-1.5 border-t border-night/10 pt-4 text-[12.5px] text-night/55">
-                {trust.map((t) => (
-                  <span key={t}>{t}</span>
-                ))}
-              </div>
+    <section className="pt-10 sm:pt-12">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+        <h2 className="font-wide text-[1.45rem] font-semibold leading-tight text-night sm:text-[1.7rem]">About {society.name}</h2>
+        <p className="mt-3 max-w-3xl text-[15.5px] leading-relaxed text-night/75">{society.summary}</p>
+        <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 border-y border-night/10 py-6 lg:grid-cols-4">
+          {society.heroFacts.map((f, i) => (
+            <div key={`${f.label}-${i}`} className="min-w-0">
+              <dt className="text-[13px] text-night/55">{f.label}</dt>
+              <dd className="mt-0.5 break-words text-[15px] font-semibold leading-snug text-night">{expandUnits(f.value)}</dd>
             </div>
-
-            <div className="relative self-start overflow-hidden rounded-[22px] bg-white shadow-[0_30px_60px_-30px_rgba(255,106,0,0.45)] ring-1 ring-brand-500/20 lg:-mt-24">
-              <BlueprintGrid />
-              <div className="relative h-1.5 bg-gradient-to-r from-brand-500 to-[#ffb37a]" />
-              <div className="relative p-6 sm:p-7">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-[14px] font-bold text-brand-700">At a glance</p>
-                  <p className="text-[11.5px] text-night/45">Checked by Season Marketing</p>
-                </div>
-                <div className="mt-3">
-                  <FactList rows={society.heroFacts} />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {society.caution && (
-        <section className="bg-[#b7791f]/10">
-          <div className="mx-auto max-w-6xl px-4 py-4 sm:px-6 lg:px-8">
-            <p className="text-[14px] leading-relaxed text-[#6b4a14]">
+          ))}
+        </dl>
+        <p className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-night/55">
+          {trust.map((t) => (
+            <span key={t}>{t}</span>
+          ))}
+        </p>
+        {society.caution && (
+          <div className="mt-6 flex gap-3 rounded-2xl bg-[#b7791f]/10 px-5 py-4 text-[14.5px] leading-relaxed text-[#6b4a14]">
+            <FontAwesomeIcon icon={faTriangleExclamation} className="mt-1 h-4 w-4 shrink-0" />
+            <p>
               <span className="font-semibold">Before you invest: </span>
               {society.caution}
             </p>
           </div>
-        </section>
-      )}
-
-      <JumpNav items={jump} toggle={toggle} />
-    </>
+        )}
+      </div>
+    </section>
   );
 }

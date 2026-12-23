@@ -1,4 +1,4 @@
-// FILE PATH: lib/constants/societies/registry.ts   (FINAL)
+// FILE PATH: lib/constants/societies/registry.ts   (REPLACE)
 import type { CitySlug, SocietyMeta } from "./types";
 
 export const CITIES: { slug: CitySlug; label: string }[] = [
@@ -122,7 +122,7 @@ export const SOCIETY_REGISTRY: SocietyMeta[] = [
     nocState: "partial",
     nocLabel: "Phase 1 CDA sector · Phase 2 NOC pending",
     startsFrom: { label: "Phase 2, 5 Marla", value: "PKR 30.8 lakh" },
-    sizes: "5 Marla to 1 Kanal, apartments, shops, villas",
+    sizes: "5 Marla to 2 Kanal, resale plots",
     authority: "CDA, MPCHS",
     cardSummary:
       "CDA sector B-17 at the foot of the Margalla Hills between GT Road and the M-1, plus Multi Gardens Phase 2 on Chakri Road.",
@@ -173,7 +173,7 @@ export const SOCIETY_REGISTRY: SocietyMeta[] = [
     cityLabel: "Islamabad",
     nocState: "approved",
     nocLabel: "RDA approved",
-    startsFrom: { label: "Block B-1, 5 Marla", value: "PKR 80.2 lakh" },
+    startsFrom: { label: "Block C, 5 Marla (resale)", value: "PKR 60 lakh" },
     sizes: "5 Marla - 1 Kanal, commercial",
     authority: "RDA",
     cardSummary:
@@ -186,7 +186,7 @@ export const SOCIETY_REGISTRY: SocietyMeta[] = [
     cityLabel: "Islamabad",
     nocState: "unconfirmed",
     nocLabel: "NOC in progress (not RDA approved)",
-    startsFrom: { label: "5.56 Marla", value: "PKR 27.9 lakh" },
+    startsFrom: { label: "5.56 Marla, full payment", value: "PKR 27.9 lakh" },
     sizes: "5 Marla - 2 Kanal, commercial",
     authority: "RDA (pending)",
     cardSummary:
@@ -210,13 +210,13 @@ export const SOCIETY_REGISTRY: SocietyMeta[] = [
     name: "Rahman Enclave",
     city: "islamabad",
     cityLabel: "Islamabad",
-    nocState: "unconfirmed",
-    nocLabel: "Planned under CDA by-laws (confirm)",
-    startsFrom: { label: "Ask developer", value: "On request" },
-    sizes: "Residential plots (ask for current sizes)",
-    authority: "CDA (by-laws)",
+    nocState: "partial",
+    nocLabel: "CDA NOC issued · 31 Dec 2019",
+    startsFrom: { label: "10 Marla (resale)", value: "PKR 2.2 crore" },
+    sizes: "5 Marla to 1.5 Kanal, commercial",
+    authority: "CDA",
     cardSummary:
-      "Flagship gated community by Bin Abdur Rahman (Pvt) Ltd on Lehtrar Road, Zone IV, Islamabad. 705.68 Kanal.",
+      "705.68-Kanal gated community by Bin Abdur Rahman (Pvt) Ltd on Lehtrar Road, Zone IV. CDA NOC issued; show-cause notice of March 2026 to be settled.",
   },
   {
     slug: "al-hamra-avenue-islamabad",
@@ -281,7 +281,7 @@ export const SOCIETY_REGISTRY: SocietyMeta[] = [
     sizes: "3.5 Marla to 1 Kanal, villas, farmhouses",
     authority: "PHATA",
     cardSummary:
-      "A housing society of about 15,000 kanals by Kingdom Group, near the New Islamabad International Airport and the M-2 Chakri Interchange, linked with the Naya.",
+      "A housing society of about 15,000 kanals by Kingdom Group, near the New Islamabad International Airport and the M-2 Chakri Interchange.",
   },
   {
     slug: "mumtaz-city-islamabad",
@@ -294,7 +294,7 @@ export const SOCIETY_REGISTRY: SocietyMeta[] = [
     sizes: "5 Marla to 1.8 Kanal, farmhouses",
     authority: "RDA",
     cardSummary:
-      "A walled, master-planned community on Kashmir Highway, about 10 minutes from the New Islamabad International Airport, planned by a renowned team of town.",
+      "A walled, master-planned community on Kashmir Highway, about 10 minutes from the New Islamabad International Airport.",
   },
   {
     slug: "nova-city-islamabad",
@@ -307,7 +307,7 @@ export const SOCIETY_REGISTRY: SocietyMeta[] = [
     sizes: "5 Marla to 1 Kanal, villas",
     authority: "Not stated",
     cardSummary:
-      "A master-planned residential community by NOVA Group on Main GT Road near the twin cities, with residential and commercial plots, designer villas, a gated.",
+      "A master-planned residential community by NOVA Group on Main GT Road near the twin cities, with residential and commercial plots and designer villas.",
   },
   {
     slug: "new-city-paradise-islamabad",

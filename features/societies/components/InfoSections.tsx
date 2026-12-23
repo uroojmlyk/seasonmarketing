@@ -1,4 +1,4 @@
-// FILE PATH: features/societies/components/InfoSections.tsx   (FINAL FIX)
+// FILE PATH: features/societies/components/InfoSections.tsx   (REPLACE)
 
 import type { Society } from "@/lib/constants/societies/types";
 import { Callout, Card, DataTable, FactTable, Section } from "./SocietyUI";
@@ -10,7 +10,7 @@ type P = { society: Society; index: number };
 export function LegalSection({ society, index }: P) {
   const { legal } = society;
   return (
-    <Section id="legal" index={index} eyebrow="NOC & approval" title={`${society.name} Legal Status`}>
+    <Section id="legal" index={index} title="NOC and approval" short={society.nocLabel} open>
       <div className="grid gap-4 lg:grid-cols-2">
         {legal.rows.length > 0 && <FactTable rows={legal.rows} />}
         <Card>
@@ -33,28 +33,24 @@ export function LocationSection({ society, index }: P) {
     : null;
 
   return (
-    <Section id="location" index={index} eyebrow="Location" title={`${society.name} Location`}>
+    <Section id="location" index={index} title="Location and map" short={location.driveTimes.slice(0, 3).map((d) => `${d.label}: ${d.time}`).join(", ")}>
       <div className="grid gap-5 lg:grid-cols-2 lg:gap-6">
         <div className="min-w-0">
           <p className="text-[15px] leading-relaxed text-night/80">{location.intro}</p>
           {location.driveTimes.length > 0 && (
-            <div className="mt-4 grid grid-cols-2 gap-2">
+            <ul className="mt-4 grid gap-x-8 sm:grid-cols-2">
               {location.driveTimes.map((d, i) => (
-                <div key={`${d.time}-${i}`} className="min-w-0 rounded-2xl border border-night/10 bg-white px-4 py-3.5">
-                  <p className="font-wide text-xl font-semibold leading-tight text-night">{d.time}</p>
-                  <p className="mt-0.5 break-words text-[13px] font-medium text-night/70">{d.label}</p>
-                </div>
+                <li key={`${d.time}-${i}`} className="flex min-w-0 items-baseline justify-between gap-3 border-b border-night/[0.08] py-2.5 text-[14.5px]">
+                  <span className="min-w-0 break-words text-night/75">{d.label}</span>
+                  <span className="shrink-0 font-semibold text-night">{d.time}</span>
+                </li>
               ))}
-            </div>
+            </ul>
           )}
           {location.nearby.length > 0 && (
             <>
               <h3 className="mt-5 text-[15px] font-semibold text-night">Nearby</h3>
-              <ul className="mt-2 flex flex-wrap gap-2">
-                {location.nearby.map((n) => (
-                  <li key={n} className="rounded-full bg-white px-3.5 py-1.5 text-[13px] font-medium text-night ring-1 ring-night/10">{n}</li>
-                ))}
-              </ul>
+              <p className="mt-1.5 text-[14.5px] leading-relaxed text-night/75">{location.nearby.join(", ")}</p>
             </>
           )}
         </div>
@@ -87,7 +83,7 @@ export function MasterPlanSection({ society, index }: P) {
   const mp = society.masterPlan;
   const hasImage = Boolean(mp.image);
   return (
-    <Section id="masterplan" index={index} eyebrow="Master plan" title={mp.title || `${society.name} Master Plan`}>
+    <Section id="masterplan" index={index} title="Master plan" short={mp.glance.slice(0, 2).map((g) => `${g.label}: ${g.value}`).join(", ") || mp.description}>
       <div className={hasImage ? "grid gap-5 lg:grid-cols-2 lg:gap-6" : ""}>
         {hasImage && (
           <div className="overflow-hidden rounded-2xl border border-night/10 bg-white">
@@ -132,7 +128,7 @@ export function MasterPlanSection({ society, index }: P) {
 export function DeveloperSection({ society, index }: P) {
   const d = society.developer;
   return (
-    <Section id="developer" index={index} eyebrow="Owner & developer" title={d.title || "Owner & Developer"}>
+    <Section id="developer" index={index} title="Owner and developer" short={d.facts[0] ? `${d.facts[0].label}: ${d.facts[0].value}` : d.title}>
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <p className="text-[15px] leading-relaxed text-night/80">{d.summary}</p>
@@ -161,8 +157,9 @@ export function DeveloperSection({ society, index }: P) {
 /* ---------- Development progress ---------- */
 
 export function ProgressSection({ society, index }: P) {
+  const last = society.progress.timeline[society.progress.timeline.length - 1];
   return (
-    <Section id="progress" index={index} eyebrow="Development & news" title="Development & News">
+    <Section id="progress" index={index} title="Development and news" short={last ? `${last.when}: ${last.update}` : undefined}>
       <DataTable columns={["When / item", "Update"]} rows={society.progress.timeline.map((t) => [t.when, t.update])} />
     </Section>
   );
@@ -172,10 +169,10 @@ export function ProgressSection({ society, index }: P) {
 
 export function FacilitiesSection({ society, index }: P) {
   return (
-    <Section id="facilities" index={index} eyebrow="Facilities" title="Features & Amenities">
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+    <Section id="facilities" index={index} title="Facilities" short={society.facilities.map((f) => f.title).join(", ")}>
+      <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
         {society.facilities.map((f, i) => (
-          <div key={`${f.title}-${i}`} className="min-w-0 rounded-2xl border border-night/10 bg-white px-5 py-4">
+          <div key={`${f.title}-${i}`} className="min-w-0 border-l-2 border-brand-400 pl-4">
             <h3 className="text-[15px] font-semibold text-night">{f.title}</h3>
             <p className="mt-0.5 text-sm leading-snug text-night/70">{f.text}</p>
           </div>
@@ -190,7 +187,7 @@ export function FacilitiesSection({ society, index }: P) {
 export function CostsSection({ society, index }: P) {
   const c = society.costs;
   return (
-    <Section id="costs" index={index} eyebrow="Charges & transfer" title={c.title || "Charges, Possession & Transfer"}>
+    <Section id="costs" index={index} title="Charges, possession and transfer" short={c.rows[0] ? `${c.rows[0].label}: ${c.rows[0].value}` : undefined}>
       <div className="grid gap-4 lg:grid-cols-2">
         <DataTable columns={["Item", "Detail"]} rows={c.rows.map((r) => [r.label, r.value])} />
         {c.verifySteps.length > 0 && (

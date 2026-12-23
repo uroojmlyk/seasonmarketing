@@ -1,4 +1,4 @@
-// FILE PATH: lib/constants/projects/types.ts   (NEW)
+// FILE PATH: lib/constants/projects/types.ts   (REPLACE)
 //
 // High-rise project explorer ka data (video jaisa: Location > Building > Floor plan > Unit > Rooms).
 // Har cheez data se banti hai: tower ki manzilen, floor par units, har unit type ke kamre.
@@ -32,8 +32,11 @@ export interface UnitType {
   rooms: Room[];
   /** Balcony (bahar ki taraf), meter me: x aur chaurai */
   balcony?: { x: number; w: number };
-  /** Kamron ki tasveerein (official renders aane par yahan) */
-  gallery: { room: string; src: string }[];
+  /**
+   * "Go inside" ki 360 tasveeron ka folder, jaise "/images/projects/season-heights/type-3".
+   * Us me har kamre ki <kamra>.webp (naam walkStops se) aur upar se plan.webp. Na ho to sirf 3D plan dikhta hai.
+   */
+  walk?: string;
   priceNote: string;
 }
 

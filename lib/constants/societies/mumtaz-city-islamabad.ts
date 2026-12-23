@@ -1,4 +1,5 @@
-// FILE PATH: lib/constants/societies/mumtaz-city-islamabad.ts   (NEW)
+// FILE PATH: lib/constants/societies/mumtaz-city-islamabad.ts   (REPLACE)
+// Data: "Mumtaz City Islamabad / Pindi" PDF (master plan Mar 2021, checked Nov 2026).
 import { defineSociety } from "./define";
 
 export default defineSociety("mumtaz-city-islamabad", {
@@ -13,51 +14,10 @@ export default defineSociety("mumtaz-city-islamabad", {
     { label: "Blocks", value: "Chenab, Ravi, Indus, Executive" },
     { label: "Newer blocks", value: "Jhelum, Neelum" },
     { label: "Master plan area", value: "3,484.09 Kanal" },
-    { label: "Plot sizes", value: "3.5 Marla - 1.8 Kanal" },
     { label: "Possession", value: "Chenab first; others ongoing" },
-    { label: "Plot sizes", value: "20 standard sizes" },
   ],
   caution: "The society's website has no plot prices, payment plan or block-wise plot table. Block details and prices here come from press reports and 2026 listings. The NOC is from RDA (reported for 3,328 Kanal), while the master plan shows 3,484.09 Kanal; ask which parts are covered.",
-  planIntro: {
-    title: "",
-    text: "",
-    tables: [
-      {
-        title: "",
-        columns: [
-          "All plot sizes on the master plan",
-          "The master plan lists 20 residential plot sizes. Marla names are approximate (1 Kanal = 4,500 sq ft); 25 × 50 is sold as 5 Marla.",
-        ],
-        rows: [],
-      },
-      {
-        title: "",
-        columns: ["Plot (ft)", "Area (sq ft)", "Approx. size"],
-        rows: [
-          ["90 × 90", "8,100", "≈ 1.8 Kanal"],
-          ["85 × 90", "7,650", "≈ 1.7 Kanal"],
-          ["70 × 90", "6,300", "≈ 1.4 Kanal"],
-          ["40 × 80", "3,200", "≈ 14 Marla"],
-          ["55 × 82", "4,510", "≈ 1.0 Kanal"],
-          ["60 × 105", "6,300", "≈ 1.4 Kanal"],
-          ["40 × 70", "2,800", "≈ 12.5 Marla"],
-          ["60 × 90", "5,400", "≈ 1.2 Kanal"],
-          ["60 × 89", "5,340", "≈ 1.2 Kanal"],
-          ["50 × 90", "4,500", "1 Kanal"],
-          ["40 × 90", "3,600", "16 Marla"],
-          ["40 × 75", "3,000", "≈ 13.5 Marla"],
-          ["30 × 70", "2,100", "≈ 9.5 Marla"],
-          ["30 × 60", "1,800", "8 Marla"],
-          ["30 × 55", "1,650", "≈ 7.5 Marla"],
-          ["30 × 50", "1,500", "6 Marla"],
-          ["35 × 80", "2,800", "≈ 12.5 Marla"],
-          ["25 × 50", "1,250", "5 Marla"],
-          ["25 × 45", "1,125", "≈ 5 Marla"],
-          ["20 × 40", "800", "≈ 3.5 Marla"],
-        ],
-      },
-    ],
-  },
+  planIntro: { title: "Resale prices, 20 plot sizes", text: "The master plan lists 20 residential plot sizes (full list in the Master plan section). Marla names are approximate (1 Kanal = 4,500 sq ft); 25 x 50 is sold as 5 Marla. Prices below are November 2026 resale listings." },
   blocks: [
     {
       id: "chenab-block",
@@ -70,24 +30,24 @@ export default defineSociety("mumtaz-city-islamabad", {
       intro: "The largest block of Mumtaz City and the first where possession was handed over; development is almost complete. The Avalon Residencia villas are being launched here.",
       tables: [
         {
-          title: "Plot sizes seen in this block",
-          columns: ["Size", "Plot (ft)"],
-          rows: [
-            ["5 Marla", "25 × 50"],
-            ["8 Marla", "30 × 60"],
-            ["10 Marla", "35 × 70 (per listings)"],
-            ["1 Kanal", "50 × 90"],
-          ],
-          note: "Block-wise plot schedule is not published; sizes from listings.",
-        },
-        {
           title: "Resale prices seen (Nov 2026 listings)",
           columns: ["Plot", "Asking price (PKR)"],
           rows: [
-            ["8 Marla (30 × 60)", "15,000,000"],
-            ["1 Kanal (50 × 90)", "20,000,000"],
+            ["8 Marla (30 x 60)", "15,000,000"],
+            ["1 Kanal (50 x 90)", "20,000,000"],
           ],
           note: "Zameen listings; indicative only.",
+        },
+        {
+          title: "Plot sizes seen in this block",
+          columns: ["Size", "Plot (ft)"],
+          rows: [
+            ["5 Marla", "25 x 50"],
+            ["8 Marla", "30 x 60"],
+            ["10 Marla", "35 x 70 (per listings)"],
+            ["1 Kanal", "50 x 90"],
+          ],
+          note: "Block-wise plot schedule is not published; sizes from listings.",
         },
       ],
       askNote: "No payment plan is published on the society's website. Ask Season Marketing for the current price list or resale prices.",
@@ -126,20 +86,20 @@ export default defineSociety("mumtaz-city-islamabad", {
       intro: "The centrally located block, where every street is 60 ft wide. The society's Building & Design and record office is here (Plot 8-A, Street 1-B).",
       tables: [
         {
-          title: "Plot sizes seen in this block",
-          columns: ["Size", "Plot (ft)"],
-          rows: [
-            ["16 Marla", "40 × 90"],
-            ["5 Marla", "25 × 50 (possession-ready, per reports)"],
-          ],
-        },
-        {
           title: "Resale prices seen (Nov 2026 listings)",
           columns: ["Plot", "Asking price (PKR)"],
           rows: [
-            ["16 Marla (40 × 90)", "21,000,000"],
+            ["16 Marla (40 x 90)", "21,000,000"],
           ],
           note: "Zameen listings; indicative only.",
+        },
+        {
+          title: "Plot sizes seen in this block",
+          columns: ["Size", "Plot (ft)"],
+          rows: [
+            ["16 Marla", "40 x 90"],
+            ["5 Marla", "25 x 50 (possession-ready, per reports)"],
+          ],
         },
       ],
       askNote: "No payment plan is published on the society's website. Ask Season Marketing for the current price list or resale prices.",
@@ -158,11 +118,11 @@ export default defineSociety("mumtaz-city-islamabad", {
           title: "Plot sizes on the master plan for large plots",
           columns: ["Plot (ft)", "Area (sq ft)"],
           rows: [
-            ["90 × 90", "8,100"],
-            ["85 × 90", "7,650"],
-            ["70 × 90", "6,300"],
-            ["60 × 105", "6,300"],
-            ["60 × 90", "5,400"],
+            ["90 x 90", "8,100"],
+            ["85 x 90", "7,650"],
+            ["70 x 90", "6,300"],
+            ["60 x 105", "6,300"],
+            ["60 x 90", "5,400"],
           ],
           note: "Which large sizes fall in this block is not published.",
         },
@@ -183,7 +143,7 @@ export default defineSociety("mumtaz-city-islamabad", {
           title: "Resale prices seen (Nov 2026 listings)",
           columns: ["Plot", "Asking price (PKR)"],
           rows: [
-            ["5 Marla (25 × 50), Jhelum Block", "6,000,000 - 6,800,000"],
+            ["5 Marla (25 x 50), Jhelum Block", "6,000,000 - 6,800,000"],
           ],
           note: "Zameen listings; indicative only.",
         },
@@ -216,7 +176,6 @@ export default defineSociety("mumtaz-city-islamabad", {
   ],
   legal: {
     rows: [
-      { label: "Item", value: "Detail" },
       { label: "Approving authority", value: "Rawalpindi Development Authority (RDA)" },
       { label: "NOC issued", value: "9 Oct 2018 (reported)" },
       { label: "Area under NOC", value: "3,328 Kanal (reported)" },
@@ -228,7 +187,7 @@ export default defineSociety("mumtaz-city-islamabad", {
     warning: "Ask Mumtaz City for the RDA NOC letter and check the area it covers against the master plan.",
   },
   location: {
-    intro: "In the heart of nature on Kashmir Highway, about a 10- minute drive from the New Islamabad International Airport. The master plan shows the 60 m wide corridor along the south side, an interchange to the east, and Top City-1 across the road.",
+    intro: "In the heart of nature on Kashmir Highway, about a 10-minute drive from the New Islamabad International Airport. The master plan shows the 60 m wide corridor along the south side, an interchange to the east, and Top City-1 across the road.",
     driveTimes: [
       { time: "~10 min", label: "New Islamabad International Airport" },
       { time: "On", label: "Kashmir Highway (60 m corridor)" },
@@ -236,39 +195,25 @@ export default defineSociety("mumtaz-city-islamabad", {
       { time: "Near", label: "Nova City, University Town" },
     ],
     nearby: ["Top City-1", "Nova City", "University Town", "Pind Nasrala", "Dhok Waracha", "Dhok Dhumman"],
+    mapQuery: "Mumtaz City Islamabad",
   },
   masterPlan: {
     title: "Mumtaz City Master Plan",
-    description: "",
-    glance: [],
-    blockMaps: ["Chenab Block", "Ravi Block", "Indus Block", "Executive Block", "Jhelum & Neelum"],
+    description: "Spread over a serene landscape, the plan mixes world-class amenities with green open spaces. Main roads include the 100-ft Alama Iqbal Avenue, Fatima Jinnah Avenue and Sir Syed Ahmed Khan Avenue, with a central roundabout. A solid-waste site, graveyard, schools, mosques and green belts are marked.",
+    glance: [
+      { label: "Master plan area", value: "3,484.09 Kanal" },
+      { label: "Area under NOC", value: "3,328 Kanal (reported)" },
+      { label: "Main avenues", value: "100 ft" },
+      { label: "Layout plan PDF", value: "On mumtazcity.com" },
+    ],
     tables: [
-      {
-        title: "",
-        columns: [
-          "Spread over a serene landscape, the plan mixes world- class amenities with green open spaces. Main roads include the 100-ft Alama Iqbal Avenue, Fatima Jinnah Avenue and Sir Syed Ahmed Khan Avenue, with a central roundabout. A solid-waste site, graveyard, schools, mosques and green belts are marked.",
-          "Map legend - land uses",
-        ],
-        rows: [],
-        note: "mumtazcity.com]",
-      },
+      { title: "All plot sizes on the master plan", columns: ["Plot (ft)", "Area (sq ft)", "Approx. size"], rows: [["90 x 90", "8,100", "≈ 1.8 Kanal"], ["85 x 90", "7,650", "≈ 1.7 Kanal"], ["70 x 90", "6,300", "≈ 1.4 Kanal"], ["40 x 80", "3,200", "≈ 14 Marla"], ["55 x 82", "4,510", "≈ 1.0 Kanal"], ["60 x 105", "6,300", "≈ 1.4 Kanal"], ["40 x 70", "2,800", "≈ 12.5 Marla"], ["60 x 90", "5,400", "≈ 1.2 Kanal"], ["60 x 89", "5,340", "≈ 1.2 Kanal"], ["50 x 90", "4,500", "1 Kanal"], ["40 x 90", "3,600", "16 Marla"], ["40 x 75", "3,000", "≈ 13.5 Marla"], ["30 x 70", "2,100", "≈ 9.5 Marla"], ["30 x 60", "1,800", "8 Marla"], ["30 x 55", "1,650", "≈ 7.5 Marla"], ["30 x 50", "1,500", "6 Marla"], ["35 x 80", "2,800", "≈ 12.5 Marla"], ["25 x 50", "1,250", "5 Marla"], ["25 x 45", "1,125", "≈ 5 Marla"], ["20 x 40", "800", "≈ 3.5 Marla"]] },
     ],
-    notes: [
-      "Item",
-      "Plots in 20 sizes (90×90 down to 20×40 ft)",
-      "Odd-size plots",
-      "Farm houses",
-      "Apartments",
-      "Commercial",
-      "Commercialised area",
-      "Open space & parks",
-      "Public buildings (schools, mosques, clinics)",
-      "Graveyard",
-      "Roads",
-    ],
+    notes: ["Land uses in the map legend: plots in 20 sizes (90x90 down to 20x40 ft), odd-size plots, farm houses, apartments, commercial, commercialised area, open space and parks, public buildings (schools, mosques, clinics), graveyard and roads."],
+    blockMaps: ["Chenab Block", "Ravi Block", "Indus Block", "Executive Block", "Jhelum & Neelum"],
   },
   developer: {
-    title: "Owner & Developer",
+    title: "Owner & Developer: Mumtaz Construction Company",
     summary: "Mumtaz City is developed by Mumtaz Construction Company (Pvt) Ltd (MCC), with Chenab Builders, per press reports. It aims to offer an international-standard community lifestyle at affordable rates for Islamabad's rising middle class.",
     facts: [
       { label: "Developer", value: "Mumtaz Construction Company (Pvt) Ltd" },
@@ -276,52 +221,31 @@ export default defineSociety("mumtaz-city-islamabad", {
       { label: "Partner", value: "Asim Mumtaz Butt" },
       { label: "Group CFO", value: "Raheel Arshad" },
       { label: "Manager Operations", value: "Fawad Javaid Syed" },
-      {
-        label: "Head office",
-        value: "Office 4, Ground Floor, Evacuee Trust Complex, Agha Khan Road, F-5/1, Islamabad",
-      },
+      { label: "Head office", value: "Office 4, Ground Floor, Evacuee Trust Complex, Agha Khan Road, F-5/1, Islamabad" },
       { label: "Site office", value: "Plot 8-A, Street 1-B, Indus Block, Mumtaz City" },
       { label: "Phone / email", value: "+92 51 272 9902-6 · info@mumtazcity.com" },
-      { label: "Past projects", value: "[Not listed on the website]" },
+      { label: "Past projects", value: "Not listed on the website" },
     ],
-    projects: [],
-    notes: [
-      "Managing Partner's message - Aqil Jamal Butt",
-      "Pakistan has great potential, and city dwellers increasingly want luxury, quality and safety. Mumtaz City brings 21st- century facilities with a peaceful setting, focused on convenience, quality and security, in line with its values of honesty, integrity, innovation and commitment.",
-      "Mission To raise lifestyles with a high-quality, secure and affordable concept lifestyle reflecting a progressive Pakistan.",
-      "Core values",
-      "Team Qualified professionals mixing experience and youthful energy, with regular workshops and training for capacity building.",
-      "Commitment to deliver on promises Integrity - customers' interests as our own Innovation - high professional standards Transparency in all dealings Corporate social responsibility Customer focus",
-      "Vision To transform real estate by setting new trends in community living.",
+    projects: [
+
     ],
+    notes: ["Managing Partner's message: Pakistan has great potential, and city dwellers increasingly want luxury, quality and safety. Mumtaz City brings 21st-century facilities with a peaceful setting, focused on convenience, quality and security, in line with its values of honesty, integrity, innovation and commitment.", "Mission: to raise lifestyles with a high-quality, secure and affordable concept lifestyle reflecting a progressive Pakistan.", "Vision: to transform real estate by setting new trends in community living.", "Core values: commitment to deliver on promises; integrity (customers' interests as our own); innovation (high professional standards); transparency in all dealings; corporate social responsibility; customer focus.", "Team: qualified professionals mixing experience and youthful energy, with regular workshops and training for capacity building."],
   },
   progress: {
     timeline: [
       { when: "2011", update: "Project launched (reported)" },
       { when: "2016", update: "Website and master plan published" },
       { when: "Oct 2018", update: "RDA NOC (reported)" },
-      { when: "2018 - 2021", update: "Site progress videos: Mar 2018, Aug 2019, Mar 2021" },
-      {
-        when: "Recent reports",
-        update: "Possession in Chenab Block; work in Ravi Block; about 40% of plots under construction, led by Indus and Executive",
-      },
+      { when: "2018 to 2021", update: "Site progress videos: Mar 2018, Aug 2019, Mar 2021" },
+      { when: "Recent reports", update: "Possession in Chenab Block; work in Ravi Block; about 40% of plots under construction, led by Indus and Executive" },
       { when: "Sep 2025", update: "Latest update dated on the website home page" },
     ],
   },
   facilities: [
-    {
-      title: "24/7 security",
-      text: "Walled community, smart wall sensors, electronic gates that log entries and exits, guards, CCTV and a digital control room for help calls.",
-    },
+    { title: "24/7 security", text: "Walled community, smart wall sensors, electronic gates that log entries and exits, guards, CCTV and a digital control room for help calls." },
     { title: "Road network", text: "Broad internal roads, linked to the city by high-speed arteries." },
-    {
-      title: "Electricity",
-      text: "National grid plus solar plants; underground network and 24-hour maintenance.",
-    },
-    {
-      title: "Mosques",
-      text: "Air-conditioned Jamia Masjid and sector mosques, with Quran classes for children.",
-    },
+    { title: "Electricity", text: "National grid plus solar plants; underground network and 24-hour maintenance." },
+    { title: "Mosques", text: "Air-conditioned Jamia Masjid and sector mosques, with Quran classes for children." },
     { title: "Sui gas", text: "Door-to-door gas supply." },
     { title: "Waste management", text: "Keeps the city green and healthy." },
     { title: "Community club", text: "Gym, sports courts, event halls, conference rooms and dining." },
@@ -333,67 +257,34 @@ export default defineSociety("mumtaz-city-islamabad", {
   ],
   costs: {
     rows: [
-      { label: "Possession", value: "Chenab Block first; others by block - confirm for each plot" },
-      {
-        label: "Installments",
-        value: "Some reports mention 50% down and 6 installments in selected blocks - confirm",
-      },
-      { label: "Transfer fee", value: "[Confirm with society]" },
-      { label: "Development charges", value: "[Confirm with society]" },
-      { label: "Government taxes", value: "[Advance tax / stamp duty - confirm]" },
+      { label: "Possession", value: "Chenab Block first; others by block, confirm for each plot" },
+      { label: "Installments", value: "Some reports mention 50% down and 6 installments in selected blocks; confirm" },
+      { label: "Transfer fee", value: "Confirm with society" },
+      { label: "Development charges", value: "Confirm with society" },
+      { label: "Government taxes", value: "Advance tax and stamp duty: confirm" },
     ],
-    verifySteps: [
-      "Get the block, plot number and seller's CNIC.",
-      "Check ownership and dues at the record office (Indus",
-      "Confirm possession of that plot.",
-      "Ask for the RDA NOC letter.",
-      "Transfer at the society office with both parties present.",
-    ],
+    verifySteps: ["Get the block, plot number and seller's CNIC.", "Check ownership and dues at the record office (Indus Block).", "Confirm possession of that plot.", "Ask for the RDA NOC letter.", "Transfer at the society office with both parties present."],
   },
   booking: {
     steps: [
       { title: "Choose block & size", text: "Chenab, Ravi, Indus, Executive or newer blocks." },
+      { title: "Visit the site", text: "Free site visit with Season Marketing; tea at the site office." },
       { title: "Verify", text: "Ownership, dues, possession and RDA status." },
+      { title: "Pay & transfer", text: "Token, then payment and transfer at the society office." },
     ],
-    documents: [
-      "CNIC copy (NICOP for overseas)",
-      "Passport-size photographs",
-      "Allotment / transfer documents",
-      "Payment receipts",
-    ],
+    documents: ["CNIC copy (NICOP for overseas)", "Passport-size photographs", "Allotment / transfer documents", "Payment receipts"],
   },
   faqTitle: "Mumtaz City: Frequently Asked Questions",
   faq: [
-    {
-      q: "Who owns Mumtaz City?",
-      a: "Mumtaz Construction Company (Pvt) Ltd; Managing Partner Aqil Jamal Butt.",
-    },
-    {
-      q: "Where is it?",
-      a: "On Kashmir Highway, about 10 minutes from the New Islamabad International Airport.",
-    },
+    { q: "Who owns Mumtaz City?", a: "Mumtaz Construction Company (Pvt) Ltd; Managing Partner Aqil Jamal Butt." },
+    { q: "Where is it?", a: "On Kashmir Highway, about 10 minutes from the New Islamabad International Airport." },
     { q: "Is it approved?", a: "Press reports say RDA issued its NOC on 9 Oct 2018." },
-    {
-      q: "Which blocks are there?",
-      a: "Chenab, Ravi, Indus and Executive, with newer Jhelum and Neelum blocks.",
-    },
-    {
-      q: "What plot sizes are there?",
-      a: "20 sizes on the master plan, from 20 × 40 ft to 90 × 90 ft, including 5, 6, 8, 16 Marla and 1 Kanal.",
-    },
-    {
-      q: "Which block has possession?",
-      a: "Chenab Block was first; possession-ready plots are also reported in Indus and Executive.",
-    },
+    { q: "Which blocks are there?", a: "Chenab, Ravi, Indus and Executive, with newer Jhelum and Neelum blocks." },
+    { q: "What plot sizes are there?", a: "20 sizes on the master plan, from 20 x 40 ft to 90 x 90 ft, including 5, 6, 8, 16 Marla and 1 Kanal." },
+    { q: "Which block has possession?", a: "Chenab Block was first; possession-ready plots are also reported in Indus and Executive." },
     { q: "Is there a payment plan?", a: "None is published on the website." },
-    {
-      q: "What do plots cost?",
-      a: "November 2026 listings: about PKR 60-68 lakh (5 Marla), PKR 1.5 crore (8 Marla), PKR 2.1 crore (16 Marla), PKR 2 crore (1 Kanal).",
-    },
-    {
-      q: "What facilities are there?",
-      a: "Gated security, solar-backed power, gas, mosques, community club, parks, schools, clinics and a commercial boulevard.",
-    },
+    { q: "What do plots cost?", a: "November 2026 listings: about PKR 60-68 lakh (5 Marla), PKR 1.5 crore (8 Marla), PKR 2.1 crore (16 Marla), PKR 2 crore (1 Kanal)." },
+    { q: "What facilities are there?", a: "Gated security, solar-backed power, gas, mosques, community club, parks, schools, clinics and a commercial boulevard." },
   ],
   disclaimer: "Information only, based on mumtazcity.com and its master plan, press reports and listings (checked November 2026). Prices, approvals and terms can change, confirm with Mumtaz City management and RDA before you pay.",
   seo: {

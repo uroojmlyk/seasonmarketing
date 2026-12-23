@@ -39,7 +39,7 @@ export function JumpNav({
 
   return (
     <div className="sticky top-[76px] z-30 border-b border-night/10 bg-white/90 backdrop-blur-md sm:top-[92px]">
-      <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-2.5 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2.5 sm:px-6 lg:px-8">
         <nav aria-label="Page sections" className="flex min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none]">
           {items.map((item) => (
             <a
