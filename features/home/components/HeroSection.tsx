@@ -1,10 +1,11 @@
 // FILE PATH: features/home/components/HeroSection.tsx   (REPLACE)
 // Home hero:
 // - Season Heights ki sunset render 3 layers me (aasman, shehar, towers), mouse ke sath gehrai.
-// - Khud se 3D safar: kuch second baad camera Tower A ki taraf jata hai, balcony se andar, phir living room,
-//   kitchen aur bedroom. Ye asli 3D hai (features/home/three/roomFlight.ts), video nahi. Neeche buttons se
-//   kisi bhi kamre me ja sakte hain ya rok sakte hain. Page poora khulne ke baad load hota hai, is liye hero
-//   foran khulta hai. Purana phone, data saver ya reduce motion ho to sirf bahar wala manzar rehta hai.
+// - Khud se 3D safar: page khulte hi camera Tower A ki taraf jata hai, balcony se andar, phir living room,
+//   kitchen aur bedroom, aur khatam hote hi thore waqfe ke baad dobara. Ye asli 3D hai
+//   (features/home/three/roomFlight.ts), video nahi. Neeche buttons se kisi bhi kamre me ja sakte hain ya rok
+//   sakte hain. Files page khulte hi aane lagti hain (~0.8 MB), jitni jaldi aayein utni jaldi tour shuru.
+//   Purana phone, data saver ya reduce motion ho to sirf bahar wala manzar rehta hai.
 // - Bahar: kisi floor par mouse le jao to available apartments, click se us floor ka plan.
 // - Jagah: laptop / LED par text baayen aur upar neeche se beech me. Mobile / tablet par text aur search
 //   sab se upar (menu ke foran baad), building un ke neeche apne khane me. Har screen par ek jaisa.
@@ -33,9 +34,10 @@ const MAX_PX = 20;
 
 /** Camera jis floor me jata hai: Tower A, floor 12 (render ke pixel) */
 const TARGET = { tower: "A", floor: 12, x: 1358, y: 781 };
-/** Bahar kitni der rukna hai (second): pehli dafa aur har chakkar ke baad */
-const FIRST_WAIT = 3.2;
-const NEXT_WAIT = 7;
+/** Bahar kitni der rukna hai (second): page khulte hi (bas building ek nazar dikhe) aur har chakkar ke baad.
+ *  Tour khatam hote hi thori der me phir khud shuru ho jata hai, jab tak user "pause" na kare. */
+const FIRST_WAIT = 0.4;
+const NEXT_WAIT = 1.6;
 /** Tower ki taraf zoom: kitni der, aur kitna (itna ke agle 3D manzar se size mil jaye) */
 const ZOOM_SEC = 2.1;
 const ZOOM_TO = 4.2;
@@ -92,10 +94,10 @@ export default function HeroSection() {
         } catch {
           // Device ya internet sath na de to bahar wala manzar hi kaafi hai
         }
-      }, 700);
+      }, 0);
     };
-    if (document.readyState === "complete") start();
-    else window.addEventListener("load", start, { once: true });
+    // Page khulte hi files mangwao (load event ka intezar nahi), taake tour foran shuru ho
+    start();
     const lost = (e: Event) => {
       e.preventDefault();
       flightRef.current = null;
@@ -105,7 +107,6 @@ export default function HeroSection() {
     return () => {
       stop.abort();
       clearTimeout(timer);
-      window.removeEventListener("load", start);
       canvas.removeEventListener("webglcontextlost", lost);
       flightRef.current?.dispose();
       flightRef.current = null;
@@ -174,7 +175,7 @@ export default function HeroSection() {
             mode = "in";
             t = Math.max(0, jump - 1.4);
             show(true);
-          } else if (run && !hoverRef.current && !typing && p === 1 && window.scrollY < window.innerHeight * 0.35) {
+          } else if (run && !hoverRef.current && !typing && window.scrollY < window.innerHeight * 0.35) {
             wait -= dt;
             if (wait <= 0) {
               mode = "zoom";
