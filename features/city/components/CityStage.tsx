@@ -69,6 +69,20 @@ export function cityCapable() {
   return true;
 }
 
+/** Laptop ka built-in (Intel) ya phone wala graphics: shuru hi halki quality se (atakne se bachao) */
+function weakGpu() {
+  try {
+    const gl = document.createElement("canvas").getContext("webgl2");
+    if (!gl) return true;
+    const ext = gl.getExtension("WEBGL_debug_renderer_info");
+    const name = ext ? String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) : "";
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return /intel|mali|adreno|powervr|swiftshader|llvmpipe|microsoft basic/i.test(name);
+  } catch {
+    return false;
+  }
+}
+
 const isTouch = () => typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches;
 
 // ---- Season Heights ka model shehar me (world.ts / a_landmarks.py ke hisab se) ----
@@ -95,11 +109,17 @@ export default function CityStage({
   onUnsupported,
   onExploreChange,
   onGoInside,
+  startWithFloors = false,
+  onBack,
 }: {
   onUnsupported: () => void;
   onExploreChange: (exploring: boolean) => void;
   /** Purana 3D safar (flat ke andar) dikhao */
   onGoInside: () => void;
+  /** Khulte hi Season Heights ki manzilen (asli Islamabad se aaye hon to) */
+  startWithFloors?: boolean;
+  /** Asli Islamabad (Google 3D) par wapas */
+  onBack?: () => void;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -130,7 +150,7 @@ export default function CityStage({
     let dead = false;
     let raf = 0;
     let visible = true;
-    const small = window.innerWidth < 1024 || isTouch();
+    const small = window.innerWidth < 1024 || isTouch() || weakGpu();
     let quality: Quality = small ? "low" : "medium";
 
     (async () => {
@@ -148,6 +168,7 @@ export default function CityStage({
         setLandmarks(w.landmarks);
         setReady(true);
         drawMapBase(w);
+        if (startWithFloors) setTimeout(() => showFloorRef.current?.({ tower: "A", floor: 12 }), 50);
 
         // raftaar dekh kar quality khud badlo (pehle 4 second ke baad, phir har 6 second)
         let last = performance.now();
@@ -330,6 +351,7 @@ export default function CityStage({
     [setExploreState],
   );
   const leave = useCallback(() => {
+    if (onBack) return onBack();
     const ctl = ctlRef.current;
     if (!ctl) return;
     ctl.clearKeys();
@@ -337,7 +359,7 @@ export default function CityStage({
     worldRef.current?.highlight(null);
     setFloor(null);
     setExploreState(false);
-  }, [setExploreState]);
+  }, [setExploreState, onBack]);
 
   // ---- Season Heights ki manzilen ----
   const showFloor = useCallback(
@@ -361,6 +383,8 @@ export default function CityStage({
     },
     [setExploreState],
   );
+  const showFloorRef = useRef(showFloor);
+  showFloorRef.current = showFloor;
   const closeFloors = useCallback(() => {
     worldRef.current?.highlight(null);
     setFloor(null);
@@ -528,6 +552,16 @@ export default function CityStage({
         ))}
 
       {/* Tour ke dauran: shehar me chalo, ya seedha building ki manzilen */}
+      {ready && !exploring && onBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          className="absolute left-3 top-3 z-20 flex h-10 items-center gap-1.5 rounded-full bg-white px-3.5 text-[13.5px] font-semibold text-night shadow-lg hover:bg-white/90 sm:left-6 sm:top-6"
+        >
+          <FontAwesomeIcon icon={faChevronLeft} className="h-3 w-3" />
+          Back to Islamabad
+        </button>
+      )}
       {ready && !exploring && (
         <div className="absolute bottom-[68px] left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-night/75 p-1 ring-1 ring-white/20 backdrop-blur-md lg:bottom-[86px] lg:left-auto lg:right-8 lg:translate-x-0">
           <button

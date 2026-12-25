@@ -1,6 +1,8 @@
 // FILE PATH: features/home/components/HeroSection.tsx   (REPLACE)
 //
-// Home hero = 3D shehar (features/city). Page khulte hi camera Margalla ki taraf se neeche aa kar
+// Home hero = asli Islamabad 3D me (features/earth, Google Photorealistic 3D Tiles) jab
+// NEXT_PUBLIC_GOOGLE_MAPS_KEY ho; warna free asli Islamabad (features/realmap: OpenStreetMap +
+// satellite + pahar), aur woh bhi na chale to hamara banaya 3D shehar (features/city). Page khulte hi camera Margalla ki taraf se neeche aa kar
 // boulevard ke sath Season Heights tak jata hai, phir shehar ke upar aahista chakkar lagata rehta hai.
 // Text, search aur sab filters pehle jaisi jagah par (shehar ke upar). "Walk the city" se khud chalo:
 // laptop par WASD + mouse, mobile par joystick. Season Heights, har society ka gate aur Lahore ka board
@@ -20,14 +22,25 @@ import { faCube, faIdCard, faShieldHalved } from "@fortawesome/free-solid-svg-ic
 import HeroSearch from "@/features/search/components/HeroSearch";
 import { HERO_RENDER } from "@/lib/constants/hero-media";
 import { heroStats } from "@/lib/constants/home";
-import CityStage from "@/features/city/components/CityStage";
+import CityStage, { cityCapable } from "@/features/city/components/CityStage";
+import EarthStage from "@/features/earth/EarthStage";
+import RealMapStage from "@/features/realmap/RealMapStage";
 import HeroClassic from "./HeroClassic";
+
+/** Google Map Tiles key (.env.local: NEXT_PUBLIC_GOOGLE_MAPS_KEY). Na ho to apna banaya 3D shehar. */
+const GOOGLE_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY ?? "";
 
 export default function HeroSection() {
   const [classic, setClassic] = useState(false);
   const [exploring, setExploring] = useState(false);
   /** Season Heights ke flat ke andar wala purana 3D safar (shehar se "Go inside a flat") */
   const [inside, setInside] = useState(false);
+  /** earth = asli Islamabad (Google, key ho to), real = asli Islamabad free (OpenStreetMap + satellite),
+   *  model = hamara Season Heights wala shehar (manzilen, flat ke andar) */
+  const [view, setView] = useState<"earth" | "real" | "model">(GOOGLE_KEY ? "earth" : "real");
+  /** Season Heights dekh kar kis view par wapas jana hai */
+  const [back, setBack] = useState<"earth" | "real">(GOOGLE_KEY ? "earth" : "real");
+  const [fromEarth, setFromEarth] = useState(false);
 
   if (classic) return <HeroClassic />;
   if (inside) return <HeroClassic onBackToCity={() => setInside(false)} />;
@@ -50,7 +63,60 @@ export default function HeroSection() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={HERO_RENDER.desktop} alt="" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
         </picture>
-        <CityStage onUnsupported={() => setClassic(true)} onExploreChange={setExploring} onGoInside={() => { setExploring(false); setInside(true); }} />
+        {view === "earth" && (
+          <EarthStage
+            apiKey={GOOGLE_KEY}
+            // Google tiles na aayen (key / billing / hadd poori): free wala asli Islamabad
+            onFail={() => {
+              setBack("real");
+              setView("real");
+            }}
+            onExploreChange={setExploring}
+            onSeasonHeights={() => {
+              if (!cityCapable()) return setInside(true);
+              setBack("earth");
+              setFromEarth(true);
+              setView("model");
+            }}
+          />
+        )}
+        {view === "real" && (
+          <RealMapStage
+            // free map bhi na chale (internet / device): hamara banaya shehar
+            onFail={() => {
+              setFromEarth(false);
+              setView("model");
+            }}
+            onExploreChange={setExploring}
+            onSeasonHeights={() => {
+              if (!cityCapable()) return setInside(true);
+              setBack("real");
+              setFromEarth(true);
+              setView("model");
+            }}
+          />
+        )}
+        {view === "model" && (
+          <CityStage
+            key={fromEarth ? "from-earth" : "home"}
+            onUnsupported={() => setClassic(true)}
+            onExploreChange={setExploring}
+            onGoInside={() => {
+              setExploring(false);
+              setInside(true);
+            }}
+            startWithFloors={fromEarth}
+            onBack={
+              fromEarth
+                ? () => {
+                    setExploring(false);
+                    setFromEarth(false);
+                    setView(back);
+                  }
+                : undefined
+            }
+          />
+        )}
         {!exploring && (
           <>
             <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#17151a] to-transparent lg:hidden" />
