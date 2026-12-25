@@ -37,9 +37,9 @@ export default function HeroSection() {
   const [inside, setInside] = useState(false);
   /** earth = asli Islamabad (Google, key ho to), real = asli Islamabad free (OpenStreetMap + satellite),
    *  model = hamara Season Heights wala shehar (manzilen, flat ke andar) */
-  const [view, setView] = useState<"earth" | "real" | "model">(GOOGLE_KEY ? "earth" : "real");
+  const [view, setView] = useState<"earth" | "real" | "model">(GOOGLE_KEY ? "earth" : "model");
   /** Season Heights dekh kar kis view par wapas jana hai */
-  const [back, setBack] = useState<"earth" | "real">(GOOGLE_KEY ? "earth" : "real");
+  const [back, setBack] = useState<"earth" | "real">("earth");
   const [fromEarth, setFromEarth] = useState(false);
 
   if (classic) return <HeroClassic />;

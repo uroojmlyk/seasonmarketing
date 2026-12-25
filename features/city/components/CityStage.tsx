@@ -43,6 +43,8 @@ import {
   faTree,
   faXmark,
   faArchway,
+  faMoon,
+  faSun,
 } from "@fortawesome/free-solid-svg-icons";
 import { getSocietyMeta } from "@/lib/constants/societies/registry";
 import { floorUnits, getProject } from "@/lib/constants/projects";
@@ -134,6 +136,13 @@ export default function CityStage({
   const [card, setCard] = useState<Card | null>(null);
   const [landmarks, setLandmarks] = useState<Landmark[]>([]);
   const [hint, setHint] = useState(true);
+  /** Raat pehle (shehar ki roshniyan), din ka option bhi */
+  const [time, setTime] = useState<"night" | "day">("night");
+  const [caption, setCaption] = useState<{ t: string; s?: string; k: number } | null>(null);
+  const switchTime = (t: "night" | "day") => {
+    setTime(t);
+    worldRef.current?.setTime(t);
+  };
   const [floor, setFloor] = useState<Floor | null>(null);
   const [tapAt, setTapAt] = useState<{ x: number; y: number; k: number } | null>(null);
   const exploringRef = useRef(false);
@@ -163,6 +172,9 @@ export default function CityStage({
         if (dead) return w.dispose();
         const ctl = new CityControls(w.camera, w.layout);
         ctl.onMoved = () => setHint(false);
+        ctl.onCaption = (t, sub) => !dead && setCaption(t ? { t, s: sub, k: Date.now() } : null);
+        w.setTime("night");
+        setCaption({ t: "Welcome to Islamabad", s: "Season Heights and 26 societies", k: Date.now() });
         worldRef.current = w;
         ctlRef.current = ctl;
         setLandmarks(w.landmarks);
@@ -562,33 +574,67 @@ export default function CityStage({
           Back to Islamabad
         </button>
       )}
+      {/* Film jaisa: tour ke dauran upar neeche kaali pattiyan aur jagah ka naam */}
+      <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 top-0 z-10 bg-black transition-[height] duration-700 ${ready && !exploring ? "h-[5%]" : "h-0"}`} />
+      <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-black transition-[height] duration-700 ${ready && !exploring ? "h-[5%]" : "h-0"}`} />
+      {ready && !exploring && caption && (
+        <div key={caption.k} className="pointer-events-none absolute right-6 top-[18%] z-20 text-right text-white motion-safe:animate-[hero-fade_1.2s_ease-out_both] max-lg:hidden lg:right-10">
+          <p className="font-display text-[clamp(1.6rem,2.8vw,2.6rem)] font-bold leading-none [text-shadow:0_4px_30px_rgba(0,0,0,0.7)]">{caption.t}</p>
+          {caption.s && <p className="mt-2 text-[13px] font-medium uppercase tracking-[0.2em] text-white/80 [text-shadow:0_2px_12px_rgba(0,0,0,0.7)]">{caption.s}</p>}
+        </div>
+      )}
+
+      {/* Teen bare raaste (tasveer ke sath, parhe baghair samajh aaye) + din / raat */}
       {ready && !exploring && (
-        <div className="absolute bottom-[68px] left-1/2 z-20 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full bg-night/75 p-1 ring-1 ring-white/20 backdrop-blur-md lg:bottom-[86px] lg:left-auto lg:right-8 lg:translate-x-0">
-          <button
-            type="button"
-            onClick={() => enter("walk")}
-            className="flex h-11 items-center gap-2 rounded-full bg-brand-500 px-4 text-[14px] font-semibold text-white transition-colors hover:bg-brand-600"
-          >
-            <FontAwesomeIcon icon={faPersonWalking} className="h-4 w-4" />
-            Walk the city
-          </button>
-          <button
-            type="button"
-            onClick={() => showFloor({ tower: "A", floor: 12 })}
-            className="flex h-11 items-center gap-2 rounded-full px-3.5 text-[14px] font-semibold text-white/90 transition-colors hover:bg-white/15 hover:text-white"
-          >
-            <FontAwesomeIcon icon={faLayerGroup} className="h-4 w-4" />
-            See floors
-          </button>
-          <button
-            type="button"
-            onClick={onGoInside}
-            className="flex h-11 items-center gap-2 rounded-full px-3.5 text-[14px] font-semibold text-white/90 transition-colors hover:bg-white/15 hover:text-white"
-          >
-            <FontAwesomeIcon icon={faDoorOpen} className="h-4 w-4" />
-            <span className="max-sm:hidden">Inside a flat</span>
-            <span className="sm:hidden">Inside</span>
-          </button>
+        <div className="absolute bottom-[calc(5%+12px)] left-1/2 z-20 w-[min(94vw,520px)] -translate-x-1/2 lg:bottom-[96px] lg:left-auto lg:right-8 lg:translate-x-0">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <div role="group" aria-label="Day or night" className="inline-flex rounded-full bg-night/75 p-1 ring-1 ring-white/20 backdrop-blur-md">
+              {(["night", "day"] as const).map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  aria-pressed={time === t}
+                  onClick={() => switchTime(t)}
+                  className={`flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors ${time === t ? "bg-white text-night" : "text-white/85 hover:text-white"}`}
+                >
+                  <FontAwesomeIcon icon={t === "night" ? faMoon : faSun} className="h-3.5 w-3.5" />
+                  <span className="max-sm:hidden">{t === "night" ? "Night visit" : "Day visit"}</span>
+                  <span className="sm:hidden">{t === "night" ? "Night" : "Day"}</span>
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => enter("walk")}
+              className="flex h-9 items-center gap-1.5 rounded-full bg-night/75 px-3.5 text-[13px] font-semibold text-white/90 ring-1 ring-white/20 backdrop-blur-md hover:text-white"
+            >
+              <FontAwesomeIcon icon={faPersonWalking} className="h-3.5 w-3.5" />
+              <span className="max-sm:hidden">Walk yourself</span>
+              <span className="sm:hidden">Walk</span>
+            </button>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { id: "tour", label: "City tour", img: "/city/thumbs/city.webp", on: () => ctlRef.current?.startCityTour() },
+              { id: "floors", label: "Tower floors", img: "/city/thumbs/floors.webp", on: () => showFloor({ tower: "A", floor: 12 }) },
+              { id: "inside", label: "Inside a flat", img: "/city/thumbs/inside.webp", on: onGoInside },
+            ].map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={c.on}
+                className="group relative aspect-[4/3] overflow-hidden rounded-xl text-left ring-1 ring-white/25 transition-transform duration-300 hover:-translate-y-0.5 hover:ring-white/60 sm:aspect-[16/10]"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={c.img} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                <span className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 p-2 text-[13px] font-semibold leading-tight text-white sm:p-2.5 sm:text-[14px]">
+                  {c.label}
+                  <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3 text-brand-400 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
 

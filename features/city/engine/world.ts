@@ -10,7 +10,7 @@ import { ATMOS, applyFog, installAtmosphere } from "./atmosphere";
 import { CITY_DIR, QUALITY, type Quality, type QualitySettings } from "./config";
 import { buildGround } from "./ground";
 import { LodSet, toFloat, type Placement } from "./instances";
-import { cityMaterial, disposeMaterials, setAnisotropy, texturesReady, withAO } from "./materials";
+import { cityMaterial, disposeMaterials, setAnisotropy, setNightMaterials, texturesReady, withAO } from "./materials";
 import { CityPost } from "./post";
 import type { CityLayout, SkyInfo } from "./types";
 
@@ -25,6 +25,8 @@ export interface CityWorld {
   resize: () => void;
   setQuality: (q: Quality) => void;
   setExposure: (e: number) => void;
+  /** Din ya raat (raat: chaand, roshan khirkiyan, street lights ki roshni zameen par) */
+  setTime: (t: "day" | "night") => void;
   debugSun: () => unknown;
   /** Click hone wali jaghen (Season Heights, society gates, Lahore board) */
   landmarks: Landmark[];
@@ -287,6 +289,109 @@ export async function createCityWorld(canvas: HTMLCanvasElement, q: Quality, onP
   const hlEdges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1, 1, 1)), new THREE.LineBasicMaterial({ color: new THREE.Color(3, 2.2, 1.4) }));
   hl.add(hlEdges);
 
+  // ---- raat: street lights ki roshni zameen par (narm gol dhabbe, sasta) ----
+  const poolTex = (() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    const g = c.getContext("2d")!;
+    const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, "rgba(255,255,255,1)");
+    gr.addColorStop(0.35, "rgba(255,255,255,0.55)");
+    gr.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  })();
+  const poolMat = new THREE.MeshBasicMaterial({
+    map: poolTex,
+    color: new THREE.Color(1.0, 0.62, 0.3).multiplyScalar(1.05),
+    transparent: true,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -4,
+    fog: false,
+  });
+  const poolSpots: THREE.Vector3[] = [];
+  for (const l of layout.lights) {
+    const a = deg(-l.rot);
+    // lamp baazu ke sire par (pole se 1.85 m sarak ki taraf)
+    const sides = l.t === "double" ? [1, -1] : [1];
+    for (const sd of sides) poolSpots.push(new THREE.Vector3(l.x - Math.sin(a) * 1.85 * sd, 0.2, -l.y - Math.cos(a) * 1.85 * sd));
+  }
+  const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), poolMat, poolSpots.length);
+  {
+    const m4 = new THREE.Matrix4();
+    poolSpots.forEach((p, i) => pools.setMatrixAt(i, m4.compose(p, new THREE.Quaternion(), new THREE.Vector3(15, 1, 15))));
+  }
+  pools.frustumCulled = false;
+  pools.visible = false;
+  pools.renderOrder = 5;
+  scene.add(pools);
+
+  // ---- raat ka asmaan (gehra neela, ufaq par shehar ki narangi chamak, taare) ----
+  const nightSky = (() => {
+    const W = 1024, H = 544, c = document.createElement("canvas");
+    c.width = W;
+    c.height = H;
+    const g = c.getContext("2d")!;
+    const gr = g.createLinearGradient(0, 0, 0, H);
+    gr.addColorStop(0, "#05070f");
+    gr.addColorStop(0.55, "#0d1628");
+    gr.addColorStop(0.86, "#2a2a3a");
+    gr.addColorStop(0.94, "#5a3e33");
+    gr.addColorStop(1, "#3a2c2a");
+    g.fillStyle = gr;
+    g.fillRect(0, 0, W, H);
+    let seed = 11;
+    const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 900; i++) {
+      const y = Math.pow(rnd(), 1.6) * H * 0.8, b = rnd();
+      g.fillStyle = `rgba(255,255,255,${(0.12 + b * 0.5) * (1 - y / (H * 0.85))})`;
+      g.fillRect(rnd() * W, y, 1, 1);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.NoColorSpace;
+    t.wrapS = THREE.RepeatWrapping;
+    t.generateMipmaps = false;
+    t.minFilter = THREE.LinearFilter;
+    return t;
+  })();
+  // chaand: mashriq ki taraf, kaafi upar (saaye narm aur lambe)
+  const moonDir = new THREE.Vector3(0.55, 0.62, -0.56).normalize();
+  let lightDir = sunDir;
+
+  const setTime = (t: "day" | "night") => {
+    const night = t === "night";
+    lightDir = night ? moonDir : sunDir;
+    sun.color.set(night ? "#9db4ff" : "#ffc58e");
+    sun.intensity = night ? 0.3 : 3.4;
+    scene.environmentIntensity = night ? 0.035 : 0.6;
+    if (night) {
+      ATMOS.fogColor.value.setRGB(0.012, 0.016, 0.03);
+      ATMOS.fogSunColor.value.setRGB(0.03, 0.022, 0.02);
+      ATMOS.fogSunDir.value.copy(new THREE.Vector3(0, 0.05, 1).normalize());
+      ATMOS.fogDensity.value = 0.00022;
+    } else {
+      ATMOS.fogColor.value.setRGB(...sky.fog).multiplyScalar(0.26);
+      ATMOS.fogSunColor.value.setRGB(...sky.fog).multiplyScalar(0.26).multiply(new THREE.Color(1.5, 1.15, 0.8));
+      ATMOS.fogSunDir.value.copy(sunDir);
+      ATMOS.fogDensity.value = 0.00015;
+    }
+    fog.color.copy(ATMOS.fogColor.value);
+    setNightMaterials(night ? 1 : 0);
+    pools.visible = night;
+    hl.material.opacity = night ? 0.7 : 0.62;
+    post.setLook(
+      night
+        ? { sky: nightSky, rows: 1, glow: new THREE.Color(0.75, 0.82, 1.0), disk: 0.9, lens: 0.0, bloomStrength: 0.32, bloomThreshold: 1.8 }
+        : { sky: skyTex, rows: 544 / 1024, glow: new THREE.Color(1.0, 0.86, 0.62), disk: 1.6, lens: 0.05, bloomStrength: 0.22, bloomThreshold: 2.6 },
+    );
+    exposure = night ? 1.4 : 0.9;
+  };
+
   let lastLod = -1;
   const lodAt = new THREE.Vector3();
   let counts = { hi: 0, lo: 0 };
@@ -355,8 +460,8 @@ export async function createCityWorld(canvas: HTMLCanvasElement, q: Quality, onP
     focus.x = Math.round(focus.x / texel) * texel;
     focus.z = Math.round(focus.z / texel) * texel;
     sun.target.position.copy(focus);
-    sun.position.copy(focus).addScaledVector(sunDir, 700);
-    post.render(scene, camera, sunDir, exposure, time);
+    sun.position.copy(focus).addScaledVector(lightDir, 700);
+    post.render(scene, camera, lightDir, exposure, time);
   };
 
   return {
@@ -374,6 +479,7 @@ export async function createCityWorld(canvas: HTMLCanvasElement, q: Quality, onP
       resize();
     },
     setExposure: (e: number) => (exposure = e),
+    setTime,
     debugSun: () => ({ pos: sun.position.toArray(), tgt: sun.target.position.toArray(), map: !!sun.shadow.map, cam: sun.shadow.camera.toJSON().object }),
     landmarks,
     highlight: (b) => {
@@ -387,6 +493,10 @@ export async function createCityWorld(canvas: HTMLCanvasElement, q: Quality, onP
       post.dispose();
       lods.forEach((s) => s.dispose());
       trafficSets.forEach((s) => s.dispose());
+      pools.geometry.dispose();
+      poolMat.dispose();
+      poolTex.dispose();
+      nightSky.dispose();
       scene.traverse((o) => (o as THREE.Mesh).geometry?.dispose());
       envRT.dispose();
       skyTex.dispose();

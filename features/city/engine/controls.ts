@@ -38,6 +38,22 @@ const INTRO: Key[] = [
 ];
 const INTRO_TIME = 16;
 
+/** City tour (intro ke baad, chakkar me chalta rehta hai): har jagah aahista rukta hai, neeche naam */
+const CITY: (Key & { caption?: string; sub?: string })[] = [
+  // pehli jagah = intro ki aakhri jagah (beech me jhatka na lage)
+  { ...k(120, 40, 250, 60, 45, 150), caption: "Season Heights", sub: "Two towers, 22 and 18 floors" },
+  { ...k(150, 75, 70, 60, 40, 150) },
+  { ...k(-10, 42, -8, -60, 8, -62), caption: "Markaz", sub: "Shops, offices and food" },
+  { ...k(235, 36, -8, 180, 15, -62), caption: "Jamia Masjid" },
+  { ...k(-120, 32, 140, -180, 3, 87), caption: "Green parks", sub: "In every sector" },
+  { ...k(-260, 120, 420, 0, 10, 120), caption: "Islamabad", sub: "Under the Margalla Hills" },
+  { ...k(-690, 22, 150, -760, 10, 182), caption: "Lahore societies", sub: "7 more on the M-2" },
+  { ...k(-430, 26, 178, -516, 8, 224), caption: "Society gates", sub: "19 societies on one boulevard" },
+  { ...k(-300, 9, 196, -150, 6, 201) },
+  { ...k(-60, 8, 206, 60, 32, 150) },
+];
+const SEG = 9; // har hisse ke second
+
 export class CityControls {
   mode: Mode = "tour";
   /** Joystick / keyboard: x = daayen, y = aage (-1..1) */
@@ -66,6 +82,11 @@ export class CityControls {
   private right = new THREE.Vector3();
   private colliders: Rect[];
   /** Tour khatam hone ke baad chakkar ka markaz */
+  /** Tour ka naam neeche dikhane ke liye (CityStage sunta hai) */
+  onCaption: ((t: string | null, sub?: string) => void) | null = null;
+  private seg = -1;
+  private cityP: THREE.CatmullRomCurve3;
+  private cityT: THREE.CatmullRomCurve3;
   private orbitC = new THREE.Vector3(60, 0, 150);
   private orbitA = 0;
   private blend = 1;
@@ -75,10 +96,20 @@ export class CityControls {
   constructor(private camera: THREE.PerspectiveCamera, layout: CityLayout) {
     this.introP = new THREE.CatmullRomCurve3(INTRO.map((x) => x.p), false, "centripetal");
     this.introT = new THREE.CatmullRomCurve3(INTRO.map((x) => x.t), false, "centripetal");
+    this.cityP = new THREE.CatmullRomCurve3(CITY.map((x) => x.p), true, "centripetal");
+    this.cityT = new THREE.CatmullRomCurve3(CITY.map((x) => x.t), true, "centripetal");
     // takkar sirf zameen par khari cheezon se (map coords ko three me: z = -y)
     this.colliders = layout.colliders.map((r) => ({ x0: r.x0, x1: r.x1, y0: -r.y1, y1: -r.y0 }));
     this.camera.position.copy(INTRO[0].p);
     this.camera.lookAt(INTRO[0].t);
+  }
+
+  /** City tour shuru se (pehli jagah se, aahista blend) */
+  startCityTour() {
+    this.mode = "tour";
+    this.t = INTRO_TIME;
+    this.seg = -1;
+    this.beginBlend();
   }
 
   /** Tour dobara shuru se (ya seedha chakkar se) */
@@ -208,13 +239,21 @@ export class CityControls {
         this.introT.getPoint(e, this.look);
         this.orbitA = Math.atan2(tgtP.z - this.orbitC.z, tgtP.x - this.orbitC.x);
       } else {
-        // shehar ke upar halka chakkar, kabhi upar kabhi neeche
+        // City tour: har hissa aahista shuru, aahista khatam (jagah par thora rukne jaisa)
         const s = this.t - INTRO_TIME;
-        const ease = Math.min(1, s / 6);
-        this.orbitA -= dt * 0.035 * ease;
-        const R = 170 + Math.sin(s * 0.05) * 50;
-        tgtP.set(this.orbitC.x + Math.cos(this.orbitA) * R, 40 + Math.sin(s * 0.07) * 18, this.orbitC.z + Math.sin(this.orbitA) * R);
-        this.look.set(this.orbitC.x, 32, this.orbitC.z);
+        const n = CITY.length;
+        const i = Math.floor(s / SEG) % n;
+        const u = (s % SEG) / SEG;
+        const e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+        const p = (i + e) / n;
+        this.cityP.getPoint(p, tgtP);
+        this.cityT.getPoint(p, this.look);
+        if (i !== this.seg) {
+          this.seg = i;
+          const c = CITY[i];
+          if (c.caption) this.onCaption?.(c.caption, c.sub);
+          else if (i % 3 === 2) this.onCaption?.(null);
+        }
       }
       if (this.blend < 1) {
         this.blend = Math.min(1, this.blend + dt / 1.6);

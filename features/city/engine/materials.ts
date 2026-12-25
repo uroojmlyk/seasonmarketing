@@ -1,4 +1,4 @@
-// FILE PATH: features/city/engine/materials.ts   (NEW)
+// FILE PATH: features/city/engine/materials.ts   (REPLACE)
 //
 // Saare PBR materials ek jagah. GLB files me sirf material ka naam aata hai (texture nahi), yahan naam
 // dekh kar asli texture set (rang + normal + roughness) lagta hai. Har texture sirf ek dafa download.
@@ -65,6 +65,53 @@ const BY_PREFIX: [RegExp, string, number?][] = [
 const srgb = (hex: string) => new THREE.Color().setStyle(`#${hex}`, THREE.SRGBColorSpace);
 
 const shared = new Map<string, THREE.Material>();
+
+/** 0 = din, 1 = raat (khirkiyon ki roshni, lamps tez) */
+export const NIGHT = { value: 0 };
+
+/** Sheeshe par raat ko kuch khirkiyan roshan (har khirki ka faisla uski jagah se, har frame wahi rehta hai) */
+function litWindows(m: THREE.MeshStandardMaterial) {
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uNight = NIGHT;
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vCityWorld;")
+      .replace(
+        "#include <project_vertex>",
+        `#include <project_vertex>
+        vec4 cw = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          cw = instanceMatrix * cw;
+        #endif
+        vCityWorld = (modelMatrix * cw).xyz;`,
+      );
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vCityWorld;\nuniform float uNight;")
+      .replace(
+        "#include <emissivemap_fragment>",
+        `#include <emissivemap_fragment>
+        {
+          vec3 cell = floor(vCityWorld / vec3(3.2, 3.1, 3.2));
+          float h = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+          vec3 warm = mix(vec3(1.0, 0.66, 0.36), vec3(0.95, 0.85, 0.7), fract(h * 7.0));
+          totalEmissiveRadiance += uNight * step(0.5, h) * mix(warm, vec3(0.75, 0.85, 1.0), step(0.93, h)) * 3.2;
+        }`,
+      );
+  };
+  m.customProgramCacheKey = () => "lit-windows";
+}
+
+/** Din / raat: lamps, gaariyon ki batti, sab ek jagah se */
+export function setNightMaterials(n: number) {
+  NIGHT.value = n;
+  for (const [name, m] of shared) {
+    const sm = m as THREE.MeshStandardMaterial;
+    if (name.startsWith("lamp")) sm.emissiveIntensity = 2.2 + n * 9;
+    else if (name === "headlight") {
+      sm.emissive.setRGB(1, 0.95, 0.85);
+      sm.emissiveIntensity = n * 6;
+    } else if (name === "taillight") sm.emissiveIntensity = 0.6 + n * 3;
+  }
+}
 /** GLB ka material le kar hamara PBR material (naam ke hisab se, ek naam = ek material) */
 export function cityMaterial(src: THREE.Material): THREE.Material {
   const name = src.name || "default";
@@ -96,6 +143,7 @@ export function cityMaterial(src: THREE.Material): THREE.Material {
     m.roughness = 0.05;
     m.metalness = 0.55;
     m.envMapIntensity = 1.4;
+    litWindows(m);
   }
   if (name.startsWith("lamp")) {
     m.color = srgb("fff1d8");

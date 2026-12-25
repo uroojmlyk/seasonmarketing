@@ -1,4 +1,4 @@
-// FILE PATH: features/city/engine/post.ts   (NEW)
+// FILE PATH: features/city/engine/post.ts   (REPLACE)
 //
 // Render ka aakhri hissa (ek hi full-screen pass, sasta):
 // - Scene HDR (half float, MSAA) me banta hai, phir halka bloom (roshniyan, suraj ki chamak).
@@ -48,6 +48,9 @@ uniform sampler2D tSky;
 uniform mat4 uInvProj;
 uniform mat4 uCamWorld;
 uniform vec3 uSun;
+uniform vec3 uSunGlow;    // suraj (din) ya chaand (raat) ki chamak ka rang
+uniform float uSunDisk;   // tikiya kitni tez
+uniform float uLens;      // scene ke upar halki chamak
 uniform float uSkyRows;    // sky.webp me ufaq se neeche kitni rows (full image ke hisab se, 0..1)
 uniform float uTime;
 uniform vec2 uRes;
@@ -71,12 +74,12 @@ void main() {
   if (depth >= 0.99999) {
     col = skyAt(dir);
     // suraj: tez chamak + chaurha garam haala
-    col += vec3(1.0, 0.86, 0.62) * (pow(sunDot, 900.0) * 1.6 + pow(sunDot, 60.0) * 0.18);
+    col += uSunGlow * (pow(sunDot, 900.0) * uSunDisk + pow(sunDot, 60.0) * 0.18);
   } else {
     vec3 hdr = texture2D(tScene, vUv).rgb;
     col = toSRGB(cityAgX(hdr));
     // suraj ki taraf halki chamak (lens), scene ke upar bhi
-    col += vec3(1.0, 0.8, 0.55) * pow(sunDot, 60.0) * 0.05;
+    col += uSunGlow * pow(sunDot, 60.0) * uLens;
   }
   // grade: thora contrast, saaye me halka teal, roshni me garam
   float l = dot(col, vec3(0.299, 0.587, 0.114));
@@ -114,6 +117,9 @@ export class CityPost {
         uCamWorld: { value: new THREE.Matrix4() },
         uSun: { value: new THREE.Vector3(0, 1, 0) },
         uSkyRows: { value: skyRows },
+        uSunGlow: { value: new THREE.Color(1.0, 0.86, 0.62) },
+        uSunDisk: { value: 1.6 },
+        uLens: { value: 0.05 },
         uTime: { value: 0 },
         uRes: { value: new THREE.Vector2(size.x, size.y) },
         uExposure: { value: 1 },
@@ -131,6 +137,20 @@ export class CityPost {
     this.mat.uniforms.uRes.value.set(w, h);
     this.bloom?.setSize(w, h);
   }
+  /** Din / raat: asmaan ki tasveer, chamak ka rang, bloom */
+  setLook(o: { sky: THREE.Texture; rows: number; glow: THREE.Color; disk: number; lens: number; bloomStrength: number; bloomThreshold: number }) {
+    const u = this.mat.uniforms;
+    u.tSky.value = o.sky;
+    u.uSkyRows.value = o.rows;
+    u.uSunGlow.value.copy(o.glow);
+    u.uSunDisk.value = o.disk;
+    u.uLens.value = o.lens;
+    if (this.bloom) {
+      this.bloom.strength = o.bloomStrength;
+      this.bloom.threshold = o.bloomThreshold;
+    }
+  }
+
   render(scene: THREE.Scene, camera: THREE.PerspectiveCamera, sun: THREE.Vector3, exposure: number, t: number) {
     const r = this.renderer;
     r.setRenderTarget(this.rt);
