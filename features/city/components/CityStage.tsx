@@ -14,6 +14,10 @@
 // neeche), camera us manzil ke saamne jata hai aur manzil narangi roshan hoti hai. Kitne flat khali hain,
 // floor plan ka button, aur "Flat ke andar jao" (purana 3D safar: balcony se living room, kitchen, bedroom).
 //
+// Pehli screen Season Heights ka auto tour hai. CITY_AFTER second baad shehar ka tour khud shuru hota hai
+// (ek hi dafa), taake koi shehar dekhe baghair na jaye. "Explore the city" dabao to foran. User button par
+// ho, manzilen khole, ya "Back to Season Heights" dabaye to khud nahi badalta.
+//
 // Jahan 3D nahi chal sakta wahan onUnsupported() aur hero purana (HeroClassic) hi rehta hai.
 "use client";
 
@@ -104,6 +108,9 @@ const PLACES: Place[] = [
   { id: "lahore", label: "Lahore", icon: faRoute, p: [-760, 1.7, 166], l: [-760, 10, 182] },
 ];
 
+/** Pehli screen ke kitne second baad shehar ka tour khud shuru ho */
+const CITY_AFTER = 12;
+
 type Card = { lm: Landmark };
 type Floor = { tower: string; floor: number };
 
@@ -140,6 +147,10 @@ export default function CityStage({
   const [stage, setStage] = useState<"tower" | "city">("tower");
   const stageRef = useRef<"tower" | "city">("tower");
   stageRef.current = stage;
+  /** Shehar ka tour khud shuru ho? (user ne khud kuch chun liya to nahi) */
+  const [autoCity, setAutoCity] = useState(!startWithFloors);
+  /** Mouse buttons par hai: us ke neeche se buttons na badlein */
+  const [overButtons, setOverButtons] = useState(false);
   /** Raat pehle (shehar ki roshniyan), din ka option bhi */
   const [time, setTime] = useState<"night" | "day">("night");
   const [caption, setCaption] = useState<{ t: string; s?: string; k: number } | null>(null);
@@ -389,7 +400,8 @@ export default function CityStage({
     for (const t of project.towers) for (let f = t.firstResidentialFloor; f <= t.floors; f += 2) order.push({ tower: t.id, floor: f });
     const step = () => {
       const w = worldRef.current;
-      if (!w) return;
+      // shehar par ja chuke hain to tower ka naam / roshni dobara na aaye
+      if (!w || stageRef.current !== "tower" || exploringRef.current) return;
       const o = order[i++ % order.length];
       const tower = project.towers.find((t) => t.id === o.tower)!;
       const units = floorUnits(project, tower, o.floor);
@@ -397,7 +409,7 @@ export default function CityStage({
       w.highlight({ x: TOWER_X[o.tower], y: floorY(o.floor) + SH.floorH / 2, z: SH.z, w: SH.w, h: SH.floorH * 0.94, d: SH.d });
       setCaption({ t: `${tower.name}, floor ${o.floor}`, s: free ? `${free} of ${units.length} flats free` : "All flats sold", k: Date.now() });
     };
-    const first = setTimeout(step, 4000);
+    const first = setTimeout(step, 1800);
     const t = setInterval(step, 2600);
     return () => {
       clearTimeout(first);
@@ -407,12 +419,22 @@ export default function CityStage({
   }, [ready, exploring, stage, project]);
 
   const toCity = () => {
+    stageRef.current = "city";
     setStage("city");
     worldRef.current?.highlight(null);
     setCaption(null);
     ctlRef.current?.startCityTour();
   };
+  const toCityRef = useRef(toCity);
+  toCityRef.current = toCity;
+  const counting = ready && !exploring && stage === "tower" && autoCity && !overButtons;
+  useEffect(() => {
+    if (!counting) return;
+    const t = setTimeout(() => toCityRef.current(), CITY_AFTER * 1000);
+    return () => clearTimeout(t);
+  }, [counting]);
   const toTower = () => {
+    setAutoCity(false);
     setStage("tower");
     setCaption({ t: "Season Heights", s: "Two towers in Islamabad, 22 and 18 floors", k: Date.now() });
     ctlRef.current?.startShowcase();
@@ -424,6 +446,7 @@ export default function CityStage({
       const ctl = ctlRef.current, w = worldRef.current;
       if (!ctl || !w) return;
       if (!exploringRef.current) setExploreState(true);
+      setAutoCity(false);
       setCard(null);
       setFloor(f);
       const x = TOWER_X[f.tower], y = floorY(f.floor);
@@ -637,7 +660,12 @@ export default function CityStage({
 
       {/* Neeche ke bare buttons (tasveer ke sath, parhe baghair samajh aaye) + din / raat */}
       {ready && !exploring && (
-        <div className="absolute bottom-[calc(5%+12px)] left-1/2 z-20 w-[min(94vw,520px)] -translate-x-1/2 lg:bottom-[96px] lg:left-auto lg:right-8 lg:translate-x-0">
+        <div
+          onPointerEnter={(e) => e.pointerType === "mouse" && setOverButtons(true)}
+          onPointerLeave={() => setOverButtons(false)}
+          className="absolute bottom-[calc(5%+12px)] left-1/2 z-20 w-[min(94vw,520px)] -translate-x-1/2 lg:bottom-[96px] lg:left-auto lg:right-8 lg:translate-x-0"
+        >
+          <style>{"@keyframes city-next{from{transform:scaleX(0)}to{transform:scaleX(1)}}"}</style>
           <div className="mb-2 flex items-center justify-between gap-2">
             <div role="group" aria-label="Day or night" className="inline-flex rounded-full bg-night/75 p-1 ring-1 ring-white/20 backdrop-blur-md">
               {(["night", "day"] as const).map((t) => (
@@ -681,7 +709,7 @@ export default function CityStage({
                 key={c.id}
                 type="button"
                 onClick={c.on}
-                className="group relative aspect-[4/3] overflow-hidden rounded-xl bg-night/70 text-left ring-1 ring-white/25 backdrop-blur-md transition-transform duration-300 hover:-translate-y-0.5 hover:ring-white/60 sm:aspect-[16/10]"
+                className={`group relative aspect-[4/3] overflow-hidden rounded-xl bg-night/70 text-left backdrop-blur-md transition-transform duration-300 hover:-translate-y-0.5 sm:aspect-[16/10] ${c.id === "city" ? "ring-2 ring-brand-500" : "ring-1 ring-white/25 hover:ring-white/60"}`}
               >
                 {c.img ? (
                   <>
@@ -698,10 +726,14 @@ export default function CityStage({
                     </span>
                   )
                 )}
-                <span className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 p-2 text-[13px] font-semibold leading-tight text-white sm:p-2.5 sm:text-[14px]">
+                <span className={`absolute inset-x-0 bottom-0 flex items-center gap-1.5 p-2 text-[13px] font-semibold leading-tight text-white sm:p-2.5 sm:text-[14px] ${c.id === "city" ? "bg-brand-600" : ""}`}>
                   {c.label}
-                  <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3 text-brand-400 transition-transform group-hover:translate-x-0.5" />
+                  <FontAwesomeIcon icon={faArrowRight} className={`h-3 w-3 transition-transform group-hover:translate-x-0.5 ${c.id === "city" ? "text-white" : "text-brand-400"}`} />
                 </span>
+                {/* Bharti hui line: shehar ka tour khud shuru hone wala hai */}
+                {c.id === "city" && counting && (
+                  <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[3px] origin-left bg-white" style={{ animation: `city-next ${CITY_AFTER}s linear both` }} />
+                )}
               </button>
             ))}
           </div>

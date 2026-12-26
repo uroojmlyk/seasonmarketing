@@ -38,21 +38,23 @@ const INTRO: Key[] = [
 ];
 const INTRO_TIME = 16;
 
-/** City tour (intro ke baad, chakkar me chalta rehta hai): har jagah aahista rukta hai, neeche naam */
+/**
+ * City tour (chakkar me chalta rehta hai): har jagah aahista rukta hai, sath naam.
+ * Pehli jagah poore shehar ka oonchai se nazara hai, taake "Explore the city" dabate hi shehar dikhe.
+ * Season Heights aakhir me hai: user abhi wahin se aa raha hota hai.
+ */
 const CITY: (Key & { caption?: string; sub?: string })[] = [
-  // pehli jagah = intro ki aakhri jagah (beech me jhatka na lage)
-  { ...k(120, 40, 250, 60, 45, 150), caption: "Season Heights", sub: "Two towers, 22 and 18 floors" },
-  { ...k(150, 75, 70, 60, 40, 150) },
+  { ...k(-260, 120, 420, 0, 10, 120), caption: "Islamabad", sub: "Under the Margalla Hills" },
   { ...k(-10, 42, -8, -60, 8, -62), caption: "Markaz", sub: "Shops, offices and food" },
   { ...k(235, 36, -8, 180, 15, -62), caption: "Jamia Masjid" },
   { ...k(-120, 32, 140, -180, 3, 87), caption: "Green parks", sub: "In every sector" },
-  { ...k(-260, 120, 420, 0, 10, 120), caption: "Islamabad", sub: "Under the Margalla Hills" },
-  { ...k(-690, 22, 150, -760, 10, 182), caption: "Lahore societies", sub: "7 more on the M-2" },
   { ...k(-430, 26, 178, -516, 8, 224), caption: "Society gates", sub: "19 societies on one boulevard" },
+  { ...k(-690, 22, 150, -760, 10, 182), caption: "Lahore societies", sub: "7 more on the M-2" },
   { ...k(-300, 9, 196, -150, 6, 201) },
   { ...k(-60, 8, 206, 60, 32, 150) },
+  { ...k(120, 40, 250, 60, 45, 150), caption: "Season Heights", sub: "Two towers, 22 and 18 floors" },
 ];
-const SEG = 9; // har hisse ke second
+const SEG = 6.5; // har hisse ke second
 
 export class CityControls {
   /** Pehli screen: Season Heights ke gird aahista chakkar (building ka auto tour) */
@@ -177,7 +179,7 @@ export class CityControls {
     const q1 = new THREE.Quaternion().setFromRotationMatrix(m);
     const d = cam.position.distanceTo(pos);
     this.auto = null;
-    this.trip = { p0: cam.position.clone(), q0: cam.quaternion.clone(), p1: pos.clone(), q1, t: 0, dur: THREE.MathUtils.clamp(1.2 + d / 260, 1.2, 5), after, look: look.clone() };
+    this.trip = { p0: cam.position.clone(), q0: cam.quaternion.clone(), p1: pos.clone(), q1, t: 0, dur: THREE.MathUtils.clamp(0.9 + d / 420, 1, 3), after, look: look.clone() };
     this.mode = "travel";
     this.blend = 1;
   }
@@ -266,7 +268,10 @@ export class CityControls {
       return;
     }
     if (this.mode === "tour") {
+      const intro = this.t < INTRO_TIME;
       this.t += dt;
+      // aagaz khatam (Season Heights par): shehar ke tour tak narmi se, jhatka nahi
+      if (intro && this.t >= INTRO_TIME) this.beginBlend();
       const tgtP = new THREE.Vector3();
       if (this.t < INTRO_TIME) {
         // aahista shuru, aahista khatam
@@ -289,11 +294,11 @@ export class CityControls {
           this.seg = i;
           const c = CITY[i];
           if (c.caption) this.onCaption?.(c.caption, c.sub);
-          else if (i % 3 === 2) this.onCaption?.(null);
+          else this.onCaption?.(null);
         }
       }
       if (this.blend < 1) {
-        this.blend = Math.min(1, this.blend + dt / 1.6);
+        this.blend = Math.min(1, this.blend + dt / 2);
         const b = this.blend * this.blend * (3 - 2 * this.blend);
         cam.position.lerpVectors(this.fromP, tgtP, b);
         const q = new THREE.Quaternion();
