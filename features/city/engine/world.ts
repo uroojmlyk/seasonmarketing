@@ -145,7 +145,7 @@ export async function createCityWorld(canvas: HTMLCanvasElement, q: Quality, onP
   ATMOS.fogColor.value.setRGB(...sky.fog).multiplyScalar(0.26);
   ATMOS.fogSunColor.value.setRGB(...sky.fog).multiplyScalar(0.26).multiply(new THREE.Color(1.5, 1.15, 0.8));
   ATMOS.fogSunDir.value.copy(sunDir);
-  ATMOS.fogDensity.value = 0.00015;
+  ATMOS.fogDensity.value = 0.0001;
   ATMOS.fogHeight.value = 260;
   const fog = applyFog(scene);
   fog.color.copy(ATMOS.fogColor.value);
@@ -219,7 +219,8 @@ export async function createCityWorld(canvas: HTMLCanvasElement, q: Quality, onP
       list.push({ x: p.x, z: -p.y, ry: deg(-p.rot), tint: p.v, color: SIGN_COLORS[(p.v ?? 0) % SIGN_COLORS.length] });
       plazaSets.set(key, list);
     } else {
-      const o = cityMesh(named(p.arch), p.arch);
+      // AO bake bari deewaron par dhabbe deta tha (raat ko "ganda" lagta): sirf saaye + roshni
+      const o = cityMesh(named(p.arch), null);
       o.position.set(p.x, 0, -p.y);
       o.rotation.y = deg(-p.rot);
       scene.add(o);
@@ -228,7 +229,7 @@ export async function createCityWorld(canvas: HTMLCanvasElement, q: Quality, onP
     }
   }
   for (const [key, items] of plazaSets) {
-    const set = new LodSet(key, named(key), null, items, { aoHi: key, aoIntensity: 0.7 });
+    const set = new LodSet(key, named(key), null, items, {});
     lods.push(set);
     scene.add(set.group);
   }
@@ -281,7 +282,7 @@ export async function createCityWorld(canvas: HTMLCanvasElement, q: Quality, onP
   // manzil dikhane wala narangi dabba (building mode)
   const hl = new THREE.Mesh(
     new THREE.BoxGeometry(1, 1, 1),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.3, 0.02).multiplyScalar(4), transparent: true, opacity: 0.62, depthWrite: false, fog: false }),
+    new THREE.MeshBasicMaterial({ color: new THREE.Color(1.0, 0.26, 0.0).multiplyScalar(1.5), transparent: true, opacity: 0.62, depthWrite: false, fog: false }),
   );
   hl.visible = false;
   hl.renderOrder = 10;
@@ -306,7 +307,7 @@ export async function createCityWorld(canvas: HTMLCanvasElement, q: Quality, onP
   })();
   const poolMat = new THREE.MeshBasicMaterial({
     map: poolTex,
-    color: new THREE.Color(1.0, 0.62, 0.3).multiplyScalar(1.05),
+    color: new THREE.Color(1.0, 0.66, 0.28).multiplyScalar(0.85),
     transparent: true,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
@@ -324,7 +325,7 @@ export async function createCityWorld(canvas: HTMLCanvasElement, q: Quality, onP
   const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), poolMat, poolSpots.length);
   {
     const m4 = new THREE.Matrix4();
-    poolSpots.forEach((p, i) => pools.setMatrixAt(i, m4.compose(p, new THREE.Quaternion(), new THREE.Vector3(15, 1, 15))));
+    poolSpots.forEach((p, i) => pools.setMatrixAt(i, m4.compose(p, new THREE.Quaternion(), new THREE.Vector3(13, 1, 13))));
   }
   pools.frustumCulled = false;
   pools.visible = false;
@@ -338,11 +339,12 @@ export async function createCityWorld(canvas: HTMLCanvasElement, q: Quality, onP
     c.height = H;
     const g = c.getContext("2d")!;
     const gr = g.createLinearGradient(0, 0, 0, H);
-    gr.addColorStop(0, "#05070f");
-    gr.addColorStop(0.55, "#0d1628");
-    gr.addColorStop(0.86, "#2a2a3a");
-    gr.addColorStop(0.94, "#5a3e33");
-    gr.addColorStop(1, "#3a2c2a");
+    gr.addColorStop(0, "#081429");
+    gr.addColorStop(0.5, "#14284a");
+    gr.addColorStop(0.8, "#2c3f63");
+    gr.addColorStop(0.92, "#6a5b66");
+    gr.addColorStop(0.97, "#a8775a");
+    gr.addColorStop(1, "#5a4a46");
     g.fillStyle = gr;
     g.fillRect(0, 0, W, H);
     let seed = 11;
@@ -366,30 +368,30 @@ export async function createCityWorld(canvas: HTMLCanvasElement, q: Quality, onP
   const setTime = (t: "day" | "night") => {
     const night = t === "night";
     lightDir = night ? moonDir : sunDir;
-    sun.color.set(night ? "#9db4ff" : "#ffc58e");
-    sun.intensity = night ? 0.3 : 3.4;
-    scene.environmentIntensity = night ? 0.035 : 0.6;
+    sun.color.set(night ? "#b4c6ff" : "#ffc58e");
+    sun.intensity = night ? 0.65 : 3.4;
+    scene.environmentIntensity = night ? 0.14 : 0.6;
     if (night) {
-      ATMOS.fogColor.value.setRGB(0.012, 0.016, 0.03);
-      ATMOS.fogSunColor.value.setRGB(0.03, 0.022, 0.02);
+      ATMOS.fogColor.value.setRGB(0.035, 0.05, 0.09);
+      ATMOS.fogSunColor.value.setRGB(0.09, 0.06, 0.045);
       ATMOS.fogSunDir.value.copy(new THREE.Vector3(0, 0.05, 1).normalize());
-      ATMOS.fogDensity.value = 0.00022;
+      ATMOS.fogDensity.value = 0.00011;
     } else {
       ATMOS.fogColor.value.setRGB(...sky.fog).multiplyScalar(0.26);
       ATMOS.fogSunColor.value.setRGB(...sky.fog).multiplyScalar(0.26).multiply(new THREE.Color(1.5, 1.15, 0.8));
       ATMOS.fogSunDir.value.copy(sunDir);
-      ATMOS.fogDensity.value = 0.00015;
+      ATMOS.fogDensity.value = 0.0001;
     }
     fog.color.copy(ATMOS.fogColor.value);
     setNightMaterials(night ? 1 : 0);
     pools.visible = night;
-    hl.material.opacity = night ? 0.7 : 0.62;
+    hl.material.opacity = night ? 0.5 : 0.6;
     post.setLook(
       night
         ? { sky: nightSky, rows: 1, glow: new THREE.Color(0.75, 0.82, 1.0), disk: 0.9, lens: 0.0, bloomStrength: 0.32, bloomThreshold: 1.8 }
         : { sky: skyTex, rows: 544 / 1024, glow: new THREE.Color(1.0, 0.86, 0.62), disk: 1.6, lens: 0.05, bloomStrength: 0.22, bloomThreshold: 2.6 },
     );
-    exposure = night ? 1.4 : 0.9;
+    exposure = night ? 1.25 : 0.9;
   };
 
   let lastLod = -1;

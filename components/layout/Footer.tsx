@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import LogoMark from "@/components/ui/LogoMark";
+import BrandLogo from "@/components/ui/BrandLogo";
 import { 
   faClock, faEnvelope, faPhone,
   faGlobe, faShareNodes, faUserGroup, faCircleInfo
@@ -68,13 +68,9 @@ export default function Footer() {
 
           {/* Brand & Info */}
           <div className="col-span-2 md:col-span-4 lg:col-span-2">
-            {/* Logo: navbar jaisa bada icon (! FontAwesome ke CSS ko override karta hai) */}
-            <Link href="/" aria-label="Season Marketing home" className="group inline-flex items-center gap-2 sm:gap-3">
-              <LogoMark className="h-11 w-11 shrink-0 text-brand-500 transition-transform duration-300 group-hover:scale-105 sm:h-12 sm:w-12 lg:h-14 lg:w-14" />
-              <span className="whitespace-nowrap font-display text-xl font-extrabold tracking-tight min-[400px]:text-2xl sm:text-3xl">
-                <span className="text-white">Season</span>
-                <span className="text-brand-500">Marketing</span>
-              </span>
+            {/* Logo: do line wala (season, neeche marketing) */}
+            <Link href="/" aria-label="Season Marketing home" className="inline-flex text-white">
+              <BrandLogo variant="stack" className="h-16 sm:h-[72px]" />
             </Link>
 
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-neutral-400">

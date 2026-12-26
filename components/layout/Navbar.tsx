@@ -3,14 +3,14 @@
 // - Home ke 3D hero ke upar: halka kala transparent shisha + white text.
 // - Scroll karne par / baqi sab pages par: white transparent shisha + dark text (mega menu aur mobile menu bhi white).
 // Navbar ka neeche wala kinara: mobile 68px, desktop 80px (pages ki top spacing isi hisab se).
-// Menus, links aur mobile drawer ka logic pehle jaisa.
+// Menus, links aur mobile drawer ka logic pehle jaisa. Mobile drawer chatbot button ke upar (z-120). Logo: BrandLogo (season, o par chhat).
 "use client";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import LogoMark from "@/components/ui/LogoMark";
+import BrandLogo from "@/components/ui/BrandLogo";
 import AgentsMegaMenu, { AgentsMobileMenu } from "@/components/layout/AgentsMegaMenu";
 import { getActiveCities, getSocietiesByCity } from "@/lib/constants/societies/registry";
 import {
@@ -247,11 +247,8 @@ export default function Navbar() {
         >
           <div className="flex h-14 items-center justify-between gap-3 sm:h-16 lg:gap-2 xl:gap-3">
             {/* Logo */}
-            <Link href="/" aria-label="Season Marketing home" className="group flex shrink-0 items-center gap-2.5">
-              <LogoMark className="h-8 w-8 shrink-0 text-brand-500 transition-transform duration-300 group-hover:scale-105 lg:h-9 lg:w-9" />
-              <span className={`whitespace-nowrap font-display text-[17px] font-extrabold leading-none tracking-tight transition-colors sm:text-xl lg:text-[18px] xl:text-xl ${light ? "text-white" : "text-ink"}`}>
-                Season<span className="text-brand-500">Marketing</span>
-              </span>
+            <Link href="/" aria-label="Season Marketing home" className="group flex min-w-0 shrink items-center gap-2 sm:gap-2.5 lg:shrink-0">
+              <BrandLogo className={`h-[30px] shrink-0 transition-colors sm:h-[34px] lg:h-8 xl:h-[34px] ${light ? "text-white" : "text-ink"}`} />
             </Link>
 
             {/* Desktop nav */}
@@ -376,7 +373,7 @@ export default function Navbar() {
       <div
         aria-hidden={!isMobileOpen}
         onClick={() => setIsMobileOpen(false)}
-        className={`fixed inset-0 z-[100] bg-black/50 backdrop-blur-sm transition-[opacity,visibility] duration-300 lg:hidden ${
+        className={`fixed inset-0 z-[120] bg-black/50 backdrop-blur-sm transition-[opacity,visibility] duration-300 lg:hidden ${
           isMobileOpen ? "visible opacity-100" : "pointer-events-none invisible opacity-0"
         }`}
       >
@@ -388,10 +385,7 @@ export default function Navbar() {
         >
           <div className="flex h-16 items-center justify-between border-b border-neutral-200 px-5">
             <Link href="/" onClick={() => setIsMobileOpen(false)} tabIndex={isMobileOpen ? 0 : -1} aria-label="Season Marketing home" className="flex items-center gap-2.5">
-              <LogoMark className="h-8 w-8 shrink-0 text-brand-500" />
-              <span className="font-display text-lg font-extrabold tracking-tight text-ink">
-                Season<span className="text-brand-500">Marketing</span>
-              </span>
+              <BrandLogo className="h-[30px] text-ink" />
             </Link>
             <button
               type="button"

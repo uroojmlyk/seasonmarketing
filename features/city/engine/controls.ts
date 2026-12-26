@@ -10,7 +10,7 @@
 import * as THREE from "three";
 import type { CityLayout, Rect } from "./types";
 
-export type Mode = "tour" | "walk" | "fly" | "travel" | "hold";
+export type Mode = "showcase" | "tour" | "walk" | "fly" | "travel" | "hold";
 
 const EYE = 1.7;
 const WALK = 5.2;
@@ -55,7 +55,10 @@ const CITY: (Key & { caption?: string; sub?: string })[] = [
 const SEG = 9; // har hisse ke second
 
 export class CityControls {
-  mode: Mode = "tour";
+  /** Pehli screen: Season Heights ke gird aahista chakkar (building ka auto tour) */
+  mode: Mode = "showcase";
+  private showA = 2.2;
+  private showT = 0;
   /** Joystick / keyboard: x = daayen, y = aage (-1..1) */
   move = new THREE.Vector2();
   /** Upar / neeche (fly) */
@@ -100,8 +103,26 @@ export class CityControls {
     this.cityT = new THREE.CatmullRomCurve3(CITY.map((x) => x.t), true, "centripetal");
     // takkar sirf zameen par khari cheezon se (map coords ko three me: z = -y)
     this.colliders = layout.colliders.map((r) => ({ x0: r.x0, x1: r.x1, y0: -r.y1, y1: -r.y0 }));
-    this.camera.position.copy(INTRO[0].p);
-    this.camera.lookAt(INTRO[0].t);
+    // pehla frame hi Season Heights par (intro ki bulandi se nahi)
+    this.showcasePose(this.camera.position, this.look, 0);
+    this.camera.lookAt(this.look);
+  }
+
+  /** Season Heights ka auto tour: dono towers ke gird aahista chakkar, upar neeche */
+  startShowcase() {
+    this.mode = "showcase";
+    this.auto = null;
+    this.trip = null;
+    this.onCaption?.(null);
+    this.showA = Math.atan2(this.camera.position.z - 150, this.camera.position.x - 60);
+    this.beginBlend();
+  }
+  private showcasePose(p: THREE.Vector3, look: THREE.Vector3, t: number) {
+    const R = 125 + Math.sin(t * 0.045) * 25;
+    // samne (boulevard) ki taraf zyada waqt: chakkar poora nahi, aage peeche jhoolta hai
+    const a = Math.PI / 2 + Math.sin(this.showA + t * 0.05) * 1.15;
+    p.set(60 + Math.cos(a) * R, 26 + (Math.sin(t * 0.06) * 0.5 + 0.5) * 55, 150 + Math.sin(a) * R);
+    look.set(60, 30 + (Math.sin(t * 0.06) * 0.5 + 0.5) * 22, 150);
   }
 
   /** City tour shuru se (pehli jagah se, aahista blend) */
@@ -139,7 +160,7 @@ export class CityControls {
   }
 
   setMode(m: "walk" | "fly") {
-    if (this.mode === "tour") return this.startExplore(m);
+    if (this.mode === "tour" || this.mode === "showcase") return this.startExplore(m);
     if (this.mode === "travel" || this.mode === "hold") {
       this.trip = null;
       this.syncFromCamera();
@@ -179,7 +200,7 @@ export class CityControls {
 
   /** Mouse / ungli se dekhna (pixels) */
   lookBy(dx: number, dy: number, sens = 0.0024) {
-    if (this.mode === "tour" || this.mode === "travel" || this.mode === "hold") return;
+    if (this.mode === "tour" || this.mode === "travel" || this.mode === "hold" || this.mode === "showcase") return;
     this.yaw -= dx * sens;
     this.pitch = THREE.MathUtils.clamp(this.pitch - dy * sens, -1.35, 1.35);
   }
@@ -228,6 +249,22 @@ export class CityControls {
   update(dt: number) {
     dt = Math.min(dt, 0.1);
     const cam = this.camera;
+    if (this.mode === "showcase") {
+      this.showT += dt;
+      const tgt = new THREE.Vector3();
+      this.showcasePose(tgt, this.look, this.showT);
+      if (this.blend < 1) {
+        this.blend = Math.min(1, this.blend + dt / 2.2);
+        const b = this.blend * this.blend * (3 - 2 * this.blend);
+        cam.position.lerpVectors(this.fromP, tgt, b);
+        const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(tgt, this.look, cam.up));
+        cam.quaternion.slerpQuaternions(this.fromQ, q, b);
+      } else {
+        cam.position.copy(tgt);
+        cam.lookAt(this.look);
+      }
+      return;
+    }
     if (this.mode === "tour") {
       this.t += dt;
       const tgtP = new THREE.Vector3();

@@ -136,6 +136,10 @@ export default function CityStage({
   const [card, setCard] = useState<Card | null>(null);
   const [landmarks, setLandmarks] = useState<Landmark[]>([]);
   const [hint, setHint] = useState(true);
+  /** tower = pehli screen (Season Heights ka auto tour), city = shehar ka tour (din / raat, walk / fly) */
+  const [stage, setStage] = useState<"tower" | "city">("tower");
+  const stageRef = useRef<"tower" | "city">("tower");
+  stageRef.current = stage;
   /** Raat pehle (shehar ki roshniyan), din ka option bhi */
   const [time, setTime] = useState<"night" | "day">("night");
   const [caption, setCaption] = useState<{ t: string; s?: string; k: number } | null>(null);
@@ -174,7 +178,7 @@ export default function CityStage({
         ctl.onMoved = () => setHint(false);
         ctl.onCaption = (t, sub) => !dead && setCaption(t ? { t, s: sub, k: Date.now() } : null);
         w.setTime("night");
-        setCaption({ t: "Welcome to Islamabad", s: "Season Heights and 26 societies", k: Date.now() });
+        setCaption({ t: "Season Heights", s: "Two towers in Islamabad, 22 and 18 floors", k: Date.now() });
         worldRef.current = w;
         ctlRef.current = ctl;
         setLandmarks(w.landmarks);
@@ -266,6 +270,8 @@ export default function CityStage({
       v.copy(lm.pos).project(cam);
       const x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H;
       let on = !floorRef.current && d < maxD && v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05;
+      // pehli screen par sirf Season Heights (societies ke naam shehar wale hisse me)
+      if (stageRef.current === "tower" && !exploringRef.current && lm.kind !== "project") on = false;
       if (on && lm.kind !== "project") on = gates < 4 && !shown.some((p) => Math.abs(p.x - x) < 150 && Math.abs(p.y - y) < 34);
       if (!on) {
         b.style.opacity = "0";
@@ -367,11 +373,50 @@ export default function CityStage({
     const ctl = ctlRef.current;
     if (!ctl) return;
     ctl.clearKeys();
-    ctl.startTour(false);
+    if (stageRef.current === "tower") ctl.startShowcase();
+    else ctl.startTour(false);
     worldRef.current?.highlight(null);
     setFloor(null);
     setExploreState(false);
   }, [setExploreState, onBack]);
+
+  // Pehli screen: camera tower ke gird, aur har 1.8 second ek manzil narangi roshan (neeche se upar),
+  // naam ke sath kitne flat khali. Dono towers baari baari.
+  useEffect(() => {
+    if (!ready || exploring || stage !== "tower" || !project) return;
+    let i = 0;
+    const order: { tower: string; floor: number }[] = [];
+    for (const t of project.towers) for (let f = t.firstResidentialFloor; f <= t.floors; f += 2) order.push({ tower: t.id, floor: f });
+    const step = () => {
+      const w = worldRef.current;
+      if (!w) return;
+      const o = order[i++ % order.length];
+      const tower = project.towers.find((t) => t.id === o.tower)!;
+      const units = floorUnits(project, tower, o.floor);
+      const free = units.filter((u) => u.status === "available").length;
+      w.highlight({ x: TOWER_X[o.tower], y: floorY(o.floor) + SH.floorH / 2, z: SH.z, w: SH.w, h: SH.floorH * 0.94, d: SH.d });
+      setCaption({ t: `${tower.name}, floor ${o.floor}`, s: free ? `${free} of ${units.length} flats free` : "All flats sold", k: Date.now() });
+    };
+    const first = setTimeout(step, 4000);
+    const t = setInterval(step, 2600);
+    return () => {
+      clearTimeout(first);
+      clearInterval(t);
+      worldRef.current?.highlight(null);
+    };
+  }, [ready, exploring, stage, project]);
+
+  const toCity = () => {
+    setStage("city");
+    worldRef.current?.highlight(null);
+    setCaption(null);
+    ctlRef.current?.startCityTour();
+  };
+  const toTower = () => {
+    setStage("tower");
+    setCaption({ t: "Season Heights", s: "Two towers in Islamabad, 22 and 18 floors", k: Date.now() });
+    ctlRef.current?.startShowcase();
+  };
 
   // ---- Season Heights ki manzilen ----
   const showFloor = useCallback(
@@ -400,12 +445,18 @@ export default function CityStage({
   const closeFloors = useCallback(() => {
     worldRef.current?.highlight(null);
     setFloor(null);
+    // pehli screen se aaye the: wapas Season Heights ke auto tour par
+    if (stageRef.current === "tower") {
+      setExploreState(false);
+      ctlRef.current?.startShowcase();
+      return;
+    }
     const ctl = ctlRef.current;
     if (!ctl) return;
     const p = PLACES[0];
     import("three").then((T) => ctl.flyTo(new T.Vector3(...p.p), new T.Vector3(...p.l), "walk"));
     setMode("walk");
-  }, []);
+  }, [setExploreState]);
 
   const goPlace = useCallback(
     (pl: Place) => {
@@ -584,7 +635,7 @@ export default function CityStage({
         </div>
       )}
 
-      {/* Teen bare raaste (tasveer ke sath, parhe baghair samajh aaye) + din / raat */}
+      {/* Neeche ke bare buttons (tasveer ke sath, parhe baghair samajh aaye) + din / raat */}
       {ready && !exploring && (
         <div className="absolute bottom-[calc(5%+12px)] left-1/2 z-20 w-[min(94vw,520px)] -translate-x-1/2 lg:bottom-[96px] lg:left-auto lg:right-8 lg:translate-x-0">
           <div className="mb-2 flex items-center justify-between gap-2">
@@ -598,36 +649,55 @@ export default function CityStage({
                   className={`flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors ${time === t ? "bg-white text-night" : "text-white/85 hover:text-white"}`}
                 >
                   <FontAwesomeIcon icon={t === "night" ? faMoon : faSun} className="h-3.5 w-3.5" />
-                  <span className="max-sm:hidden">{t === "night" ? "Night visit" : "Day visit"}</span>
-                  <span className="sm:hidden">{t === "night" ? "Night" : "Day"}</span>
+                  {t === "night" ? "Night" : "Day"}
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              onClick={() => enter("walk")}
-              className="flex h-9 items-center gap-1.5 rounded-full bg-night/75 px-3.5 text-[13px] font-semibold text-white/90 ring-1 ring-white/20 backdrop-blur-md hover:text-white"
-            >
-              <FontAwesomeIcon icon={faPersonWalking} className="h-3.5 w-3.5" />
-              <span className="max-sm:hidden">Walk yourself</span>
-              <span className="sm:hidden">Walk</span>
-            </button>
+            {stage === "city" && (
+              <button
+                type="button"
+                onClick={toTower}
+                className="flex h-9 items-center gap-1.5 rounded-full bg-night/75 px-3.5 text-[13px] font-semibold text-white/90 ring-1 ring-white/20 backdrop-blur-md hover:text-white"
+              >
+                <FontAwesomeIcon icon={faChevronLeft} className="h-3 w-3" />
+                Back to Season Heights
+              </button>
+            )}
           </div>
           <div className="grid grid-cols-3 gap-2">
-            {[
-              { id: "tour", label: "City tour", img: "/city/thumbs/city.webp", on: () => ctlRef.current?.startCityTour() },
-              { id: "floors", label: "Tower floors", img: "/city/thumbs/floors.webp", on: () => showFloor({ tower: "A", floor: 12 }) },
-              { id: "inside", label: "Inside a flat", img: "/city/thumbs/inside.webp", on: onGoInside },
-            ].map((c) => (
+            {(stage === "tower"
+              ? [
+                  { id: "floors", label: "See floors", img: "/city/thumbs/floors.webp", on: () => showFloor({ tower: "A", floor: 12 }) },
+                  { id: "inside", label: "Inside a flat", img: "/city/thumbs/inside.webp", on: onGoInside },
+                  { id: "city", label: "Explore the city", img: "/city/thumbs/city.webp", on: toCity },
+                ]
+              : [
+                  { id: "walk", label: "Walk", img: "", icon: faPersonWalking, on: () => enter("walk") },
+                  { id: "fly", label: "Fly", img: "", icon: faPlaneUp, on: () => enter("fly") },
+                  { id: "tour", label: "City tour", img: "/city/thumbs/city.webp", on: () => ctlRef.current?.startCityTour() },
+                ]
+            ).map((c) => (
               <button
                 key={c.id}
                 type="button"
                 onClick={c.on}
-                className="group relative aspect-[4/3] overflow-hidden rounded-xl text-left ring-1 ring-white/25 transition-transform duration-300 hover:-translate-y-0.5 hover:ring-white/60 sm:aspect-[16/10]"
+                className="group relative aspect-[4/3] overflow-hidden rounded-xl bg-night/70 text-left ring-1 ring-white/25 backdrop-blur-md transition-transform duration-300 hover:-translate-y-0.5 hover:ring-white/60 sm:aspect-[16/10]"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={c.img} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                {c.img ? (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={c.img} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
+                  </>
+                ) : (
+                  "icon" in c && c.icon && (
+                    <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center pb-6">
+                      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-500 text-white transition-transform group-hover:scale-110">
+                        <FontAwesomeIcon icon={c.icon} className="h-5 w-5" />
+                      </span>
+                    </span>
+                  )
+                )}
                 <span className="absolute inset-x-0 bottom-0 flex items-center gap-1.5 p-2 text-[13px] font-semibold leading-tight text-white sm:p-2.5 sm:text-[14px]">
                   {c.label}
                   <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3 text-brand-400 transition-transform group-hover:translate-x-0.5" />
@@ -638,7 +708,6 @@ export default function CityStage({
         </div>
       )}
 
-      {/* Explore: upar baayen wapas + walk / fly, upar daayen naqsha, neeche "jao" buttons aur teer */}
       {exploring && (
         <>
           <div className="absolute left-3 top-3 z-20 flex items-center gap-1 rounded-full bg-night/75 p-1 ring-1 ring-white/20 backdrop-blur-md sm:left-6 sm:top-6">
@@ -736,32 +805,39 @@ function MovePad({ ctlRef, fly }: { ctlRef: React.RefObject<CityControls | null>
     onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
   });
   const btn =
-    "flex h-14 w-14 touch-none select-none items-center justify-center rounded-2xl bg-white/90 text-night shadow-[0_10px_24px_-10px_rgba(0,0,0,0.7)] transition-colors active:bg-brand-500 active:text-white sm:h-16 sm:w-16";
+    "flex h-16 w-16 touch-none select-none flex-col items-center justify-center gap-1 rounded-2xl bg-white/92 text-night shadow-[0_10px_24px_-10px_rgba(0,0,0,0.7)] transition-colors active:bg-brand-500 active:text-white sm:h-[72px] sm:w-[72px]";
+  const lbl = "text-[11px] font-semibold leading-none";
   return (
     <>
       <div className="absolute bottom-6 left-1/2 z-20 grid -translate-x-1/2 grid-cols-3 gap-1.5 sm:bottom-8" role="group" aria-label="Move">
         <span />
         <button type="button" aria-label="Go forward" className={btn} {...hold((c, on) => c.move.setY(on ? 1 : 0))}>
-          <FontAwesomeIcon icon={faArrowUp} className="h-6 w-6" />
+          <FontAwesomeIcon icon={faArrowUp} className="h-5 w-5" />
+          <span className={lbl}>Forward</span>
         </button>
         <span />
         <button type="button" aria-label="Turn left" className={btn} {...hold((c, on) => (c.turn = on ? -1 : 0))}>
-          <FontAwesomeIcon icon={faArrowRotateLeft} className="h-6 w-6" />
+          <FontAwesomeIcon icon={faArrowRotateLeft} className="h-5 w-5" />
+          <span className={lbl}>Left</span>
         </button>
         <button type="button" aria-label="Go back" className={btn} {...hold((c, on) => c.move.setY(on ? -1 : 0))}>
-          <FontAwesomeIcon icon={faArrowDown} className="h-6 w-6" />
+          <FontAwesomeIcon icon={faArrowDown} className="h-5 w-5" />
+          <span className={lbl}>Back</span>
         </button>
         <button type="button" aria-label="Turn right" className={btn} {...hold((c, on) => (c.turn = on ? 1 : 0))}>
-          <FontAwesomeIcon icon={faArrowRotateRight} className="h-6 w-6" />
+          <FontAwesomeIcon icon={faArrowRotateRight} className="h-5 w-5" />
+          <span className={lbl}>Right</span>
         </button>
       </div>
       {fly && (
         <div className="absolute bottom-6 right-3 z-20 flex flex-col gap-1.5 sm:bottom-8 sm:right-6" role="group" aria-label="Height">
           <button type="button" aria-label="Fly up" className={btn} {...hold((c, on) => (c.lift = on ? 1 : 0))}>
-            <FontAwesomeIcon icon={faChevronUp} className="h-6 w-6" />
+            <FontAwesomeIcon icon={faChevronUp} className="h-5 w-5" />
+            <span className={lbl}>Up</span>
           </button>
           <button type="button" aria-label="Fly down" className={btn} {...hold((c, on) => (c.lift = on ? -1 : 0))}>
-            <FontAwesomeIcon icon={faChevronDown} className="h-6 w-6" />
+            <FontAwesomeIcon icon={faChevronDown} className="h-5 w-5" />
+            <span className={lbl}>Down</span>
           </button>
         </div>
       )}

@@ -33,7 +33,7 @@ import {
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import type { Role } from "@/lib/db/models/User";
-import LogoMark from "@/components/ui/LogoMark";
+import BrandLogo from "@/components/ui/BrandLogo";
 import { ALL_ROLE_IDS, ROLE_META } from "@/lib/auth/role-config";
 import { canAccessPath, roleHome } from "@/lib/auth/roles";
 
@@ -191,13 +191,7 @@ const postHref = (role: UserRole) => (ROLE_META[role].staff ? "/dashboard/listin
 function Brand({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <Link href="/" onClick={onNavigate} aria-label="Season Marketing website" className="flex min-w-0 items-center gap-2.5">
-      <LogoMark className="h-9 w-9 shrink-0 text-brand-500" />
-      <span className="min-w-0 leading-tight">
-        <span className="block whitespace-nowrap text-lg font-extrabold tracking-tight">
-          <span className="text-ink">Season</span>
-          <span className="text-brand-500">Marketing</span>
-        </span>
-      </span>
+      <BrandLogo className="h-[30px] shrink-0 text-ink" />
     </Link>
   );
 }

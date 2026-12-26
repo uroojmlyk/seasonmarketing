@@ -74,30 +74,37 @@ function litWindows(m: THREE.MeshStandardMaterial) {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uNight = NIGHT;
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vCityWorld;")
+      .replace("#include <common>", "#include <common>\nvarying vec3 vWinCell;")
       .replace(
         "#include <project_vertex>",
         `#include <project_vertex>
-        vec4 cw = vec4(transformed, 1.0);
+        // Har ghar (copy) aur har manzil ka apna faisla: poori khirki ek saath roshan, aadhi kabhi nahi
         #ifdef USE_INSTANCING
-          cw = instanceMatrix * cw;
-        #endif
-        vCityWorld = (modelMatrix * cw).xyz;`,
+          vec3 basePos = (modelMatrix * vec4(instanceMatrix[3].xyz, 1.0)).xyz;
+          vWinCell = vec3(floor(basePos.x * 0.5), floor(transformed.y / 3.3), floor(basePos.z * 0.5));
+        #else
+          // badi imarat (Season Heights, plaza): manzil + 6.5 m ke hisse (ek flat jitna)
+          vWinCell = vec3(floor(transformed.x / 6.5) + floor(transformed.z / 6.5) * 17.0, floor(transformed.y / 3.3), floor(modelMatrix[3].x));
+        #endif`,
       );
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vCityWorld;\nuniform float uNight;")
+      .replace("#include <common>", "#include <common>\nvarying vec3 vWinCell;\nuniform float uNight;")
       .replace(
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>
         {
-          vec3 cell = floor(vCityWorld / vec3(3.2, 3.1, 3.2));
-          float h = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
-          vec3 warm = mix(vec3(1.0, 0.66, 0.36), vec3(0.95, 0.85, 0.7), fract(h * 7.0));
-          totalEmissiveRadiance += uNight * step(0.5, h) * mix(warm, vec3(0.75, 0.85, 1.0), step(0.93, h)) * 3.2;
+          // varying me 123.0 kabhi 122.9999 ban jata hai aur hash har pixel par badal jata tha (chamakte daane):
+          // pehle poora number banao
+          vec3 cellId = floor(vWinCell + 0.5);
+          float h = fract(sin(dot(cellId, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+          float h2 = fract(h * 13.7);
+          // garam peeli ghar ki roshni (tube light ki safedi thori si), 60% khirkiyan
+          vec3 warm = mix(vec3(1.0, 0.64, 0.3), vec3(1.0, 0.8, 0.55), h2);
+          totalEmissiveRadiance += uNight * step(0.28, h) * warm * (1.6 + h2 * 1.2);
         }`,
       );
   };
-  m.customProgramCacheKey = () => "lit-windows";
+  m.customProgramCacheKey = () => "lit-windows-2";
 }
 
 /** Din / raat: lamps, gaariyon ki batti, sab ek jagah se */

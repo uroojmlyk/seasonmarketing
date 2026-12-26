@@ -8,7 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft, faEnvelope, faLocationDot, faPhone } from "@fortawesome/free-solid-svg-icons";
-import LogoMark from "@/components/ui/LogoMark";
+import BrandLogo from "@/components/ui/BrandLogo";
 
 const CONTACT = {
   phone: "+92 340 5728128",
@@ -30,11 +30,8 @@ const LINKS = [
 
 function Brand() {
   return (
-    <Link href="/" aria-label="Season Marketing home" className="inline-flex items-center gap-2.5">
-      <LogoMark className="h-8 w-8 shrink-0 text-brand-500" />
-      <span className="whitespace-nowrap text-xl font-extrabold tracking-tight text-white">
-        Season<span className="text-brand-500">Marketing</span>
-      </span>
+    <Link href="/" aria-label="Season Marketing home" className="inline-flex items-center text-white">
+      <BrandLogo className="h-8" />
     </Link>
   );
 }

@@ -3,8 +3,10 @@
 // - Upar: header (raasta, heading, Agents / Agencies switch, 3 ginti).
 // - Header ke upar chadhi hui safed patti: Province > District > City + naam se talash.
 // - Shehar ke chhote buttons, phir "Deals in" (ginti ke sath) aur sort.
-// - Cards: laptop par 3, tablet par 2, mobile par 1. Har card: photo, naam, agency, ilaqe, tajurba,
-//   WhatsApp, listings. Agency card par daftar ki tasveer.
+// - Rang: gehra neela header, halka grey page, safed cards (bharosa aur saafi). Narangi sirf zaroori jagah.
+// - Bharosa ki 3 baatein, aur shuru me "ID checked" wale pehle.
+// - Cards: laptop par 3, tablet par 2, mobile par 1. Har card: photo, naam, agency, ilaqe, 3 ginti
+//   (tajurba, listings ...), hara WhatsApp button, listings. Agency card par daftar ki tasveer.
 // - Jahan koi na ho wahan saaf likha aata hai aur baaki sab dikhte hain (abhi data thora hai).
 // Filters URL me rehte hain (?province=&district=&city=&type=&q=), is liye navbar ke links seedhe khulte hain.
 // Neeche ke helpers (locate, inPlace, ...) navbar ka Agents menu bhi use karta hai: naam mat badlein.
@@ -15,7 +17,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowRight, faCircleCheck, faEnvelope, faLocationDot, faMagnifyingGlass, faUsers, faXmark } from "@fortawesome/free-solid-svg-icons";
+import { faArrowRight, faCircleCheck, faComments, faEnvelope, faLocationDot, faMagnifyingGlass, faUsers, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { WhatsAppIcon } from "@/features/societies/components/SocietyUI";
 import { agents, agencies, SPECIALITIES } from "@/lib/constants/agents";
 import type { DirectoryItem, Speciality } from "@/lib/constants/agents";
@@ -70,7 +72,7 @@ export function Photo({ item, className = "" }: { item: DirectoryItem; className
   const [failed, setFailed] = useState(false);
   const agent = item.kind === "agent";
   return (
-    <div className={`relative shrink-0 overflow-hidden bg-[linear-gradient(135deg,#ffe8d2,#f1e6ee)] ${className || (agent ? "h-16 w-16 rounded-full" : "aspect-[16/9] w-full")}`}>
+    <div className={`relative shrink-0 overflow-hidden bg-[linear-gradient(135deg,#eef1f6,#e2e6ee)] ${className || (agent ? "h-16 w-16 rounded-full" : "aspect-[16/9] w-full")}`}>
       {failed ? (
         <span className={`absolute inset-0 flex items-center justify-center font-wide font-semibold text-night/50 ${agent ? "text-xl" : "text-4xl"}`}>{initials(item.name)}</span>
       ) : (
@@ -96,68 +98,78 @@ function Card({ item, i }: { item: DirectoryItem; i: number }) {
 
   const facts: [string, string][] = agent
     ? [
-        ["Experience", `${years} years`],
-        ["Listings", item.listings > 0 ? String(item.listings) : "None yet"],
+        ["Experience", `${years} yrs`],
+        ["Listings", item.listings > 0 ? String(item.listings) : "New"],
+        ["Deals in", String(item.specialities.length)],
       ]
     : [
-        ["In business", `${years} years`],
-        ["Team", item.teamSize ? `${item.teamSize} ${item.teamSize === 1 ? "agent" : "agents"}` : "Not added"],
+        ["In business", `${years} yrs`],
+        ["Team", item.teamSize ? String(item.teamSize) : "-"],
+        ["Listings", item.listings > 0 ? String(item.listings) : "New"],
       ];
 
   return (
     <article
       style={{ "--i": Math.min(i, 5) } as CSSProperties}
-      className="rv rv-up group flex flex-col overflow-hidden rounded-2xl bg-white ring-1 ring-night/10 transition-[box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:shadow-[0_24px_48px_-28px_rgba(15,19,17,0.45)] hover:ring-brand-300"
+      className="rv rv-up group flex flex-col overflow-hidden rounded-2xl bg-white shadow-[0_1px_2px_rgba(16,24,40,0.06)] ring-1 ring-[#e4e7ec] transition-[box-shadow,transform] duration-300 hover:-translate-y-1 hover:shadow-[0_22px_44px_-24px_rgba(16,24,40,0.35)] hover:ring-[#d0d5dd]"
     >
       {!agent && (
         <div className="relative">
           <Photo item={item} />
+          <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-[#0f1729]/55 to-transparent" />
           {item.idChecked && (
-            <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1 text-[12.5px] font-bold text-emerald-800 shadow">
+            <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[12px] font-bold text-emerald-700 shadow-sm">
               <FontAwesomeIcon icon={faCircleCheck} className="h-3 w-3" /> ID checked
             </span>
           )}
+          <span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 text-[13px] font-semibold text-white">
+            <FontAwesomeIcon icon={faLocationDot} className="h-3 w-3" />
+            {item.cityName}
+          </span>
         </div>
       )}
 
       <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-start gap-4">
-          {agent && <Photo item={item} />}
+        <div className="flex items-start gap-3.5">
+          {agent && <Photo item={item} className="h-[60px] w-[60px] rounded-xl" />}
           <div className="min-w-0 flex-1">
-            <h3 className="text-[1.15rem] font-bold leading-tight text-night transition-colors group-hover:text-brand-700">{item.name}</h3>
-            <p className="mt-1 text-[14.5px] text-night/70">{agent ? item.agency || "Independent agent" : `${item.cityName}, ${provinceLabel(locate(item.city)?.province)}`}</p>
-            {agent && item.idChecked && (
-              <p className="mt-1.5 inline-flex items-center gap-1.5 text-[13px] font-bold text-emerald-800">
-                <FontAwesomeIcon icon={faCircleCheck} className="h-3 w-3" /> ID checked
-              </p>
-            )}
+            <div className="flex items-start justify-between gap-2">
+              <h3 className="text-[17px] font-bold leading-snug text-[#101828] transition-colors group-hover:text-brand-700">{item.name}</h3>
+              {agent && item.idChecked && (
+                <span className="mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11.5px] font-bold text-emerald-700 ring-1 ring-emerald-600/15">
+                  <FontAwesomeIcon icon={faCircleCheck} className="h-2.5 w-2.5" /> ID checked
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 truncate text-[14px] text-[#475467]">{agent ? item.agency || "Independent agent" : provinceLabel(locate(item.city)?.province) || item.cityName}</p>
           </div>
         </div>
 
-        <p className="mt-4 flex items-start gap-2 text-[14.5px] text-night">
-          <FontAwesomeIcon icon={faLocationDot} className="mt-1 h-3.5 w-3.5 shrink-0 text-brand-600" />
+        <p className="mt-4 flex items-start gap-2 text-[14px] leading-snug text-[#344054]">
+          <FontAwesomeIcon icon={faLocationDot} className="mt-[3px] h-3.5 w-3.5 shrink-0 text-brand-500" />
           <span>
-            <strong className="font-semibold">{item.cityName}:</strong> {item.areas.join(", ")}
+            <strong className="font-semibold text-[#101828]">{item.cityName}</strong>
+            <span className="text-[#667085]"> · {item.areas.slice(0, 3).join(", ")}</span>
           </span>
         </p>
 
         <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Deals in">
           {item.specialities.map((s) => (
-            <li key={s} className="rounded-full bg-[#ffe8d2] px-2.5 py-1 text-[12.5px] font-semibold text-[#8f3600]">
+            <li key={s} className="rounded-md bg-[#f2f4f7] px-2 py-1 text-[12.5px] font-medium text-[#344054]">
               {SPECIALITIES[s].label}
             </li>
           ))}
         </ul>
 
-        <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-night/10 pt-4">
+        <dl className="mt-4 grid grid-cols-3 divide-x divide-[#eaecf0] rounded-xl bg-[#f9fafb] py-2.5 ring-1 ring-[#eaecf0]">
           {facts.map(([k, v]) => (
-            <div key={k}>
-              <dt className="text-[12.5px] text-night/60">{k}</dt>
-              <dd className="mt-0.5 text-[15px] font-semibold text-night">{v}</dd>
+            <div key={k} className="px-3 text-center">
+              <dd className="text-[15px] font-bold text-[#101828]">{v}</dd>
+              <dt className="mt-0.5 text-[11.5px] font-medium text-[#667085]">{k}</dt>
             </div>
           ))}
         </dl>
-        {agent && item.languages?.length ? <p className="mt-3 text-[13.5px] text-night/70">Speaks {item.languages.join(", ")}</p> : null}
+        {agent && item.languages?.length ? <p className="mt-3 text-[13px] text-[#667085]">Speaks {item.languages.join(", ")}</p> : null}
 
         <div className="mt-auto flex gap-2 pt-5">
           <a
@@ -165,14 +177,14 @@ function Card({ item, i }: { item: DirectoryItem; i: number }) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`Contact ${item.name} on WhatsApp`}
-            className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-brand-500 px-4 text-[14px] font-bold text-white transition-colors hover:bg-brand-600"
+            className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-[#16a34a] px-4 text-[14px] font-bold text-white transition-colors hover:bg-[#15803d]"
           >
             <WhatsAppIcon className="h-4 w-4" />
-            Contact
+            WhatsApp
           </a>
           <Link
             href={item.href}
-            className="inline-flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded-full px-4 text-[14px] font-semibold text-night ring-1 ring-night/20 transition-colors hover:text-brand-700 hover:ring-brand-500"
+            className="inline-flex h-11 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-white px-4 text-[14px] font-semibold text-[#101828] ring-1 ring-[#d0d5dd] transition-colors hover:bg-[#f9fafb] hover:text-brand-700"
           >
             {item.listings > 0 ? `${item.listings} listings` : "Listings"}
           </Link>
@@ -181,7 +193,7 @@ function Card({ item, i }: { item: DirectoryItem; i: number }) {
               href={`mailto:${SITE.email}?subject=${encodeURIComponent(`Enquiry for ${item.name}`)}`}
               aria-label={`Email about ${item.name}`}
               title="Email"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-night/70 ring-1 ring-night/20 transition-colors hover:text-brand-700 hover:ring-brand-500"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#475467] ring-1 ring-[#d0d5dd] transition-colors hover:bg-[#f9fafb] hover:text-brand-700"
             >
               <FontAwesomeIcon icon={faEnvelope} className="h-4 w-4" />
             </a>
@@ -190,7 +202,7 @@ function Card({ item, i }: { item: DirectoryItem; i: number }) {
               href={`/agents?city=${item.city}&q=${encodeURIComponent(item.name)}`}
               aria-label={`Agents at ${item.name}`}
               title="See agents"
-              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-night/70 ring-1 ring-night/20 transition-colors hover:text-brand-700 hover:ring-brand-500"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#475467] ring-1 ring-[#d0d5dd] transition-colors hover:bg-[#f9fafb] hover:text-brand-700"
             >
               <FontAwesomeIcon icon={faUsers} className="h-4 w-4" />
             </Link>
@@ -204,6 +216,7 @@ function Card({ item, i }: { item: DirectoryItem; i: number }) {
 /* ------------------------------------------------------------------- page */
 
 export const SORTS = [
+  { id: "recommended", label: "ID checked first" },
   { id: "listings", label: "Most listings" },
   { id: "experience", label: "Most experienced" },
   { id: "name", label: "Name, A to Z" },
@@ -230,7 +243,7 @@ export default function AgentDirectory({ mode }: { mode: "agent" | "agency" }) {
   const placeName = cityName || district || provinceLabel(province);
 
   const [query, setQuery] = useState(searchParams.get("q") || "");
-  const [sort, setSort] = useState<SortId>("listings");
+  const [sort, setSort] = useState<SortId>("recommended");
 
   /** Kai params ek saath (province badla to district / city saaf) */
   const setParams = (patch: Record<string, string>) => {
@@ -256,7 +269,15 @@ export default function AgentDirectory({ mode }: { mode: "agent" | "agency" }) {
   const pool = fallback ? matched : local;
   const results = pool
     .filter((x) => !type || x.specialities.includes(type))
-    .sort((a, b) => (sort === "name" ? a.name.localeCompare(b.name) : sort === "experience" ? a.since - b.since : b.listings - a.listings));
+    .sort((a, b) =>
+      sort === "name"
+        ? a.name.localeCompare(b.name)
+        : sort === "experience"
+          ? a.since - b.since
+          : sort === "recommended"
+            ? Number(b.idChecked) - Number(a.idChecked) || b.listings - a.listings
+            : b.listings - a.listings,
+    );
 
   const activeCount = [province, district, city, type].filter(Boolean).length;
   const reset = () => {
@@ -278,14 +299,15 @@ export default function AgentDirectory({ mode }: { mode: "agent" | "agency" }) {
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   const idChecked = source.filter((x) => x.idChecked).length;
 
-  const cell = "relative block border-night/12 px-4 pb-2.5 pt-3 text-[13px] font-semibold text-night/65 transition-colors focus-within:bg-[#fff6ee]";
+  const cell = "relative block border-night/12 px-4 pb-2.5 pt-3 text-[13px] font-semibold text-night/65 transition-colors focus-within:bg-[#f9fafb]";
   const control =
     "mt-0.5 block h-8 w-full cursor-pointer bg-transparent text-[16px] font-semibold text-night outline-none disabled:cursor-not-allowed disabled:font-medium disabled:text-night/45";
 
   return (
-    <div className="min-h-screen bg-[#fffaf4] pb-20">
+    <div className="min-h-screen bg-[#f5f6f8] pb-20">
       <PageHero
         overlap
+        tone="ink"
         crumbs={[{ label: "Home", href: "/" }, { label: isAgent ? "Agents" : "Agencies" }]}
         title={`${isAgent ? "Property agents" : "Property agencies"} in ${placeName || "Pakistan"}`}
         text={
@@ -328,7 +350,7 @@ export default function AgentDirectory({ mode }: { mode: "agent" | "agency" }) {
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* ---------- Jagah + naam (header ke upar) ---------- */}
-        <div className="relative -mt-12 grid overflow-hidden rounded-2xl bg-white shadow-[0_30px_60px_-30px_rgba(36,27,49,0.55)] ring-1 ring-night/10 sm:-mt-14 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1.35fr]">
+        <div className="relative -mt-12 grid overflow-hidden rounded-2xl bg-white shadow-[0_24px_48px_-24px_rgba(16,24,40,0.35)] ring-1 ring-[#e4e7ec] sm:-mt-14 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1fr_1.35fr]">
           <label className={`${cell} border-b sm:border-r lg:border-b-0`}>
             Province
             <select value={isProvinceValue(province) ? province : ""} onChange={(e) => setParams({ province: e.target.value, district: "", city: "" })} className={control}>
@@ -379,6 +401,20 @@ export default function AgentDirectory({ mode }: { mode: "agent" | "agency" }) {
           </label>
         </div>
 
+        {/* ---------- Bharosa: 3 seedhi baatein ---------- */}
+        <ul className="mt-5 grid gap-2 text-[13.5px] text-[#475467] sm:grid-cols-3">
+          {[
+            [faCircleCheck, `ID checked ${noun} shown first`, "text-emerald-600"],
+            [faLocationDot, "See the exact areas each one covers", "text-brand-500"],
+            [faComments, "Talk directly on WhatsApp", "text-[#16a34a]"],
+          ].map(([icon, t, c]) => (
+            <li key={t as string} className="flex items-center gap-2.5 rounded-xl bg-white px-3.5 py-2.5 ring-1 ring-[#eaecf0]">
+              <FontAwesomeIcon icon={icon as typeof faCircleCheck} className={`h-3.5 w-3.5 shrink-0 ${c as string}`} />
+              {t as string}
+            </li>
+          ))}
+        </ul>
+
         {/* ---------- Shehar ---------- */}
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <span className="mr-1 text-[14.5px] font-semibold text-night/75">Cities:</span>
@@ -391,7 +427,7 @@ export default function AgentDirectory({ mode }: { mode: "agent" | "agency" }) {
                 aria-pressed={on}
                 onClick={() => setParams({ city: on ? "" : c.city, province: "", district: "" })}
                 className={`inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[14px] font-semibold transition-colors ${
-                  on ? "bg-night text-white" : "bg-white text-night ring-1 ring-night/15 hover:ring-brand-500"
+                  on ? "bg-[#101828] text-white" : "bg-white text-[#344054] ring-1 ring-[#d0d5dd] hover:ring-[#98a2b3]"
                 }`}
               >
                 {c.name}
@@ -435,7 +471,7 @@ export default function AgentDirectory({ mode }: { mode: "agent" | "agency" }) {
         </div>
 
         {fallback && (
-          <p className="mt-6 rounded-xl border-l-4 border-brand-500 bg-white px-5 py-4 text-[15px] leading-relaxed text-night ring-1 ring-night/10">
+          <p className="mt-6 rounded-xl border-l-4 border-brand-500 bg-white px-5 py-4 text-[15px] leading-relaxed text-night ring-1 ring-[#e4e7ec]">
             <strong className="font-bold">
               No {noun} in {placeName} yet.
             </strong>{" "}
@@ -479,9 +515,9 @@ export default function AgentDirectory({ mode }: { mode: "agent" | "agency" }) {
         </p>
 
         {/* ---------- Join ---------- */}
-        <section className="relative isolate mt-10 overflow-hidden rounded-3xl bg-[#8f3600] text-white">
+        <section className="relative isolate mt-10 overflow-hidden rounded-3xl bg-[#0f1729] text-white">
           <Image src="/images/about-hero.jpg" alt="" fill sizes="(min-width: 1280px) 1216px, 100vw" className="-z-20 object-cover object-[70%_40%]" />
-          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(143,54,0,0.97)_0%,rgba(160,62,0,0.9)_45%,rgba(180,72,0,0.35)_100%)]" />
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(15,23,41,0.97)_0%,rgba(15,23,41,0.88)_50%,rgba(15,23,41,0.35)_100%)]" />
           <div className="flex flex-col gap-6 p-7 sm:p-10 lg:flex-row lg:items-center lg:justify-between">
             <div className="max-w-xl">
               <h2 className="font-wide text-[1.6rem] font-semibold leading-tight sm:text-[2rem]">{isAgent ? "Are you a property agent?" : "Do you run an agency?"}</h2>
@@ -491,7 +527,7 @@ export default function AgentDirectory({ mode }: { mode: "agent" | "agency" }) {
             </div>
             <Link
               href={joinHref}
-              className="inline-flex h-12 shrink-0 items-center justify-center gap-2 self-start rounded-full bg-white px-6 text-[15px] font-bold text-[#8f3600] transition-colors hover:bg-night hover:text-white lg:self-auto"
+              className="inline-flex h-12 shrink-0 items-center justify-center gap-2 self-start rounded-xl bg-brand-500 px-6 text-[15px] font-bold text-white transition-colors hover:bg-brand-600 lg:self-auto"
             >
               {isAgent ? "Create free profile" : "Add your agency"}
               <FontAwesomeIcon icon={faArrowRight} className="h-3.5 w-3.5" />
