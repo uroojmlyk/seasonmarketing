@@ -23,7 +23,7 @@ export default function NewProjectsSection() {
             key={p.slug}
             href={`/properties?intent=project&city=${p.location.toLowerCase()}`}
             style={{ "--i": i * 1.5 } as CSSProperties}
-            className={`rv rv-wipe group relative w-[82%] shrink-0 snap-start overflow-hidden rounded-[22px] bg-pine md:w-auto ${
+            className={`rv rv-wipe group relative w-[82%] shrink-0 snap-start overflow-hidden rounded-xl bg-pine md:w-auto ${
               i === 0 ? "aspect-[4/5] md:row-span-2 md:aspect-auto" : "aspect-[4/5] md:aspect-auto md:min-h-[200px]"
             }`}
           >

@@ -10,9 +10,11 @@ interface Props {
   images: GalleryImage[];
   purpose: string;
   promoted?: boolean;
+  /** Available nahi: tasveer par laal patti */
+  soldOut?: boolean;
 }
 
-export default function PropertyGallery({ images, purpose, promoted }: Props) {
+export default function PropertyGallery({ images, purpose, promoted, soldOut }: Props) {
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0); // lightbox index
   const [slide, setSlide] = useState(0); // mobile carousel index
@@ -50,7 +52,11 @@ export default function PropertyGallery({ images, purpose, promoted }: Props) {
     setSlide(Math.round(el.scrollLeft / el.clientWidth));
   };
 
-  const badges = (
+  const badges = soldOut ? (
+    <span className="pointer-events-none absolute inset-x-0 top-1/2 z-10 -translate-y-1/2 bg-[#E11D26] py-3.5 text-center font-display text-3xl font-extrabold leading-none tracking-wide text-white lg:py-5 lg:text-5xl">
+      SOLD OUT
+    </span>
+  ) : (
     <div className="pointer-events-none absolute left-3 top-3 z-10 flex flex-wrap gap-2 sm:left-4 sm:top-4">
       <span className="rounded-full bg-ink/85 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-white backdrop-blur">
         {purpose}

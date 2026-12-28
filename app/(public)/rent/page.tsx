@@ -1,3 +1,4 @@
+// FILE PATH: app/(public)/rent/page.tsx   (REPLACE)
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -22,10 +23,10 @@ export default function RentPage() {
       <section className="relative bg-ink py-20 lg:py-28">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center">
           <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
-            Find your next <span className="text-brand-400">rental</span> home
+            Find your next <span className="text-brand-500">rental</span> home
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-lg text-neutral-300">
-            Search from thousands of verified houses, apartments, and portions available for rent across Pakistan.
+            Search houses, flats and portions for rent across Pakistan.
           </p>
           
           <div className="mt-10 mx-auto max-w-4xl">
@@ -46,9 +47,9 @@ export default function RentPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             {[
-              { label: "Apartments", href: "/properties?intent=rent&category=residential:apartment" },
-              { label: "Houses", href: "/properties?intent=rent&category=residential:house" },
-              { label: "Portions", href: "/properties?intent=rent&category=residential:portion" },
+              { label: "Apartments", href: "/properties?intent=rent&category=homes&type=flat" },
+              { label: "Houses", href: "/properties?intent=rent&category=homes&type=house" },
+              { label: "Portions", href: "/properties?intent=rent&category=homes&type=upper-portion" },
               { label: "Commercial", href: "/properties?intent=rent&category=commercial" },
             ].map((cat) => (
               <Link key={cat.label} href={cat.href} className="flex items-center justify-center rounded-xl border border-neutral-200 bg-white py-4 font-bold text-ink transition hover:border-brand-500 hover:shadow-md">
@@ -65,7 +66,7 @@ export default function RentPage() {
           <div className="mb-8 flex items-end justify-between">
             <div>
               <h2 className="text-2xl font-extrabold text-ink sm:text-3xl">Latest Properties for Rent</h2>
-              <p className="mt-2 text-neutral-500">Fresh rental listings updated daily by owners and agents.</p>
+              <p className="mt-2 text-neutral-500">New approved rentals appear here first.</p>
             </div>
             <Link href="/properties?intent=rent" className="hidden shrink-0 items-center gap-2 text-sm font-bold text-brand-600 hover:underline sm:flex">
               View all rentals &rarr;

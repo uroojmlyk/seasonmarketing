@@ -1,4 +1,4 @@
-// FILE PATH: features/home/components/Explore3DSection.tsx   (REPLACE)
+// FILE PATH: features/home/components/Explore3DSection.tsx   (NEW)
 // Home par 3D project explorer ka taaruf: "tower, floor aur apartment ghar baithe chuno".
 // Daayen chhoti loop video (sirf jab section screen ke qareeb aaye tab load hoti hai, ~0.3 MB).
 // 4 qadam asal explorer ke stages hain (Location, Tower, Floor, Apartment), is liye number diye hain.
@@ -57,8 +57,6 @@ export default function Explore3DSection() {
           <ol className="mt-6 grid gap-x-8 gap-y-4 sm:grid-cols-2">
             {STEPS.map((s, i) => (
               <li key={s.title} className="rv rv-up relative border-t border-white/20 pt-3" style={{ "--i": i + 1 } as CSSProperties}>
-                {/* Orange line bari bari har qadam par: 1, 2, 3, 4 */}
-                <span aria-hidden="true" className="step-run absolute -top-px left-0 h-0.5 w-full origin-left bg-brand-400" style={{ animationDelay: `${i * 1.6}s` }} />
                 <span className="font-wide text-sm font-semibold text-brand-400">{i + 1}</span>
                 <p className="mt-1 text-[17px] font-semibold">{s.title}</p>
                 <p className="mt-1 text-sm leading-relaxed text-white/80">{s.text}</p>
@@ -77,7 +75,7 @@ export default function Explore3DSection() {
           </div>
         </div>
 
-        <Link href={href} className="rv rv-unveil group relative block aspect-[16/11] overflow-hidden rounded-[24px] bg-pine ring-1 ring-white/10" aria-label={project ? `Explore ${project.name} in 3D` : "Explore in 3D"}>
+        <Link href={href} className="rv rv-unveil group relative block aspect-[16/11] overflow-hidden rounded-xl bg-pine ring-1 ring-white/10" aria-label={project ? `Explore ${project.name} in 3D` : "Explore in 3D"}>
           <video
             ref={videoRef}
             muted

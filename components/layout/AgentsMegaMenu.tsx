@@ -102,7 +102,7 @@ export default function AgentsMegaMenu({ open, onNavigate }: { open: boolean; on
   const districtLink = (p: ProvinceRow, d: DistrictRow, small = false) => (
     <Link
       key={d.name}
-      href={placeHref(find, p.value, d.name)}
+      prefetch={false} href={placeHref(find, p.value, d.name)}
       tabIndex={tab}
       onClick={onNavigate}
       className={`-mx-2 block truncate rounded-lg px-2 font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white ${small ? "py-1 text-[13.5px]" : "py-1.5 text-[14px]"}`}
@@ -158,7 +158,7 @@ export default function AgentsMegaMenu({ open, onNavigate }: { open: boolean; on
               </button>
             ))}
           </div>
-          <Link href={find === "agents" ? "/agents" : "/agencies"} tabIndex={tab} onClick={onNavigate} className="inline-flex items-center gap-2 text-[13.5px] font-semibold text-white/80 hover:text-white">
+          <Link prefetch={false} href={find === "agents" ? "/agents" : "/agencies"} tabIndex={tab} onClick={onNavigate} className="inline-flex items-center gap-2 text-[13.5px] font-semibold text-white/80 hover:text-white">
             All {word} in Pakistan
             <FontAwesomeIcon icon={faArrowRight} className="!h-3 text-brand-400" />
           </Link>
@@ -168,7 +168,7 @@ export default function AgentsMegaMenu({ open, onNavigate }: { open: boolean; on
         <div className="grid grid-cols-3 items-start gap-x-6">
           {top.map((p) => (
             <div key={p.value} className="min-w-0">
-              <Link href={placeHref(find, p.value, "")} tabIndex={tab} onClick={onNavigate} className="mb-2 block border-b border-white/10 pb-2 text-[15px] font-bold leading-snug text-white hover:text-brand-300">
+              <Link prefetch={false} href={placeHref(find, p.value, "")} tabIndex={tab} onClick={onNavigate} className="mb-2 block border-b border-white/10 pb-2 text-[15px] font-bold leading-snug text-white hover:text-brand-300">
                 {p.label}
               </Link>
               <div className="space-y-0.5">{p.districts.slice(0, TOP).map((d) => districtLink(p, d))}</div>
@@ -183,7 +183,7 @@ export default function AgentsMegaMenu({ open, onNavigate }: { open: boolean; on
           <div className="mt-5 grid grid-cols-4 items-start gap-x-6 gap-y-3 border-t border-white/10 pt-4">
             {rest.map((p) => (
               <div key={p.value} className="min-w-0">
-                <Link href={placeHref(find, p.value, "")} tabIndex={tab} onClick={onNavigate} className="mb-1 block text-[13.5px] font-bold leading-snug text-white hover:text-brand-300">
+                <Link prefetch={false} href={placeHref(find, p.value, "")} tabIndex={tab} onClick={onNavigate} className="mb-1 block text-[13.5px] font-bold leading-snug text-white hover:text-brand-300">
                   {p.label}
                 </Link>
                 <div>{p.districts.slice(0, 3).map((d) => districtLink(p, d, true))}</div>
@@ -198,7 +198,7 @@ export default function AgentsMegaMenu({ open, onNavigate }: { open: boolean; on
         <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-white/10 pt-4">
           <span className="text-xs font-bold uppercase tracking-[0.12em] text-brand-400">For sellers</span>
           {SELLER_LINKS.map((l) => (
-            <Link key={l.href} href={l.href} tabIndex={tab} onClick={onNavigate} className="py-1 text-[14px] font-medium text-white/75 transition-colors hover:text-white">
+            <Link key={l.href} prefetch={false} href={l.href} tabIndex={tab} onClick={onNavigate} className="py-1 text-[14px] font-medium text-white/75 transition-colors hover:text-white">
               {l.label}
             </Link>
           ))}
@@ -218,7 +218,7 @@ function CategoryColumn({ title, items, tab, onNavigate }: { title: string; item
       <ul className="space-y-0.5">
         {items.map((c) => (
           <li key={c}>
-            <Link href={registerHref(c)} tabIndex={tab} onClick={onNavigate} className={linkCls}>
+            <Link prefetch={false} href={registerHref(c)} tabIndex={tab} onClick={onNavigate} className={linkCls}>
               {c}
             </Link>
           </li>
@@ -249,7 +249,7 @@ export function AgentsMobileMenu({ open, onNavigate }: { open: boolean; onNaviga
     </div>
   );
   const link = (label: string, href: string) => (
-    <Link key={href} href={href} tabIndex={tab} onClick={onNavigate} className="block py-2.5 text-[15px] text-neutral-700">
+    <Link key={href} prefetch={false} href={href} tabIndex={tab} onClick={onNavigate} className="block py-2.5 text-[15px] text-neutral-700">
       {label}
     </Link>
   );
@@ -299,7 +299,7 @@ export function AgentsMobileMenu({ open, onNavigate }: { open: boolean; onNaviga
               {on && (
                 <div className="mb-3 ml-1 border-l-2 border-brand-100 pl-3">
                   {ds.map((d) => (
-                    <Link key={d.name} href={placeHref(find, p.value, d.name)} tabIndex={tab} onClick={onNavigate} className="flex min-h-[44px] items-center justify-between gap-3 text-[15px] text-neutral-800">
+                    <Link key={d.name} prefetch={false} href={placeHref(find, p.value, d.name)} tabIndex={tab} onClick={onNavigate} className="flex min-h-[44px] items-center justify-between gap-3 text-[15px] text-neutral-800">
                       <span className="min-w-0 truncate">{d.name}</span>
                       <FontAwesomeIcon icon={faChevronRight} className="!h-3 shrink-0 text-neutral-400" />
                     </Link>
@@ -310,7 +310,7 @@ export function AgentsMobileMenu({ open, onNavigate }: { open: boolean; onNaviga
                       <FontAwesomeIcon icon={faChevronDown} className={`!h-3 transition-transform ${allDist ? "rotate-180" : ""}`} />
                     </button>
                   )}
-                  <Link href={placeHref(find, p.value, "")} tabIndex={tab} onClick={onNavigate} className="mt-1 block py-2 text-[14.5px] font-semibold text-brand-700">
+                  <Link prefetch={false} href={placeHref(find, p.value, "")} tabIndex={tab} onClick={onNavigate} className="mt-1 block py-2 text-[14.5px] font-semibold text-brand-700">
                     All {word} in {p.label}
                   </Link>
                 </div>
@@ -320,7 +320,7 @@ export function AgentsMobileMenu({ open, onNavigate }: { open: boolean; onNaviga
         })}
       </ul>
 
-      <Link href={`/${find}`} tabIndex={tab} onClick={onNavigate} className="mb-2 mt-2 block py-2 text-[15px] font-semibold text-brand-700">
+      <Link prefetch={false} href={`/${find}`} tabIndex={tab} onClick={onNavigate} className="mb-2 mt-2 block py-2 text-[15px] font-semibold text-brand-700">
         See all {word} in Pakistan
       </Link>
 

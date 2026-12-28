@@ -32,7 +32,7 @@ export default function FaqSection() {
           <p className="rv rv-up mt-2.5 max-w-md text-base leading-relaxed text-night/75 sm:text-[17px]">Still not sure? Our team answers on WhatsApp and phone during working hours.</p>
 
           {/* Aakhri qadam */}
-          <div className="rv rv-up mt-6 rounded-[20px] bg-[linear-gradient(115deg,#2a1f38,#5a3048_60%,#8a3f2e)] p-6 text-white">
+          <div className="rv rv-up mt-6 rounded-xl bg-ink p-6 text-white">
             <p className="font-wide text-2xl font-semibold leading-tight">Ready to look?</p>
             <p className="mt-2 text-[15px] text-white/85">Start with your city. It takes less than a minute.</p>
             <div className="mt-5 flex flex-wrap items-center gap-3">

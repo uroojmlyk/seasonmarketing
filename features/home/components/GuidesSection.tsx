@@ -19,7 +19,7 @@ export default function GuidesSection() {
       <div className={`${BODY_GAP} grid gap-4 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3`}>
         {guides.map((g, i) => (
           <Link key={g.slug} href="/help" style={{ "--i": i * 1.4 } as CSSProperties} className={`rv rv-up group flex gap-4 sm:block ${i === 2 ? "sm:hidden lg:block" : ""}`}>
-            <div className="relative aspect-square w-24 shrink-0 overflow-hidden rounded-xl bg-stone sm:aspect-[16/10] sm:w-full sm:rounded-[20px]">
+            <div className="relative aspect-square w-24 shrink-0 overflow-hidden rounded-xl bg-stone sm:aspect-[16/10] sm:w-full sm:rounded-xl">
               <Image src={g.image} alt="" fill sizes="(max-width:640px) 96px, 33vw" className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
             </div>
             <div className="min-w-0 py-1 sm:pt-4">

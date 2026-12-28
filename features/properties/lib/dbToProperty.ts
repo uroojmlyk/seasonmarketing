@@ -81,6 +81,7 @@ export function dbToProperty(doc: Doc): DetailProperty {
     imageFocus: "center 45%",
     imageTransform: "none",
     isDummy: Boolean(doc.isDummy),
+    closed: doc.status === "sold" ? "Sold" : doc.status === "rented" ? "Rented" : undefined,
     lat: typeof doc.lat === "number" ? doc.lat : undefined,
     lng: typeof doc.lng === "number" ? doc.lng : undefined,
     descriptionText: doc.description ? String(doc.description) : undefined,

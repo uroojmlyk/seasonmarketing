@@ -1,3 +1,4 @@
+// FILE PATH: app/(public)/buy/page.tsx   (REPLACE)
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -19,10 +20,10 @@ export default function BuyPage() {
       <section className="relative bg-ink py-20 lg:py-28">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center">
           <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
-            Find your next home to <span className="text-brand-400">buy</span>
+            Find your next home to <span className="text-brand-500">buy</span>
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-lg text-neutral-300">
-            Search from thousands of verified residential and commercial properties across Pakistan.
+            Search houses, flats, plots, shops and offices across Pakistan.
           </p>
           
           <div className="mt-10 mx-auto max-w-4xl">
@@ -43,9 +44,9 @@ export default function BuyPage() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
             {[
-              { label: "Houses", href: "/properties?intent=buy&category=residential&type=house" },
-              { label: "Apartments", href: "/properties?intent=buy&category=residential&type=apartment" },
-              { label: "Plots", href: "/properties?intent=buy&category=plot" },
+              { label: "Houses", href: "/properties?intent=buy&category=homes&type=house" },
+              { label: "Apartments", href: "/properties?intent=buy&category=homes&type=flat" },
+              { label: "Plots", href: "/properties?intent=buy&category=plots" },
               { label: "Commercial", href: "/properties?intent=buy&category=commercial" },
             ].map((cat) => (
               <Link key={cat.label} href={cat.href} className="flex items-center justify-center rounded-xl border border-neutral-200 bg-white py-4 font-bold text-ink transition hover:border-brand-500 hover:shadow-md">
@@ -62,7 +63,7 @@ export default function BuyPage() {
           <div className="mb-8 flex items-end justify-between">
             <div>
               <h2 className="text-2xl font-extrabold text-ink sm:text-3xl">Latest Properties for Sale</h2>
-              <p className="mt-2 text-neutral-500">Fresh listings updated daily by owners and agents.</p>
+              <p className="mt-2 text-neutral-500">New approved homes appear here first.</p>
             </div>
             <Link href="/properties?intent=buy" className="hidden shrink-0 items-center gap-2 text-sm font-bold text-brand-600 hover:underline sm:flex">
               View all properties &rarr;
@@ -70,7 +71,7 @@ export default function BuyPage() {
           </div>
 
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {properties.map((p) => (
+            {properties.filter((p) => p.intent === "buy").map((p) => (
               <PropertyCard key={p.slug} property={p} />
             ))}
           </div>

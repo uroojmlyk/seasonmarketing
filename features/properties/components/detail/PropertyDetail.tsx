@@ -1,5 +1,4 @@
 // FILE PATH: features/properties/components/detail/PropertyDetail.tsx   (REPLACE)
-import Image from "next/image";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
@@ -14,9 +13,10 @@ import type { DetailProperty } from "@/features/properties/lib/dbToProperty";
 import { VIDEO_FILE_RE } from "@/lib/constants/listing-options";
 import type { Property } from "@/lib/constants/data";
 import {
-  buildDescription, cityName, getFeatures, getGallery, localityOf, pickAgent, pricePerUnit,
+  buildDescription, cityName, getFeatures, getGallery, localityOf, pricePerUnit,
   refId, typeLabel, type IconKey,
 } from "@/features/properties/lib/propertyDetail";
+import PropertyCard from "@/features/properties/components/PropertyCard";
 import PropertyGallery from "./PropertyGallery";
 import PropertyActions from "./PropertyActions";
 import SectionNav from "./SectionNav";
@@ -25,9 +25,11 @@ import MobileContactBar from "./MobileContactBar";
 import LoanCalculator from "./LoanCalculator";
 import LocationMap from "./LocationMap";
 import { formatPkr } from "@/lib/formatters/currency";
+import { SEASON, whatsappLink } from "@/lib/constants/season";
 
-// TODO: asli advertiser phone data se aayega. Abhi placeholder hai.
-const ADVERTISER_PHONE = "+92 300 1234567";
+// Har call / WhatsApp Season Marketing ke apne number par (lib/constants/site.ts).
+// Pehle yahan farzi number (+92 300 1234567) laga tha.
+const ADVERTISER_PHONE = SEASON.phone;
 
 const ICONS: Record<IconKey, IconDefinition> = {
   car: faCar, shield: faShieldHalved, tree: faTree, bolt: faBolt, water: faDroplet, wifi: faWifi,
@@ -57,11 +59,14 @@ export default function PropertyDetail({
   const description = buildDescription(p);
   const features = getFeatures(p);
   const perUnit = pricePerUnit(p);
-  const agent = pickAgent(p);
+  const sample = Boolean(p.isDummy);
+  const live = !sample && !p.closed; // call / WhatsApp sirf asli aur maujood property par
   const ref = refId(p);
   const locality = localityOf(p);
   const city = cityName(p.city);
-  const av = AVAIL[p.availability];
+  const av = !live
+      ? { label: "Sold out", dot: "bg-red-600", text: "text-red-700", bg: "bg-red-50" }
+      : AVAIL[p.availability];
   const isSale = p.intent === "buy";
 
   const facts: { icon: IconDefinition; value: string; label: string }[] = [];
@@ -70,7 +75,7 @@ export default function PropertyDetail({
   facts.push({ icon: faRulerCombined, value: p.area, label: "Area" });
   facts.push({ icon: faHouse, value: typeLabel(p.type), label: "Property type" });
   if (perUnit) facts.push({ icon: faTag, value: perUnit, label: "Price per unit" });
-  facts.push({ icon: faCalendarCheck, value: p.updated.replace(/^Updated\s*/i, ""), label: "Last updated" });
+  if (!sample) facts.push({ icon: faCalendarCheck, value: p.updated.replace(/^Updated\s*/i, ""), label: "Last updated" });
 
   const details: [string, string][] = [
     ["Reference ID", ref],
@@ -85,7 +90,7 @@ export default function PropertyDetail({
     ...(p.extraDetails ?? []),
     ...(perUnit ? ([["Price per unit", perUnit]] as [string, string][]) : []),
     ["Availability", av.label],
-    ["Last updated", p.updated.replace(/^Updated\s*/i, "")],
+    ...(sample ? [] : ([["Last updated", p.updated.replace(/^Updated\s*/i, "")]] as [string, string][])),
   ];
 
   const navItems = [
@@ -110,7 +115,7 @@ export default function PropertyDetail({
 
   return (
     <div className="bg-neutral-50 pb-28 pt-24 sm:pt-28 lg:pb-20">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ldJson) }} />
+      {live && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ldJson) }} />}
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Breadcrumb + actions */}
@@ -153,7 +158,7 @@ export default function PropertyDetail({
           </div>
         </header>
 
-        <PropertyGallery images={gallery} purpose={p.purpose} promoted={p.promoted} />
+        <PropertyGallery images={gallery} purpose={p.purpose} promoted={p.promoted && live} soldOut={!live} />
 
         {/* Body */}
         <div className="mt-6 grid gap-8 lg:mt-8 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_400px]">
@@ -312,25 +317,27 @@ export default function PropertyDetail({
           {/* Sidebar */}
           <aside className="min-w-0">
             <div className="lg:sticky lg:top-[104px]">
-              <ContactCard
-                agent={
-                  agent
-                    ? {
-                        name: agent.name,
-                        agency: agent.agency,
-                        since: agent.since,
-                        languages: agent.languages,
-                        idChecked: agent.idChecked,
-                        listingsHref: agent.href,
-                        cityName: agent.cityName,
-                      }
-                    : null
-                }
-                phone={ADVERTISER_PHONE}
-                propertyTitle={p.title}
-                propertyRef={ref}
-                slug={p.slug}
-              />
+              {live ? (
+                <ContactCard agent={null} phone={ADVERTISER_PHONE} propertyTitle={p.title} propertyRef={ref} slug={p.slug} />
+              ) : (
+                <div id="contact" className="scroll-mt-32 rounded-xl border border-neutral-200 bg-white p-6">
+                  <h2 className="font-display text-xl font-extrabold text-ink">This property is sold out</h2>
+                  <p className="mt-2 text-[15px] leading-relaxed text-neutral-700">
+                    It is not available. Tell us what you need and our team will look for one for you.
+                  </p>
+                  <a
+                    href={whatsappLink(`Hello, I am looking for a ${typeLabel(p.type).toLowerCase()} ${isSale ? "to buy" : "to rent"} in ${city}.`)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-5 flex h-12 items-center justify-center rounded-lg bg-brand-500 text-[15px] font-bold text-white transition-colors hover:bg-brand-600"
+                  >
+                    Ask on WhatsApp
+                  </a>
+                  <Link href={`/properties?city=${p.city}&intent=${p.intent}`} className="mt-3 flex h-12 items-center justify-center rounded-lg border border-neutral-300 text-[15px] font-bold text-ink hover:border-ink">
+                    See more in {city}
+                  </Link>
+                </div>
+              )}
             </div>
           </aside>
         </div>
@@ -340,10 +347,6 @@ export default function PropertyDetail({
           <section aria-labelledby="similar-h" className="mt-14 sm:mt-20">
             <div className="mb-6 flex items-end justify-between gap-4">
               <div>
-                <p className="mb-2 flex items-center gap-2.5 text-xs font-bold uppercase tracking-[0.16em] text-brand-600">
-                  <span aria-hidden="true" className="h-0.5 w-6 rounded-full bg-brand-500" />
-                  You may also like
-                </p>
                 <h2 id="similar-h" className="font-display text-2xl font-extrabold text-ink sm:text-3xl">Similar properties</h2>
               </div>
               <Link href={`/properties?city=${p.city}&intent=${p.intent}`} className="group hidden shrink-0 items-center gap-2 text-sm font-bold text-ink hover:text-brand-600 sm:inline-flex">
@@ -353,39 +356,8 @@ export default function PropertyDetail({
             </div>
 
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {similar.map((s) => (
-                <Link
-                  key={s.slug}
-                  href={`/properties/${s.slug}`}
-                  className="group flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-neutral-200/70 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-black/10"
-                >
-                  <div className="relative aspect-[4/3] overflow-hidden bg-neutral-200">
-                    <Image
-                      src={s.image}
-                      alt={s.title}
-                      fill
-                      sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 100vw"
-                      className="object-cover transition-transform duration-700 group-hover:scale-105"
-                      style={{ objectPosition: "center 45%" }}
-                    />
-                    <span className="absolute left-3 top-3 rounded-full bg-ink/85 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-white backdrop-blur">
-                      {s.purpose}
-                    </span>
-                  </div>
-                  <div className="flex flex-1 flex-col p-4 sm:p-5">
-                    <p className="font-display text-lg font-extrabold text-brand-600">{s.price}</p>
-                    <h3 className="mt-1 line-clamp-1 text-[15px] font-bold text-ink transition-colors group-hover:text-brand-600">{s.title}</h3>
-                    <p className="mt-1 flex items-center gap-1.5 text-xs text-neutral-500">
-                      <FontAwesomeIcon icon={faLocationDot} className="!h-3 !w-3 shrink-0 text-brand-500" />
-                      <span className="line-clamp-1">{s.location}</span>
-                    </p>
-                    <div className="mt-auto flex items-center gap-4 border-t border-neutral-100 pt-3 text-xs font-semibold text-neutral-600" style={{ marginTop: "1rem" }}>
-                      {s.beds && (<span className="flex items-center gap-1.5"><FontAwesomeIcon icon={faBed} className="!h-3.5 !w-3.5 text-neutral-400" />{s.beds}</span>)}
-                      {s.baths && (<span className="flex items-center gap-1.5"><FontAwesomeIcon icon={faBath} className="!h-3.5 !w-3.5 text-neutral-400" />{s.baths}</span>)}
-                      <span className="flex items-center gap-1.5"><FontAwesomeIcon icon={faRulerCombined} className="!h-3.5 !w-3.5 text-neutral-400" />{s.area}</span>
-                    </div>
-                  </div>
-                </Link>
+              {similar.map((x) => (
+                <PropertyCard key={x.slug} property={x} />
               ))}
             </div>
           </section>
@@ -414,7 +386,7 @@ export default function PropertyDetail({
         </section>
       </div>
 
-      <MobileContactBar price={p.price} phone={ADVERTISER_PHONE} title={p.title} propertyRef={ref} />
+      {live && <MobileContactBar price={p.price} phone={ADVERTISER_PHONE} title={p.title} propertyRef={ref} />}
     </div>
   );
 }

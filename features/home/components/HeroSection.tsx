@@ -1,5 +1,9 @@
 // FILE PATH: features/home/components/HeroSection.tsx   (REPLACE)
 //
+// TEZ KHULNA: page par pehle sirf tasveer, title aur search aate hain. 3D (3 MB se zyada) baad me:
+// - Laptop: page poora khul jane ke baad khud shuru.
+// - Mobile / tablet: khud NAHI chalta. "See Season Heights in 3D" dabane par poori screen par khulta hai.
+//
 // Home hero = asli Islamabad 3D me (features/earth, Google Photorealistic 3D Tiles) jab
 // NEXT_PUBLIC_GOOGLE_MAPS_KEY ho; warna free asli Islamabad (features/realmap: OpenStreetMap +
 // satellite + pahar), aur woh bhi na chale to hamara banaya 3D shehar (features/city). Page khulte hi camera Margalla ki taraf se neeche aa kar
@@ -15,17 +19,21 @@
 // nahi, purana phone, kam memory, data saver, reduce motion): purana hero (HeroClassic) bilkul pehle jaisa.
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCube, faIdCard, faShieldHalved } from "@fortawesome/free-solid-svg-icons";
+import { faArrowRight, faCube, faIdCard, faXmark } from "@fortawesome/free-solid-svg-icons";
 import HeroSearch from "@/features/search/components/HeroSearch";
 import { HERO_RENDER } from "@/lib/constants/hero-media";
-import { heroStats } from "@/lib/constants/home";
-import CityStage, { cityCapable } from "@/features/city/components/CityStage";
-import EarthStage from "@/features/earth/EarthStage";
-import RealMapStage from "@/features/realmap/RealMapStage";
-import HeroClassic from "./HeroClassic";
+import { cityCapable } from "@/features/city/capable";
+
+// 3D ke sab hisse alag: jab zaroorat ho tabhi download
+const CityStage = dynamic(() => import("@/features/city/components/CityStage"), { ssr: false });
+const EarthStage = dynamic(() => import("@/features/earth/EarthStage"), { ssr: false });
+const RealMapStage = dynamic(() => import("@/features/realmap/RealMapStage"), { ssr: false });
+const HeroClassic = dynamic(() => import("./HeroClassic"), { ssr: false });
 
 /** Google Map Tiles key (.env.local: NEXT_PUBLIC_GOOGLE_MAPS_KEY). Na ho to apna banaya 3D shehar. */
 const GOOGLE_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_KEY ?? "";
@@ -41,6 +49,46 @@ export default function HeroSection() {
   /** Season Heights dekh kar kis view par wapas jana hai */
   const [back, setBack] = useState<"earth" | "real">("earth");
   const [fromEarth, setFromEarth] = useState(false);
+  /** 3D shuru karna hai? laptop par page khulne ke baad, mobile par button se */
+  const [on3d, setOn3d] = useState(false);
+  /** Mobile: 3D poori screen par khula hai */
+  const [phone3d, setPhone3d] = useState(false);
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!window.matchMedia("(min-width: 1024px)").matches) return;
+    let idle = 0;
+    const start = () => {
+      idle = window.setTimeout(() => setOn3d(true), 600);
+    };
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
+    return () => {
+      clearTimeout(idle);
+      window.removeEventListener("load", start);
+    };
+  }, []);
+
+  // Mobile par 3D khula ho to peeche ka page na hile
+  useEffect(() => {
+    if (!phone3d) return;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [phone3d]);
+
+  const openPhone3d = () => {
+    // Kamzor phone: 3D ki jagah project ka page
+    if (!cityCapable()) return router.push(`/projects/${HERO_RENDER.projectSlug}`);
+    setPhone3d(true);
+    setOn3d(true);
+  };
+  const closePhone3d = () => {
+    setPhone3d(false);
+    setOn3d(false);
+    setExploring(false);
+  };
 
   if (classic) return <HeroClassic />;
   if (inside) return <HeroClassic onBackToCity={() => setInside(false)} />;
@@ -51,19 +99,16 @@ export default function HeroSection() {
   return (
     <section
       // explore ke dauran hero menu (navbar) ke bhi upar: poori screen sirf shehar
-      className={`relative isolate flex min-h-[calc(100svh/var(--z))] flex-col overflow-hidden bg-night text-white max-lg:bg-[#17151a] ${exploring ? "z-[1000]" : ""}`}
+      className={`relative isolate flex flex-col overflow-hidden bg-ink text-white max-lg:min-h-[calc(100svh-54px)] lg:min-h-[calc(100svh/var(--z))] ${exploring || phone3d ? "z-[1000]" : ""}`}
     >
-      {/* Shehar: laptop par poori screen (text ke peeche), mobile / tablet par text ke neeche apna khana */}
-      <div
-        className={`relative order-2 flex-1 overflow-hidden lg:absolute lg:inset-0 lg:-z-20 ${exploring ? "max-lg:fixed max-lg:inset-0" : "min-h-[360px]"}`}
-      >
-        {/* Load hote waqt: Season Heights ki tasveer (wahi jagah jahan safar khatam hota hai) */}
+      {/* Tasveer foran, 3D us ke upar baad me. Mobile par bhi poore hero ke peeche. */}
+      <div className={phone3d ? "fixed inset-0 z-20 overflow-hidden bg-ink" : "absolute inset-0 -z-20 overflow-hidden"}>
         <picture>
           <source media="(max-width: 1023px)" srcSet={HERO_RENDER.mobile} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={HERO_RENDER.desktop} alt="" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
         </picture>
-        {view === "earth" && (
+        {on3d && view === "earth" && (
           <EarthStage
             apiKey={GOOGLE_KEY}
             // Google tiles na aayen (key / billing / hadd poori): free wala asli Islamabad
@@ -80,7 +125,7 @@ export default function HeroSection() {
             }}
           />
         )}
-        {view === "real" && (
+        {on3d && view === "real" && (
           <RealMapStage
             // free map bhi na chale (internet / device): hamara banaya shehar
             onFail={() => {
@@ -96,13 +141,14 @@ export default function HeroSection() {
             }}
           />
         )}
-        {view === "model" && (
+        {on3d && view === "model" && (
           <CityStage
             key={fromEarth ? "from-earth" : "home"}
-            onUnsupported={() => setClassic(true)}
+            onUnsupported={() => (phone3d ? router.push(`/projects/${HERO_RENDER.projectSlug}`) : setClassic(true))}
             onExploreChange={setExploring}
             onGoInside={() => {
               setExploring(false);
+              setPhone3d(false);
               setInside(true);
             }}
             startWithFloors={fromEarth}
@@ -117,14 +163,20 @@ export default function HeroSection() {
             }
           />
         )}
-        {!exploring && (
-          <>
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-[#17151a] to-transparent lg:hidden" />
-            <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#17151a] to-transparent lg:hidden" />
-          </>
+        {phone3d && (
+          <button
+            type="button"
+            onClick={closePhone3d}
+            className="absolute right-3 top-3 z-40 flex h-11 items-center gap-2 rounded-full bg-white px-4 text-[14px] font-bold text-ink shadow-lg lg:hidden"
+          >
+            <FontAwesomeIcon icon={faXmark} className="h-4 w-4" />
+            Close
+          </button>
         )}
       </div>
 
+      {/* Mobile: tasveer ke upar andhera taake likha hua saaf parha jaye */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(10,10,10,0.82)_0%,rgba(10,10,10,0.62)_55%,rgba(10,10,10,0.88)_100%)] lg:hidden" />
       {/* Laptop: text ke peeche halka andhera (shehar saaf) */}
       <div
         aria-hidden="true"
@@ -133,38 +185,41 @@ export default function HeroSection() {
       <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 bottom-0 -z-10 hidden h-[22%] bg-gradient-to-t from-night/80 to-transparent lg:block ${hide}`} />
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 hidden h-32 bg-gradient-to-b from-night/50 to-transparent lg:block" />
 
-      {/* Text + search. Laptop par upar neeche se beech me, mobile par menu ke foran baad. Khud clicks nahi rokta. */}
+      {/* Text + search. Khud clicks nahi rokta (laptop par peeche 3D hai). */}
       <div
-        className={`pointer-events-none relative z-10 order-1 mx-auto flex w-full max-w-7xl flex-col px-4 pb-3 pt-[88px] sm:px-6 sm:pt-[104px] lg:flex-1 lg:justify-center lg:px-8 lg:pb-4 lg:pt-24 ${hide}`}
+        className={`pointer-events-none relative z-10 mx-auto flex w-full max-w-7xl flex-1 flex-col justify-center px-4 pb-24 pt-24 sm:px-6 lg:px-8 lg:pb-4 lg:pt-24 ${hide}`}
       >
-        <div className="max-w-[450px] max-lg:max-w-xl">
-          <p className="hero-fade inline-flex items-center gap-2 rounded-full border border-white/45 px-3 py-1 text-[12.5px] font-semibold text-white">
-            <FontAwesomeIcon icon={faShieldHalved} className="h-3 w-3 text-brand-400" />
-            Pakistan&apos;s trusted property portal
-          </p>
-          <h1 className="hero-fade mt-3 text-balance font-display text-[1.65rem] font-extrabold leading-[1.14] tracking-[-0.02em] [text-shadow:0_2px_24px_rgba(0,0,0,0.55)] sm:text-[2.1rem]">
-            Buy, rent, sell or market property across Pakistan
+        <div className="max-w-xl lg:max-w-[470px]">
+          <h1 className="text-balance font-display text-[2rem] font-extrabold leading-[1.15] tracking-[-0.02em] sm:text-[2.6rem] lg:text-[2.5rem]">
+            Buy, rent, sell or market <span className="text-brand-500">property across Pakistan</span>
           </h1>
-          <p className="hero-fade mt-2.5 text-[14.5px] leading-relaxed text-white/90 [text-shadow:0_1px_14px_rgba(0,0,0,0.6)] sm:text-[15px]">
-            Find homes, plots and shops, or post your own. Tour new projects in 3D, compare society payment plans and NOC status, find agents in your city, and advertise property.
+          <p className="mt-3 text-[15px] leading-relaxed text-white/90 sm:text-base">
+            Find homes, plots and shops, or post your own for free.
           </p>
         </div>
 
         {/* Search + sab filters */}
-        <div id="hero-search" className={`hero-fade mt-4 w-full max-w-[450px] scroll-mt-24 max-lg:max-w-xl ${exploring ? "" : "pointer-events-auto"}`}>
+        <div id="hero-search" className={`mt-6 w-full max-w-xl scroll-mt-24 lg:max-w-[470px] ${exploring ? "" : "pointer-events-auto"}`}>
           <HeroSearch tone="dark" compact />
         </div>
+
+        {/* Mobile: 3D apni marzi se */}
+        <button
+          type="button"
+          onClick={openPhone3d}
+          className="pointer-events-auto mt-4 flex h-14 w-full max-w-xl items-center gap-3 rounded-2xl bg-white/10 px-4 text-left ring-1 ring-white/25 backdrop-blur-sm lg:hidden"
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-500">
+            <FontAwesomeIcon icon={faCube} className="h-4 w-4" />
+          </span>
+          <span className="flex-1 text-[15px] font-bold">See Season Heights in 3D</span>
+          <FontAwesomeIcon icon={faArrowRight} className="h-3.5 w-3.5 text-brand-400" />
+        </button>
       </div>
 
       {/* Neeche ki patli line */}
-      <div className={`relative z-10 order-3 mx-auto w-full max-w-7xl px-4 pb-4 sm:px-6 lg:px-8 lg:pb-6 ${hide}`}>
-        <div className="hero-fade flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-white/15 pt-3.5 text-[13px] text-white/75 sm:text-sm">
-          <span className="hidden sm:inline">
-            <strong className="font-semibold text-white">{heroStats.listings.toLocaleString("en-PK")}</strong> listings live
-          </span>
-          <span className="hidden sm:inline">
-            <strong className="font-semibold text-white">{heroStats.forRent.toLocaleString("en-PK")}</strong> for rent
-          </span>
+      <div className={`relative z-10 mx-auto hidden w-full max-w-7xl px-8 pb-6 lg:block ${hide}`}>
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-white/15 pt-3.5 text-[13px] text-white/75 sm:text-sm">
           <span className="hidden items-center gap-2 md:inline-flex">
             <FontAwesomeIcon icon={faIdCard} className="h-3.5 w-3.5 text-brand-400" />
             ID-checked owners are labelled

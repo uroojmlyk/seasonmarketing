@@ -1,4 +1,7 @@
 "use client";
+// FILE PATH: features/properties/components/detail/ContactCard.tsx   (REPLACE)
+// Enquiry form ab sach me jata hai: naam, number aur paigham Season Marketing ke WhatsApp par khulta hai.
+// (Pehle "Enquiry sent" likha aata tha lekin kahin bheja nahi jata tha.)
 
 import { useState } from "react";
 import Link from "next/link";
@@ -57,11 +60,12 @@ export default function ContactCard({ agent, phone, propertyTitle, propertyRef, 
     const digits = form.phone.replace(/[\s-]/g, "");
     if (!/^(\+92|0092|0)?3\d{9}$/.test(digits)) next.phone = "Enter a valid mobile number, e.g. 0300 1234567.";
     if (form.email && !/^\S+@\S+\.\S+$/.test(form.email)) next.email = "Enter a valid email address.";
-    if (!form.consent) next.consent = "Please agree so the advertiser can contact you.";
+    if (!form.consent) next.consent = "Please agree so we can contact you.";
     setErrors(next);
     if (Object.keys(next).length) return;
 
-    // TODO: yahan backend API call lagegi (POST /api/enquiries) payload: { slug, ...form }
+    const lines = [form.message.trim(), "", `Name: ${form.name.trim()}`, `Mobile: ${form.phone.trim()}`, form.email ? `Email: ${form.email.trim()}` : "", `Link: ${window.location.href}`];
+    window.open(`https://wa.me/${phone.replace(/\D/g, "")}?text=${encodeURIComponent(lines.filter((l, i) => l || i === 1).join("\n"))}`, "_blank", "noopener");
     setSent(true);
   };
 
@@ -78,7 +82,7 @@ export default function ContactCard({ agent, phone, propertyTitle, propertyRef, 
         <div className="min-w-0">
           <p className="truncate font-display text-lg font-extrabold text-ink">{agent?.name ?? "Season Marketing"}</p>
           <p className="truncate text-xs text-neutral-500">
-            {agent?.agency ?? "Independent advertiser"}
+            {agent?.agency ?? "Ask us about this property"}
             {agent && ` · since ${agent.since}`}
           </p>
           {agent && (
@@ -141,12 +145,12 @@ export default function ContactCard({ agent, phone, propertyTitle, propertyRef, 
         {sent ? (
           <div role="status" className="rounded-xl bg-emerald-50 p-5 text-center ring-1 ring-emerald-200">
             <FontAwesomeIcon icon={faCircleCheck} className="!h-8 !w-8 text-emerald-600" />
-            <p className="mt-3 font-display text-lg font-extrabold text-ink">Enquiry sent</p>
+            <p className="mt-3 font-display text-lg font-extrabold text-ink">One more step</p>
             <p className="mt-1 text-sm text-neutral-600">
-              Thanks {form.name.split(" ")[0]}. The advertiser will contact you on {form.phone}.
+              Your message is ready in WhatsApp. Press send there and our team will reply.
             </p>
             <button type="button" onClick={() => setSent(false)} className="mt-4 text-xs font-bold text-brand-600 hover:underline">
-              Send another message
+              Write again
             </button>
           </div>
         ) : (
@@ -218,7 +222,7 @@ export default function ContactCard({ agent, phone, propertyTitle, propertyRef, 
                   className="mt-0.5 h-4 w-4 shrink-0 accent-brand-500"
                 />
                 <span>
-                  I agree to be contacted about this property. My details go only to the advertiser. See our{" "}
+                  I agree to be contacted about this property. My details go to the Season Marketing team. See our{" "}
                   <Link href="/legal/privacy" className="font-bold text-brand-600 hover:underline">Privacy Notice</Link>.
                 </span>
               </label>
@@ -229,7 +233,7 @@ export default function ContactCard({ agent, phone, propertyTitle, propertyRef, 
               type="submit"
               className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-500 text-sm font-bold text-white transition-colors hover:bg-brand-600"
             >
-              <FontAwesomeIcon icon={faPaperPlane} className="!h-3.5 !w-3.5" /> Send enquiry
+              <FontAwesomeIcon icon={faPaperPlane} className="!h-3.5 !w-3.5" /> Send on WhatsApp
             </button>
           </form>
         )}

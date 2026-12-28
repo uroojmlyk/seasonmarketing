@@ -1,4 +1,4 @@
-// FILE PATH: features/home/components/HeroClassic.tsx   (REPLACE)
+// FILE PATH: features/home/components/HeroClassic.tsx   (NEW)
 // Purana hero (tasveer + kamron ka 3D safar). Ab sirf un devices par jahan 3D shehar nahi chal sakta
 // (HeroSection.tsx khud faisla karta hai). Andar ka sab kuch pehle jaisa.
 // - Season Heights ki sunset render 3 layers me (aasman, shehar, towers), mouse ke sath gehrai.
@@ -16,11 +16,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowPointer, faCity, faCube, faIdCard, faPause, faPlay, faShieldHalved } from "@fortawesome/free-solid-svg-icons";
+import { faArrowPointer, faCity, faCube, faIdCard, faPause, faPlay } from "@fortawesome/free-solid-svg-icons";
 import HeroSearch from "@/features/search/components/HeroSearch";
 import { HERO_RENDER } from "@/lib/constants/hero-media";
 import { TOUR_LENGTH, TOUR_ROOMS } from "@/lib/constants/hero-tour";
-import { heroStats } from "@/lib/constants/home";
 import { floorUnits, getProject } from "@/lib/constants/projects";
 import { HERO_FLOORS, HERO_FLOORS_VIEW } from "@/lib/constants/projects/season-heights-hero";
 import type { RoomFlight } from "@/features/home/three/roomFlight";
@@ -446,16 +445,12 @@ export default function HeroClassic({ onBackToCity }: { onBackToCity?: () => voi
       {/* Text + search. Laptop par upar neeche se beech me, mobile par menu ke foran baad. Khud clicks nahi rokta. */}
       <div className="pointer-events-none relative z-10 order-1 mx-auto flex w-full max-w-7xl flex-col px-4 pb-3 pt-[88px] sm:px-6 sm:pt-[104px] lg:flex-1 lg:justify-center lg:px-8 lg:pb-4 lg:pt-24">
         <div className="max-w-[450px] max-lg:max-w-xl">
-          <p className="hero-fade inline-flex items-center gap-2 rounded-full border border-white/45 px-3 py-1 text-[12.5px] font-semibold text-white">
-            <FontAwesomeIcon icon={faShieldHalved} className="h-3 w-3 text-brand-400" />
-            Pakistan&apos;s trusted property portal
-          </p>
-          <h1 className="hero-fade mt-3 text-balance font-display text-[1.65rem] font-extrabold leading-[1.14] tracking-[-0.02em] [text-shadow:0_2px_24px_rgba(0,0,0,0.55)] sm:text-[2.1rem]">
-            Buy, rent, sell or market property across Pakistan
+          <h1 className="text-balance font-display text-[2rem] font-extrabold leading-[1.14] tracking-[-0.02em] [text-shadow:0_2px_24px_rgba(0,0,0,0.55)] sm:text-[2.5rem]">
+            Buy, rent, sell or market <span className="text-brand-500">property across Pakistan</span>
           </h1>
           {/* Season Marketing kya karta hai: sirf text, 3 se 4 lines */}
           <p className="hero-fade mt-2.5 text-[14.5px] leading-relaxed text-white/90 [text-shadow:0_1px_14px_rgba(0,0,0,0.6)] sm:text-[15px]">
-            Find homes, plots and shops, or post your own. Tour new projects in 3D, compare society payment plans and NOC status, find agents in your city, and advertise property.
+            Find homes, plots and shops, or post your own for free.
           </p>
         </div>
 
@@ -497,12 +492,6 @@ export default function HeroClassic({ onBackToCity }: { onBackToCity?: () => voi
       {/* Neeche ki patli line */}
       <div className="relative z-10 order-3 mx-auto w-full max-w-7xl px-4 pb-4 sm:px-6 lg:px-8 lg:pb-6">
         <div className="hero-fade flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-white/15 pt-3.5 text-[13px] text-white/75 sm:text-sm">
-          <span className="hidden sm:inline">
-            <strong className="font-semibold text-white">{heroStats.listings.toLocaleString("en-PK")}</strong> listings live
-          </span>
-          <span className="hidden sm:inline">
-            <strong className="font-semibold text-white">{heroStats.forRent.toLocaleString("en-PK")}</strong> for rent
-          </span>
           <span className="hidden items-center gap-2 md:inline-flex">
             <FontAwesomeIcon icon={faIdCard} className="h-3.5 w-3.5 text-brand-400" />
             ID-checked owners are labelled

@@ -1,12 +1,14 @@
 // FILE PATH: features/properties/components/MapSearch.tsx   (REPLACE)
 // Map search. Naya: zoom ke hisab se step guide (1 city, 2 area, 3 price), map legend / help,
-// English text, filters ke labels.
+// English text, filters ke labels. Har nishan laal pin hai (Google Maps jaisa). Listings ek hi jagah se
+// (publicListings) aati hain, is liye home / search se aane par dobara API call nahi hoti.
 "use client";
 
 import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import "leaflet/dist/leaflet.css";
+import { fetchPublicListings } from "@/features/properties/lib/publicListings";
 import { allProperties, cities } from "@/lib/constants/data";
 import type { Property } from "@/lib/constants/data";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -152,6 +154,10 @@ function shortPrice(p: Property) {
   return `${Math.round(v / 100000)} Lac`;
 }
 
+/** Laal pin. Neeche wali nok asal jagah par. dot = andar safed gol, warna number */
+const redPin = (inner: string, size: number) =>
+  `<span class="re-drop" style="width:${size}px;height:${Math.round(size * 1.3)}px"><svg viewBox="0 0 40 52" width="100%" height="100%"><path d="M20 51C20 51 38 32 38 19A18 18 0 1 0 2 19C2 32 20 51 20 51Z" fill="#E11D26" stroke="#fff" stroke-width="2.5"/>${inner ? "" : '<circle cx="20" cy="19" r="7" fill="#fff"/>'}</svg>${inner ? `<b>${inner}</b>` : ""}</span>`;
+
 const selectCls =
   "h-10 appearance-none rounded-lg border border-neutral-200 bg-white pl-3 pr-8 text-sm font-semibold text-ink outline-none transition hover:border-neutral-300 focus:border-brand-500";
 
@@ -187,11 +193,11 @@ export default function MapSearch() {
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/properties?limit=100&scope=public")
-      .then((r) => r.json())
-      .then((d) => {
-        if (cancelled || !d?.success) return;
-        const mapped = (d.data.properties as unknown[])
+    fetchPublicListings()
+      .then((list) => {
+        if (cancelled) return;
+        const mapped = (list as { status?: string }[])
+          .filter((p) => p.status !== "sold" && p.status !== "rented")
           .map(dbToMapProperty)
           .filter((p): p is Property & { lat: number; lng: number } => p !== null);
         setDbProperties(mapped);
@@ -334,7 +340,7 @@ export default function MapSearch() {
         const c = CITY_COORDS[slug];
         if (!c) return;
         addBubble(
-          `<div class="re-city"><div class="re-city-c">${g.length}</div><div class="re-city-t">${slug.charAt(0).toUpperCase() + slug.slice(1)}</div></div>`,
+          `<div class="re-mark">${redPin("", 40)}<span class="re-name">${slug.charAt(0).toUpperCase() + slug.slice(1)}</span></div>`,
           c,
           () => map.flyTo(c, 11, { duration: 1 })
         );
@@ -349,7 +355,7 @@ export default function MapSearch() {
       groupBy(inView, (p) => p.location).forEach((g, loc) => {
         const pos = areaCenterRef.current.get(loc) || center(g);
         addBubble(
-          `<div class="re-area"><span class="re-area-n">${g.length}</span><span class="re-area-t">${areaName(loc)}</span></div>`,
+          `<div class="re-mark">${redPin(String(g.length), 38)}<span class="re-name">${areaName(loc)}</span></div>`,
           pos,
           () => map.flyTo(pos, 14, { duration: 0.9 })
         );
@@ -372,7 +378,7 @@ export default function MapSearch() {
         const isHover = hoverRef.current === p.slug;
         const icon = L.divIcon({
           className: "re-pin-wrap",
-          html: `<div class="re-pin${isActive ? " re-pin-active" : ""}${isHover ? " re-pin-hover" : ""}${p.promoted ? " re-pin-promo" : ""}">${shortPrice(p)}</div>`,
+          html: `<div class="re-mark${isActive ? " re-pin-active" : ""}${isHover ? " re-pin-hover" : ""}">${redPin("", 34)}<span class="re-name">${shortPrice(p)}</span></div>`,
           iconSize: [0, 0],
         });
         const marker = L.marker([p.lat, p.lng], { icon, zIndexOffset: isActive ? 1000 : 0 });
@@ -382,9 +388,8 @@ export default function MapSearch() {
         if (el) markerEls.current.set(p.slug, el);
       } else {
         const [lat, lng] = center(group);
-        const size = group.length > 29 ? 46 : 40;
         addBubble(
-          `<div class="re-cluster" style="width:${size}px;height:${size}px">${group.length}</div>`,
+          `<div class="re-mark">${redPin(String(group.length), 40)}</div>`,
           [lat, lng],
           () => {
             const b = L.latLngBounds(group.map((p) => [p.lat!, p.lng!]));
@@ -558,58 +563,17 @@ export default function MapSearch() {
 
   // Floating navbar (fixed) ke neeche se shuru, warna filters us ke peeche chhup jate the
   return (
-    <div className="flex h-[calc(100dvh/var(--z))] flex-col overflow-hidden bg-white pt-[76px] sm:pt-[88px]">
+    <div className="flex h-[calc(100dvh/var(--z))] flex-col overflow-hidden bg-white pb-[calc(54px+env(safe-area-inset-bottom))] pt-14 lg:pb-0 lg:pt-[88px]">
       <style>{`
         .re-pin-wrap { background: transparent !important; border: none !important; }
-        .re-pin {
-          position: absolute; transform: translate(-50%, -100%);
-          margin-top: -6px; white-space: nowrap; cursor: pointer;
-          background: #fff; color: #0a0a0a; font-weight: 800; font-size: 12px;
-          padding: 5px 10px; border-radius: 999px; border: 1.5px solid #0a0a0a;
-          box-shadow: 0 2px 6px rgba(0,0,0,.25); transition: transform .15s, background .15s, color .15s;
-        }
-        .re-pin::after {
-          content: ""; position: absolute; left: 50%; bottom: -6px; width: 8px; height: 8px;
-          background: inherit; border-right: 1.5px solid #0a0a0a; border-bottom: 1.5px solid #0a0a0a;
-          transform: translateX(-50%) rotate(45deg);
-        }
-        .re-pin:hover, .re-pin-hover { transform: translate(-50%, -100%) scale(1.1); background: #fff4ec; border-color: #ff6a00; }
-        .re-pin-hover::after, .re-pin:hover::after { border-color: #ff6a00; }
-        .re-pin-promo { border-color: #ff6a00; }
-        .re-pin-promo::after { border-color: #ff6a00; }
-        .re-pin-active { background: #ff6a00 !important; color: #fff; border-color: #fff !important; transform: translate(-50%, -100%) scale(1.15); }
-        .re-pin-active::after { border-color: #fff !important; }
-        .re-cluster {
-          position: absolute; transform: translate(-50%, -50%);
-          display: flex; align-items: center; justify-content: center; cursor: pointer;
-          border-radius: 50%; background: #0a0a0a; color: #fff; font-weight: 800; font-size: 13px;
-          border: 3px solid rgba(255,106,0,.9); box-shadow: 0 0 0 5px rgba(10,10,10,.15), 0 4px 10px rgba(0,0,0,.3);
-          transition: transform .15s;
-        }
-        .re-cluster:hover { transform: translate(-50%, -50%) scale(1.1); background: #ff6a00; }
-        .re-city { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; cursor: pointer; }
-        .re-city-c {
-          display: flex; align-items: center; justify-content: center; width: 46px; height: 46px; border-radius: 50%;
-          background: #ff6a00; color: #fff; font-weight: 800; font-size: 14px; border: 3px solid #fff;
-          box-shadow: 0 0 0 6px rgba(255,106,0,.25), 0 4px 12px rgba(0,0,0,.3); transition: transform .15s;
-        }
-        .re-city:hover .re-city-c { transform: scale(1.12); }
-        .re-city-t {
-          margin-top: 6px; font-size: 12px; font-weight: 800; color: #0a0a0a; white-space: nowrap;
-          text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff, 0 0 5px #fff;
-        }
-        .re-area {
-          position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: 6px; cursor: pointer;
-          white-space: nowrap; background: #0a0a0a; color: #fff; border-radius: 999px; padding: 4px 10px 4px 4px;
-          box-shadow: 0 3px 10px rgba(0,0,0,.3); border: 1.5px solid #fff; transition: transform .15s, background .15s;
-        }
-        .re-area:hover { transform: translate(-50%, -50%) scale(1.07); background: #ff6a00; }
-        .re-area-n {
-          display: flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 6px;
-          border-radius: 999px; background: #ff6a00; font-size: 12px; font-weight: 800;
-        }
-        .re-area:hover .re-area-n { background: #fff; color: #ff6a00; }
-        .re-area-t { font-size: 12px; font-weight: 700; }
+        .re-mark { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column-reverse; align-items: center; cursor: pointer; transform-origin: 50% 100%; transition: transform .15s; }
+        .re-mark:hover, .re-pin-hover { transform: translate(-50%, -100%) scale(1.12); z-index: 5; }
+        .re-drop { position: relative; display: block; filter: drop-shadow(0 3px 4px rgba(0,0,0,.35)); }
+        .re-drop svg { display: block; }
+        .re-drop b { position: absolute; inset: 0 0 26% 0; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; font-weight: 800; }
+        .re-name { margin-bottom: 3px; padding: 3px 8px; border-radius: 6px; background: #fff; color: #0a0a0a; font-size: 12px; font-weight: 700; line-height: 1.2; white-space: nowrap; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+        .re-pin-active { transform: translate(-50%, -100%) scale(1.18); }
+        .re-pin-active .re-name { background: #0a0a0a; color: #fff; }
         .re-scroll::-webkit-scrollbar { height: 0; width: 6px; }
         .re-scroll::-webkit-scrollbar-thumb { background: #d4d4d4; border-radius: 99px; }
       `}</style>
@@ -721,9 +685,11 @@ export default function MapSearch() {
                 >
                   <div className="relative h-[84px] w-28 shrink-0 overflow-hidden rounded-lg bg-neutral-200">
                     <img src={p.image} alt={p.title} loading="lazy" className="h-full w-full object-cover" />
-                    {p.promoted && (
-                      <span className="absolute left-1 top-1 rounded bg-brand-500 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white">Promoted</span>
-                    )}
+                    {p.isDummy || p.closed ? (
+                      <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 bg-[#E11D26] py-1 text-center text-[13px] font-extrabold leading-none tracking-wide text-white">SOLD OUT</span>
+                    ) : p.promoted ? (
+                      <span className="absolute left-1.5 top-1.5 rounded bg-white px-1.5 py-0.5 text-[11px] font-bold text-ink">Promoted</span>
+                    ) : null}
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
                     <div>
@@ -773,15 +739,9 @@ export default function MapSearch() {
             </div>
           )}
 
-          {isReady && (
-            <div className="pointer-events-none absolute left-3 top-3 z-[500] rounded-full bg-white/95 px-3 py-1.5 text-xs font-bold text-ink shadow-md backdrop-blur">
-              {filtered.length} {intent === "buy" ? "for sale" : "for rent"}
-            </div>
-          )}
-
           {/* Step guide: zoom level ke hisab se agla kadam batata hai */}
           {isReady && !activeProperty && (
-            <div className="pointer-events-none absolute inset-x-0 top-14 z-[500] flex justify-center px-3 sm:top-3">
+            <div className="pointer-events-none absolute inset-x-0 top-3 z-[500] flex justify-center px-3 sm:top-3">
               <div className="pointer-events-auto flex items-center gap-3 rounded-full bg-ink py-1.5 pl-1.5 pr-4 text-sm font-semibold text-white shadow-xl shadow-black/25">
                 <span className="flex items-center gap-1">
                   {[0, 1, 2].map((i) => {
@@ -797,14 +757,14 @@ export default function MapSearch() {
                   })}
                 </span>
                 <span className="whitespace-nowrap">
-                  {zoomLevel < 10 ? "Click a city to zoom in" : zoomLevel < 14 ? "Click an area to see its homes" : "Click a price to open the home"}
+                  {zoomLevel < 10 ? "Tap a city to zoom in" : zoomLevel < 14 ? "Tap an area to see its homes" : "Tap a pin to open the home"}
                 </span>
               </div>
             </div>
           )}
 
           {/* Legend + first-time help */}
-          {isReady && (
+          {isReady && !activeProperty && (
             <div className="absolute bottom-5 left-3 z-[500] hidden lg:block">
               {showHelp ? (
                 <div className="w-64 rounded-2xl bg-white p-4 text-ink shadow-xl ring-1 ring-black/5">
@@ -814,20 +774,14 @@ export default function MapSearch() {
                       <FontAwesomeIcon icon={faXmark} className="h-3 w-3" />
                     </button>
                   </div>
-                  <ul className="mt-3 space-y-2.5 text-[13px] text-neutral-700">
+                  <ul className="mt-3 space-y-2.5 text-sm text-neutral-700">
                     <li className="flex items-center gap-3">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 border-white bg-brand-500 text-[11px] font-bold text-white shadow ring-2 ring-brand-500/25">12</span>
-                      City: number of homes
+                      <FontAwesomeIcon icon={faLocationDot} className="!h-6 w-6 shrink-0 text-red-600" />
+                      Tap a red pin to open it
                     </li>
                     <li className="flex items-center gap-3">
-                      <span className="flex h-7 shrink-0 items-center gap-1 rounded-full bg-ink py-0.5 pl-0.5 pr-2 text-[11px] font-bold text-white">
-                        <span className="rounded-full bg-brand-500 px-1.5">4</span>Area
-                      </span>
-                      Area or society
-                    </li>
-                    <li className="flex items-center gap-3">
-                      <span className="shrink-0 rounded-full border-[1.5px] border-ink bg-white px-2 py-0.5 text-[11px] font-extrabold">2.1 Cr</span>
-                      One home and its price
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-600 text-xs font-bold text-white">4</span>
+                      Number of homes there
                     </li>
                   </ul>
                   <p className="mt-3 border-t border-neutral-100 pt-3 text-xs text-neutral-500">The list on the left shows only the homes you can see on the map.</p>
@@ -853,9 +807,11 @@ export default function MapSearch() {
 
                 <div className="relative w-[130px] shrink-0 overflow-hidden bg-neutral-200 sm:w-[150px]">
                   <img src={activeProperty.image} alt={activeProperty.title} className="absolute inset-0 h-full w-full object-cover" />
-                  <span className="absolute left-2 top-2 rounded bg-ink/80 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white backdrop-blur">
-                    {activeProperty.purpose}
-                  </span>
+                  {activeProperty.isDummy || activeProperty.closed ? (
+                    <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 bg-[#E11D26] py-1.5 text-center text-base font-extrabold leading-none tracking-wide text-white">SOLD OUT</span>
+                  ) : (
+                    <span className="absolute left-2 top-2 rounded bg-white px-1.5 py-0.5 text-[11px] font-bold text-ink">{activeProperty.purpose}</span>
+                  )}
                 </div>
 
                 <div className="min-w-0 flex-1 p-3.5">
@@ -878,7 +834,7 @@ export default function MapSearch() {
 
                   <div className="mt-3 flex items-center justify-between gap-2">
                     <span className="text-[11px] text-neutral-400">{activeProperty.updated}</span>
-                    <Link href={`/properties/${activeProperty.slug}`} className="rounded-lg bg-ink px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-brand-500">
+                    <Link href={`/properties/${activeProperty.slug}`} prefetch={false} className="rounded-lg bg-ink px-4 py-2 text-[13px] font-bold text-white transition hover:bg-brand-500">
                       View Details
                     </Link>
                   </div>

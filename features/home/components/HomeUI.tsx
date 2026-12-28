@@ -1,9 +1,8 @@
 // FILE PATH: features/home/components/HomeUI.tsx   (REPLACE)
 // Home page ka design system (naya):
-// - Rang hero ki shaam se liye hain: ivory, apricot (dhoop), dusk (jamni shaam), sky (asmaan),
-//   forest (Margalla ka hara, "verified" ke liye) aur plum. Do section ek jaise rang ke saath saath nahi.
-// - Animation: jis cheez par "rv" class ho wo screen par aate hi chalti hai (InView.tsx + globals.css).
-// - Headings: chaura "font-wide" (Archivo). Upar chhote ALL CAPS label nahi, sirf heading aur ek line.
+// - Rang: safed, halka grey aur kaala. Orange sirf buttons, links aur nishano par.
+// - Animation: "rv" class wali cheez screen par aate hi halki si saaf hoti hai (InView.tsx + globals.css).
+// - Headings: poori site wala ek hi font, mota. Upar chhote ALL CAPS label nahi.
 // - Har section ki spacing aur container ek jaisa.
 // Purane tones (dark, charcoal, sand, peach) bhi chalte hain, taake purani files na tootein.
 // NOTE: is file me "use client" NAHI hai, taake ye server components me bhi chale.
@@ -16,33 +15,38 @@ import InView from "./InView";
 
 export type Tone = "ivory" | "apricot" | "dusk" | "sky" | "forest" | "plum" | "night" | "marble" | "stone" | "dark" | "charcoal" | "sand" | "peach";
 
+// Poori site ke sirf 3 background: safed, halka grey, kaala. Orange sirf buttons aur nishano par.
+// Purane naam rakhe hain taake koi section na toote.
+const WHITE = "bg-white text-ink";
+const GREY = "bg-[#f5f5f4] text-ink";
+const BLACK = "bg-ink text-white";
 const TONE: Record<Tone, string> = {
-  ivory: "bg-[#fffaf4] text-night",
-  apricot: "bg-[#ffe8d2] text-night",
-  dusk: "bg-[linear-gradient(115deg,#2a1f38_0%,#4a2c4a_45%,#8a3f2e_100%)] text-white",
-  sky: "bg-[#dfecf1] text-night",
-  forest: "bg-[#0f3b2f] text-white",
-  plum: "bg-[#f1e6ee] text-night",
-  night: "bg-night text-white",
-  marble: "bg-marble text-night",
-  stone: "bg-stone text-night",
-  dark: "bg-ink text-white",
-  charcoal: "bg-[#141414] text-white",
-  sand: "bg-[#f3eee6] text-ink",
-  peach: "bg-brand-50 text-ink",
+  ivory: WHITE,
+  sky: WHITE,
+  apricot: GREY,
+  plum: GREY,
+  marble: GREY,
+  stone: GREY,
+  sand: GREY,
+  peach: GREY,
+  dusk: BLACK,
+  forest: BLACK,
+  night: BLACK,
+  dark: BLACK,
+  charcoal: BLACK,
 };
 
 /** Section ki bari heading (sab jagah ek hi size) */
-export const TITLE = "font-wide text-[1.75rem] font-semibold leading-[1.08] sm:text-[2.2rem] lg:text-[2.6rem]";
+export const TITLE = "font-wide text-[1.625rem] leading-[1.18] sm:text-[2rem] lg:text-[2.375rem]";
 
 /** Heading ke baad content ka gap (sab sections me ek jaisa) */
-export const BODY_GAP = "mt-6 lg:mt-8";
+export const BODY_GAP = "mt-7 lg:mt-10";
 
 export const isDarkTone = (t: Tone) => t === "dusk" || t === "forest" || t === "dark" || t === "charcoal" || t === "night";
 
 export function Section({ id, tone = "marble", children, className = "" }: { id?: string; tone?: Tone; children: ReactNode; className?: string }) {
   return (
-    <section id={id} className={`${TONE[tone]} overflow-x-clip py-11 sm:py-14 lg:py-16 ${className}`}>
+    <section id={id} className={`${TONE[tone]} overflow-x-clip py-14 sm:py-16 lg:py-24 ${className}`}>
       <InView className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">{children}</InView>
     </section>
   );

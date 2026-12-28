@@ -66,7 +66,7 @@ export default function LocationMap({ lat, lng, location, title, exact }: Props)
 
       <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="flex items-start gap-2 text-sm text-neutral-600">
-          <FontAwesomeIcon icon={faLocationDot} className="mt-0.5 !h-4 !w-4 shrink-0 text-brand-500" />
+          <FontAwesomeIcon icon={faLocationDot} className="mt-0.5 !h-4 !w-4 shrink-0 text-red-600" />
           {location}
         </p>
         <div className="flex gap-2">

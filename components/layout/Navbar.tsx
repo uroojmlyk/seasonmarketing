@@ -1,9 +1,12 @@
 // FILE PATH: components/layout/Navbar.tsx   (REPLACE)
-// Floating "glass" navbar (upar se thori jagah chhod kar, gol kinare, peeche ka page blur me nazar aata hai).
-// - Home ke 3D hero ke upar: halka kala transparent shisha + white text.
-// - Scroll karne par / baqi sab pages par: white transparent shisha + dark text (mega menu aur mobile menu bhi white).
-// Navbar ka neeche wala kinara: mobile 68px, desktop 80px (pages ki top spacing isi hisab se).
-// Menus, links aur mobile drawer ka logic pehle jaisa. Mobile drawer chatbot button ke upar (z-120). Logo: BrandLogo (season, o par chhat).
+// Website ka menu.
+// - Laptop: upar tairti hui kaali patti, bare menus (pehle jaise links).
+// - Mobile / tablet: upar poori chaurai ki saada patti (logo, Post, Menu). Roz ke kaam neeche wali patti
+//   me hain (MobileTabBar): ek tap me Buy, Rent, Map, Agents.
+// - Mobile ka menu poori screen par: 8 bare buttons (tasveeri nishan ke sath), neeche baaki sab links.
+// - Tez: menu ke links tab bante hain jab pehli dafa khule, aur prefetch band hai. Pehle band menu ke
+//   darjano links page khulte hi server se apne pages mangwate the.
+// Logo ek line me hai (SEASON MARKETING dono barabar bare). Unchai: mobile 56px, laptop 80px (upar ki jagah samet).
 "use client";
 
 import Link from "next/link";
@@ -15,7 +18,7 @@ import AgentsMegaMenu, { AgentsMobileMenu } from "@/components/layout/AgentsMega
 import { getActiveCities, getSocietiesByCity } from "@/lib/constants/societies/registry";
 import {
   faBars, faXmark, faPlus, faChevronDown, faArrowRight,
-  faMapLocationDot, faKey, faUserTie, faHouse
+  faMapLocationDot, faKey, faUserTie, faHouse, faStore, faBuilding, faCity, faDrawPolygon
 } from "@fortawesome/free-solid-svg-icons";
 
 interface MenuLink { label: string; href: string }
@@ -93,8 +96,8 @@ const MENU_DATA: Record<string, Menu> = {
     cta: { text: "See rentals on the map", label: "Rent on map", href: "/map-search?intent=rent" },
   },
   projects: {
-    label: "New Projects",
-    match: [],
+    label: "Projects",
+    match: ["/projects"],
     columns: [
       { title: "Browse", links: [ { label: "High-Rise Projects in 3D", href: "/projects" }, { label: "All Projects", href: "/properties?intent=project" }, { label: "Developments", href: "/properties?intent=project&type=dev" }, { label: "Marketed Projects", href: "/properties?intent=project&type=marketed" } ] },
       { title: "By City", links: [ { label: "Lahore", href: "/properties?city=lahore&intent=project" }, { label: "Karachi", href: "/properties?city=karachi&intent=project" }, { label: "Islamabad", href: "/properties?city=islamabad&intent=project" }, { label: "Peshawar", href: "/properties?city=peshawar&intent=project" }, { label: "Quetta", href: "/properties?city=quetta&intent=project" } ] },
@@ -129,11 +132,16 @@ const MENU_DATA: Record<string, Menu> = {
 
 const MENU_KEYS = Object.keys(MENU_DATA);
 
-const QUICK_LINKS = [
-  { label: "Buy", href: "/properties?intent=buy", icon: faHouse },
-  { label: "Rent", href: "/properties?intent=rent", icon: faKey },
+/** Mobile menu ke bare buttons: seedha page, koi doosra qadam nahi */
+const MAIN_LINKS = [
+  { label: "Buy a home", href: "/properties?intent=buy&category=homes", icon: faHouse },
+  { label: "Rent a home", href: "/properties?intent=rent&category=homes", icon: faKey },
+  { label: "Plots", href: "/properties?intent=buy&category=plots", icon: faDrawPolygon },
+  { label: "Shops, offices", href: "/properties?intent=buy&category=commercial", icon: faStore },
+  { label: "New projects", href: "/projects", icon: faBuilding },
+  { label: "Societies", href: "/societies", icon: faCity },
+  { label: "Find an agent", href: "/agents", icon: faUserTie },
   { label: "Map", href: "/map-search", icon: faMapLocationDot },
-  { label: "Agents", href: "/agents", icon: faUserTie },
 ];
 
 export default function Navbar() {
@@ -143,11 +151,15 @@ export default function Navbar() {
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [shownMenu, setShownMenu] = useState("buy");
   const [scrolled, setScrolled] = useState(false);
+  // Menu ke links pehli dafa khulne par bante hain, phir maujood rehte hain
+  const [deskReady, setDeskReady] = useState(false);
+  const [mobileReady, setMobileReady] = useState(false);
   const navRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const openMenu = useCallback((key: string) => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
+    setDeskReady(true);
     setShownMenu(key);
     setActiveMenu(key);
   }, []);
@@ -201,7 +213,7 @@ export default function Navbar() {
   }, [isMobileOpen]);
 
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1280px)");
+    const mq = window.matchMedia("(min-width: 1024px)");
     const onChange = () => { if (mq.matches) setIsMobileOpen(false); };
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
@@ -234,21 +246,21 @@ export default function Navbar() {
 
   return (
     <>
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-4 sm:pt-4">
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-50 lg:px-4 lg:pt-3">
         <div
           ref={navRef}
           onMouseEnter={() => closeTimer.current && clearTimeout(closeTimer.current)}
           onMouseLeave={() => canHover() && scheduleClose()}
-          className={`pointer-events-auto relative mx-auto max-w-7xl rounded-2xl px-3 transition-[background-color,box-shadow] duration-300 sm:px-5 ${
+          className={`pointer-events-auto relative mx-auto max-w-7xl px-4 transition-[background-color,box-shadow] duration-200 max-lg:max-w-none max-lg:bg-ink sm:px-6 lg:rounded-2xl lg:px-5 ${
             onHero
-              ? "bg-black/45 ring-1 ring-white/10 backdrop-blur-md"
-              : "bg-[#0a0a0a]/85 shadow-[0_14px_40px_-18px_rgba(0,0,0,0.55)] ring-1 ring-white/10 backdrop-blur-xl"
+              ? "lg:bg-black/45 lg:ring-1 lg:ring-white/10 lg:backdrop-blur-md"
+              : "lg:bg-[#0a0a0a]/95 lg:shadow-[0_14px_40px_-18px_rgba(0,0,0,0.55)] lg:ring-1 lg:ring-white/10"
           }`}
         >
-          <div className="flex h-14 items-center justify-between gap-3 sm:h-16 lg:gap-2 xl:gap-3">
+          <div className="flex h-14 items-center justify-between gap-3 lg:h-[68px] lg:gap-4">
             {/* Logo */}
-            <Link href="/" aria-label="Season Marketing home" className="group flex min-w-0 shrink items-center gap-2 sm:gap-2.5 lg:shrink-0">
-              <BrandLogo className={`h-[30px] shrink-0 transition-colors sm:h-[34px] lg:h-8 xl:h-[34px] ${light ? "text-white" : "text-ink"}`} />
+            <Link href="/" aria-label="Season Marketing home" className="flex shrink-0 items-center">
+              <BrandLogo variant="line" className={`h-[25px] shrink-0 lg:h-7 xl:h-[34px] ${light ? "text-white" : "text-ink"}`} />
             </Link>
 
             {/* Desktop nav */}
@@ -265,7 +277,7 @@ export default function Navbar() {
                     aria-haspopup="true"
                     onClick={() => (open ? setActiveMenu(null) : openMenu(key))}
                     onMouseEnter={() => canHover() && openMenu(key)}
-                    className={`relative flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-2 text-[13.5px] font-semibold transition-colors duration-200 xl:px-4 xl:text-[14px] ${
+                    className={`relative flex h-10 items-center whitespace-nowrap rounded-lg px-2.5 text-[14px] font-semibold transition-colors duration-200 xl:px-4 xl:text-[15px] ${
                       light
                         ? open
                           ? "bg-white/15 text-white"
@@ -278,8 +290,7 @@ export default function Navbar() {
                     }`}
                   >
                     {m.label}
-                    <FontAwesomeIcon icon={faChevronDown} className={`!h-2.5 opacity-60 transition-transform duration-200 ${open ? "rotate-180" : ""}`} />
-                    {current && !open && <span aria-hidden="true" className="absolute inset-x-4 -bottom-0.5 h-0.5 rounded-full bg-brand-500" />}
+                    {current && !open && <span aria-hidden="true" className="absolute inset-x-2.5 bottom-0.5 xl:inset-x-4 h-0.5 rounded-full bg-brand-500" />}
                   </button>
                 );
               })}
@@ -289,29 +300,38 @@ export default function Navbar() {
             <div className="hidden items-center gap-1.5 lg:flex xl:gap-2">
               <Link
                 href="/sign-in"
-                className={`inline-flex h-10 items-center whitespace-nowrap rounded-full px-3 text-[13.5px] font-semibold transition-colors xl:px-4 xl:text-sm ${light ? "text-white hover:bg-white/10" : "text-ink hover:bg-neutral-100"}`}
+                className={`inline-flex h-10 items-center whitespace-nowrap rounded-lg px-2.5 text-[14px] font-semibold transition-colors xl:px-4 xl:text-[15px] ${light ? "text-white hover:bg-white/10" : "text-ink hover:bg-neutral-100"}`}
               >
                 Sign in
               </Link>
               <Link
                 href="/dashboard/listings/new"
-                className="inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full bg-brand-500 px-4 text-[13.5px] font-semibold text-white transition-colors hover:bg-brand-600 xl:px-5 xl:text-sm"
+                className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-lg bg-brand-500 px-4 text-[14px] font-bold text-white transition-colors hover:bg-brand-600 xl:px-5 xl:text-[15px]"
               >
                 <FontAwesomeIcon icon={faPlus} className="!h-3" />
                 Post property
               </Link>
             </div>
 
-            {/* Mobile toggle */}
-            <button
-              type="button"
-              onClick={() => setIsMobileOpen((v) => !v)}
-              aria-label={isMobileOpen ? "Close menu" : "Open menu"}
-              aria-expanded={isMobileOpen}
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors lg:hidden ${light ? "bg-white/15 text-white hover:bg-white/25" : "bg-neutral-100 text-ink hover:bg-neutral-200"}`}
-            >
-              <FontAwesomeIcon icon={isMobileOpen ? faXmark : faBars} className="!h-4" />
-            </button>
+            {/* Mobile: Post + Menu */}
+            <div className="flex items-center gap-1 lg:hidden">
+              <Link href="/dashboard/listings/new" prefetch={false} className="flex h-9 items-center gap-1.5 rounded-lg bg-brand-500 px-3 text-[13.5px] font-bold text-white">
+                <FontAwesomeIcon icon={faPlus} className="!h-3" />
+                Post
+              </Link>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileReady(true);
+                  setIsMobileOpen(true);
+                }}
+                aria-label="Open menu"
+                aria-expanded={isMobileOpen}
+                className="-mr-2.5 flex h-11 w-11 items-center justify-center text-white"
+              >
+                <FontAwesomeIcon icon={faBars} className="!h-5" />
+              </button>
+            </div>
           </div>
 
           {/* Desktop mega menu */}
@@ -323,7 +343,7 @@ export default function Navbar() {
           >
             <div className="overflow-hidden rounded-2xl bg-ink shadow-[0_30px_60px_-24px_rgba(0,0,0,0.7)] ring-1 ring-white/10 backdrop-blur-xl">
               <div className="max-h-[calc(100svh/var(--z,1)-190px)] overflow-y-auto overscroll-contain p-8">
-                {shownMenu === "agents" ? (
+                {!deskReady ? null : shownMenu === "agents" ? (
                   <AgentsMegaMenu open={menuOpen} onNavigate={() => setActiveMenu(null)} />
                 ) : (
                 <div className={`grid gap-x-8 gap-y-8 ${gridClass}`}>
@@ -335,6 +355,7 @@ export default function Navbar() {
                           <li key={link.label}>
                             <Link
                               href={link.href}
+                              prefetch={false}
                               tabIndex={menuOpen ? 0 : -1}
                               onClick={() => setActiveMenu(null)}
                               className={`group -mx-2 flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[14px] transition-colors hover:bg-white/10 ${
@@ -356,6 +377,7 @@ export default function Navbar() {
                 <p className="text-sm text-white/70">{menu.cta.text}</p>
                 <Link
                   href={menu.cta.href}
+                  prefetch={false}
                   tabIndex={menuOpen ? 0 : -1}
                   onClick={() => setActiveMenu(null)}
                   className="group inline-flex h-10 items-center gap-2 rounded-full bg-brand-500 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-600"
@@ -369,114 +391,91 @@ export default function Navbar() {
         </div>
       </header>
 
-      {/* Mobile menu */}
+      {/* Mobile menu: poori screen */}
       <div
-        aria-hidden={!isMobileOpen}
-        onClick={() => setIsMobileOpen(false)}
-        className={`fixed inset-0 z-[120] bg-black/50 backdrop-blur-sm transition-[opacity,visibility] duration-300 lg:hidden ${
-          isMobileOpen ? "visible opacity-100" : "pointer-events-none invisible opacity-0"
-        }`}
+        role="dialog"
+        aria-label="Menu"
+        inert={!isMobileOpen}
+        className={`fixed inset-0 z-[120] flex flex-col bg-white transition-[opacity,visibility] duration-150 lg:hidden ${isMobileOpen ? "visible opacity-100" : "pointer-events-none invisible opacity-0"}`}
       >
-        <div
-          onClick={(e) => e.stopPropagation()}
-          className={`absolute right-0 top-0 flex h-dvh w-[90%] max-w-sm flex-col bg-white shadow-2xl transition-transform duration-300 ease-out ${
-            isMobileOpen ? "translate-x-0" : "translate-x-full"
-          }`}
-        >
-          <div className="flex h-16 items-center justify-between border-b border-neutral-200 px-5">
-            <Link href="/" onClick={() => setIsMobileOpen(false)} tabIndex={isMobileOpen ? 0 : -1} aria-label="Season Marketing home" className="flex items-center gap-2.5">
-              <BrandLogo className="h-[30px] text-ink" />
-            </Link>
-            <button
-              type="button"
-              onClick={() => setIsMobileOpen(false)}
-              tabIndex={isMobileOpen ? 0 : -1}
-              aria-label="Close menu"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-neutral-100 text-ink hover:bg-neutral-200"
-            >
-              <FontAwesomeIcon icon={faXmark} className="!h-4" />
-            </button>
-          </div>
+        <div className="flex h-14 shrink-0 items-center justify-between bg-ink px-4 text-white sm:px-6">
+          <Link href="/" onClick={() => setIsMobileOpen(false)} aria-label="Season Marketing home">
+            <BrandLogo variant="line" className="h-[25px]" />
+          </Link>
+          <button type="button" onClick={() => setIsMobileOpen(false)} aria-label="Close menu" className="-mr-2.5 flex h-11 w-11 items-center justify-center">
+            <FontAwesomeIcon icon={faXmark} className="!h-6" />
+          </button>
+        </div>
 
-          <div className="flex-1 overflow-y-auto overscroll-contain px-5 pb-6 pt-5">
-            <div className="mb-5 grid grid-cols-4 gap-2">
-              {QUICK_LINKS.map((q) => (
+        {mobileReady && (
+          <div className="mx-auto w-full max-w-2xl flex-1 overflow-y-auto overscroll-contain px-4 pb-8 pt-5 sm:px-6">
+            <div className="grid grid-cols-2 gap-2.5">
+              {MAIN_LINKS.map((q) => (
                 <Link
                   key={q.label}
                   href={q.href}
-                  tabIndex={isMobileOpen ? 0 : -1}
+                  prefetch={false}
                   onClick={() => setIsMobileOpen(false)}
-                  className="flex flex-col items-center gap-2 rounded-xl bg-[#f6f4f0] py-3.5 text-xs font-semibold text-ink transition-colors hover:bg-brand-50"
+                  className="flex min-h-[60px] items-center gap-3 rounded-xl border border-neutral-200 px-3.5 text-[15px] font-bold leading-tight text-ink active:border-brand-500 active:bg-brand-50"
                 >
-                  <FontAwesomeIcon icon={q.icon} className="!h-5 text-brand-500" />
+                  <FontAwesomeIcon icon={q.icon} className="!h-5 w-6 shrink-0 text-brand-500" />
                   {q.label}
                 </Link>
               ))}
             </div>
 
+            <p className="mb-1 mt-7 text-[17px] font-bold text-ink">All links</p>
             {MENU_KEYS.map((key) => {
               const m = MENU_DATA[key];
               const open = mobileSection === key;
               return (
-                <div key={key} className="border-b border-neutral-100">
+                <div key={key} className="border-b border-neutral-200">
                   <button
                     type="button"
                     aria-expanded={open}
                     onClick={() => setMobileSection(open ? null : key)}
-                    className="flex min-h-[54px] w-full items-center justify-between text-[16px] font-semibold text-ink"
+                    className="flex min-h-[52px] w-full items-center justify-between text-[16px] font-semibold text-ink"
                   >
                     {m.label}
-                    <FontAwesomeIcon icon={faChevronDown} className={`!h-3 text-neutral-400 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
+                    <FontAwesomeIcon icon={faChevronDown} className={`!h-3 text-neutral-500 transition-transform duration-150 ${open ? "rotate-180" : ""}`} />
                   </button>
-                  <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-                    <div className="overflow-hidden">
-                      <div className="pb-5 pt-1">
-                        {key === "agents" && <AgentsMobileMenu open={open && isMobileOpen} onNavigate={() => setIsMobileOpen(false)} />}
-                        {m.columns.map((col) => (
-                          <div key={col.title} className="mb-4 last:mb-0">
-                            <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-600">{col.title}</p>
-                            <div className="grid grid-cols-2 gap-x-3 gap-y-0.5">
-                              {col.links.map((link, idx) => (
-                                <Link
-                                  key={link.label}
-                                  href={link.href}
-                                  tabIndex={open && isMobileOpen ? 0 : -1}
-                                  onClick={() => setIsMobileOpen(false)}
-                                  className={`block truncate rounded-md py-2 text-[14px] ${idx === 0 ? "font-semibold text-ink" : "text-neutral-600"}`}
-                                >
-                                  {link.label}
-                                </Link>
-                              ))}
-                            </div>
+                  {open && (
+                    <div className="pb-5 pt-1">
+                      {key === "agents" && <AgentsMobileMenu open onNavigate={() => setIsMobileOpen(false)} />}
+                      {m.columns.map((col) => (
+                        <div key={col.title} className="mb-4 last:mb-0">
+                          <p className="mb-1 text-[14px] font-bold text-brand-700">{col.title}</p>
+                          <div className="grid grid-cols-2 gap-x-4">
+                            {col.links.map((link) => (
+                              <Link
+                                key={link.label}
+                                href={link.href}
+                                prefetch={false}
+                                onClick={() => setIsMobileOpen(false)}
+                                className="flex min-h-[44px] items-center text-[15px] font-medium leading-snug text-neutral-800"
+                              >
+                                {link.label}
+                              </Link>
+                            ))}
                           </div>
-                        ))}
-                      </div>
+                        </div>
+                      ))}
                     </div>
-                  </div>
+                  )}
                 </div>
               );
             })}
           </div>
+        )}
 
-          <div className="grid grid-cols-2 gap-3 border-t border-neutral-200 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-            <Link
-              href="/sign-in"
-              tabIndex={isMobileOpen ? 0 : -1}
-              onClick={() => setIsMobileOpen(false)}
-              className="flex h-12 items-center justify-center rounded-full border border-neutral-300 text-sm font-semibold text-ink hover:border-ink"
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/dashboard/listings/new"
-              tabIndex={isMobileOpen ? 0 : -1}
-              onClick={() => setIsMobileOpen(false)}
-              className="flex h-12 items-center justify-center gap-2 rounded-full bg-brand-500 text-sm font-semibold text-white hover:bg-brand-600"
-            >
-              <FontAwesomeIcon icon={faPlus} className="!h-3" />
-              Post property
-            </Link>
-          </div>
+        <div className="grid shrink-0 grid-cols-2 gap-3 border-t border-neutral-200 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+          <Link href="/sign-in" prefetch={false} onClick={() => setIsMobileOpen(false)} className="flex h-12 items-center justify-center rounded-lg border border-neutral-300 text-[15px] font-bold text-ink">
+            Sign in
+          </Link>
+          <Link href="/dashboard/listings/new" prefetch={false} onClick={() => setIsMobileOpen(false)} className="flex h-12 items-center justify-center gap-2 rounded-lg bg-brand-500 text-[15px] font-bold text-white">
+            <FontAwesomeIcon icon={faPlus} className="!h-3" />
+            Post property
+          </Link>
         </div>
       </div>
     </>

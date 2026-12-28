@@ -53,27 +53,13 @@ import {
 import { getSocietyMeta } from "@/lib/constants/societies/registry";
 import { floorUnits, getProject } from "@/lib/constants/projects";
 import { HERO_RENDER } from "@/lib/constants/hero-media";
+import { cityCapable } from "@/features/city/capable";
 import type { CityControls } from "@/features/city/engine/controls";
 import type { CityWorld, Landmark } from "@/features/city/engine/world";
 import type { Quality } from "@/features/city/engine/config";
 
-/** Kya yeh device 3D shehar chala sakta hai? */
-export function cityCapable() {
-  if (typeof window === "undefined") return false;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
-  const nav = navigator as Navigator & { deviceMemory?: number; connection?: { saveData?: boolean; effectiveType?: string } };
-  if (nav.connection?.saveData || /2g/.test(nav.connection?.effectiveType ?? "")) return false;
-  if ((nav.deviceMemory ?? 8) < 4 || (nav.hardwareConcurrency ?? 8) < 4) return false;
-  try {
-    const c = document.createElement("canvas");
-    const gl = c.getContext("webgl2");
-    if (!gl) return false;
-    gl.getExtension("WEBGL_lose_context")?.loseContext();
-  } catch {
-    return false;
-  }
-  return true;
-}
+/** Purani jaghen (EarthStage, RealMapStage) yahin se mangwati hain */
+export { cityCapable };
 
 /** Laptop ka built-in (Intel) ya phone wala graphics: shuru hi halki quality se (atakne se bachao) */
 function weakGpu() {

@@ -14,12 +14,12 @@ const POINTS = ["Free to post your property", "Buyers reach you on WhatsApp", "V
 
 export default function SellCtaSection() {
   return (
-    <section className="relative isolate overflow-hidden bg-[#8f3600] text-white">
-      <Image src="/images/about-hero.jpg" alt="" fill sizes="100vw" className="sell-pan -z-20 object-cover object-[70%_40%]" />
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(143,54,0,0.98)_0%,rgba(160,62,0,0.93)_36%,rgba(180,72,0,0.45)_68%,rgba(180,72,0,0.12)_100%)]" />
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[#8f3600]/70 lg:hidden" />
+    <section className="relative isolate overflow-hidden bg-ink text-white">
+      <Image src="/images/about-hero.jpg" alt="" fill sizes="100vw" className="-z-20 object-cover object-[70%_40%]" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(90deg,rgba(10,10,10,0.96)_0%,rgba(10,10,10,0.88)_38%,rgba(10,10,10,0.35)_72%,rgba(10,10,10,0.1)_100%)]" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-ink/70 lg:hidden" />
 
-      <InView className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-14 lg:px-8 lg:py-20">
+      <InView className="mx-auto max-w-7xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8 lg:py-24">
         <div className="max-w-xl">
           <h2 className={`rv rv-title ${TITLE}`}>Selling or renting out?</h2>
           <p className="rv rv-up mt-2.5 text-base leading-relaxed text-white/90 sm:text-[17px]">
@@ -28,13 +28,13 @@ export default function SellCtaSection() {
           <ul className="mt-5 grid gap-x-6 gap-y-3 sm:grid-cols-2">
             {POINTS.map((p, i) => (
               <li key={p} style={{ "--i": i + 1 } as CSSProperties} className="rv rv-left flex items-start gap-2.5 text-[15px]">
-                <FontAwesomeIcon icon={faCircleCheck} className="mt-1 h-3.5 w-3.5 shrink-0 text-[#ffd3ad]" />
+                <FontAwesomeIcon icon={faCircleCheck} className="mt-1 h-3.5 w-3.5 shrink-0 text-brand-500" />
                 {p}
               </li>
             ))}
           </ul>
           <div className="mt-6 flex flex-wrap items-center gap-3">
-            <Link href="/dashboard/listings/new" className="inline-flex h-12 items-center gap-2.5 rounded-full bg-white px-6 text-[15px] font-semibold text-[#8f3600] transition-colors hover:bg-night hover:text-white">
+            <Link href="/dashboard/listings/new" className="inline-flex h-12 items-center gap-2.5 rounded-full bg-brand-500 px-6 text-[15px] font-semibold text-white transition-colors hover:bg-brand-600">
               <FontAwesomeIcon icon={faPlus} className="h-3.5 w-3.5" />
               Post a property
             </Link>

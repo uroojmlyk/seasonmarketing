@@ -120,6 +120,8 @@ export function buildDescription(p: Property): string[] {
   const own = (p as Property & { descriptionText?: string }).descriptionText;
   if (own) return own.split(/\n+/).map((x) => x.trim()).filter(Boolean);
 
+  if (p.isDummy) return ["This property is not available. Message us on WhatsApp and tell us what you are looking for."];
+
   const type = typeLabel(p.type).toLowerCase();
   const purpose = p.purpose.toLowerCase();
   const rooms =
@@ -184,6 +186,8 @@ export function getFeatures(p: Property): FeatureGroup[] {
   // Asli listing: sirf woh features jo advertiser ne tick kiye (andaze wale nahi)
   const own = (p as Property & { amenities?: string[] }).amenities;
   if (own) return own.length ? [{ title: "Listed by the advertiser", items: own.map((text) => ({ icon: "check" as IconKey, text })) }] : [];
+
+  if (p.isDummy) return []; // namoona listing ke liye banawati sahulatein nahi
 
   const s = p.slug;
   const groups: FeatureGroup[] = [];
@@ -305,6 +309,7 @@ export function pickAgent(p: Property): DirectoryItem | null {
 /* ---------- similar listings ---------- */
 
 export function getSimilar(p: Property, limit = 6): Property[] {
+  const seen = new Set([p.image]);
   return allProperties
     .filter((x) => x.slug !== p.slug && x.intent === p.intent)
     .map((x) => {
@@ -318,6 +323,7 @@ export function getSimilar(p: Property, limit = 6): Property[] {
       return { x, score };
     })
     .sort((a, b) => b.score - a.score || a.x.slug.localeCompare(b.x.slug))
-    .slice(0, limit)
-    .map((r) => r.x);
+    .map((r) => r.x)
+    .filter((x) => !seen.has(x.image) && seen.add(x.image)) // ek tasveer ek hi dafa
+    .slice(0, limit);
 }

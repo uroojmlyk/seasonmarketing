@@ -1,3 +1,8 @@
+// FILE PATH: lib/constants/data.ts   (REPLACE)
+// Namoona (sample) listings, jab tak asli listings kaafi na ho jayen. Asli listings hamesha in se upar aati hain.
+// - Har shehar + sale / rent ke set me koi tasveer do dafa nahi aati (sab se kam istemal hui tasveer pehle).
+// - Map ki jagah har dafa wahi (pehle Math.random tha: server aur browser ka data alag banta tha, page do dafa banta tha).
+// - isDummy: true  =>  card par "SOLD OUT" ki laal patti aati hai aur us par call / WhatsApp nahi hota.
 export type Availability = "confirmed" | "stale" | "unknown";
 
 export interface Property {
@@ -22,7 +27,10 @@ export interface Property {
   lng?: number;
   imageFocus: string;
   imageTransform: string;
-  isDummy?: boolean; // ✅ NAYA: dummy listing flag (real DB listings pehle dikhane ke liye)
+  /** Namoona listing (asli nahi) */
+  isDummy?: boolean;
+  /** Asli listing jo bik gayi ya kiraye par chali gayi */
+  closed?: "Sold" | "Rented";
 }
 
 export const NAV_CITIES = [
@@ -39,33 +47,48 @@ export const NAV_CITIES = [
 const generateData = (): Property[] => {
   const properties: Property[] = [];
 
-  const IMAGE_POOL = {
-    houses: ["/images/house-1.jpg", "/images/house-2.jpg", "/images/house-3.jpg", "/images/house-4.jpg", "/images/house-5.jpg", "/images/house-6.jpg", "/images/house-7.jpg", "/images/house-8.jpg"],
-    flats: ["/images/flat-1.jpg", "/images/flat-2.jpg", "/images/flat-3.jpg", "/images/flat-4.jpg", "/images/flat-5.jpg", "/images/flat-6.jpg"],
-    upper: ["/images/upper-portion-1.jpg", "/images/upper-portion-2.jpg", "/images/upper-portion-3.jpg"],
-    lower: ["/images/lower-portion-1.jpg"],
-    plots: ["/images/plot-1.jpg", "/images/plot-2.jpg", "/images/plot-3.jpg"],
-    shops: ["/images/shop-1.jpg", "/images/shop-2.jpg", "/images/shop-3.jpg"],
-    offices: ["/images/office-1.jpg", "/images/office-2.jpg"],
-    penthouse: ["/images/penthouse-1.jpg"],
-    farm: ["/images/farm-house-1.jpg"],
-    rooms: ["/images/house-2.jpg", "/images/flat-2.jpg"],
+  const img = (...names: string[]) => names.map((n) => `/images/${n}.jpg`);
+  // Asal me alag tasveerein (flat-5, house-4, house-5 aur property-4 ek hi file thi, is liye sirf ek rakhi)
+  const EXTERIORS = img(
+    "house-3", "house-1", "property-1", "house-8", "upper-portion-2", "house-6", "flat-5", "property-6",
+    "house-2", "house-7", "project-2", "flat-6", "upper-portion-3", "property-3", "lower-portion-1"
+  );
+  const APARTMENTS = img("flat-3", "project-1", "flat-2", "islamabadhero", "flat-4", "upper-portion-1", "project-3", "flat-1", "property-2");
+  const POOL = {
+    houses: EXTERIORS,
+    flats: APARTMENTS,
+    portions: EXTERIORS,
+    farm: img("farm-house-1", "plot-3"),
+    penthouse: img("penthouse-1", "property-2"),
+    rooms: img("flat-1", "flat-4", "flat-2"),
+    plots: img("plot-2", "plot-1"),
+    shops: img("shop-1", "shop-3", "shop-2"),
+    offices: img("office-2", "office-desk", "office-1", "property-5"),
+  };
+  // Har dafa woh tasveer jo sab se pehle istemal hui thi (ya abhi tak nahi hui)
+  const usedAt = new Map<string, number>();
+  let tick = 0;
+  const nextImage = (pool: string[]) => {
+    const pick = pool.reduce((best, x) => ((usedAt.get(x) ?? -1) < (usedAt.get(best) ?? -1) ? x : best), pool[0]);
+    usedAt.set(pick, ++tick);
+    return pick;
   };
 
+  // n = har shehar me kitni listings
   const templates = [
-    { type: "house", cat: "homes", beds: 5, baths: 5, area: "1 Kanal", basePrice: 4.5, imgList: IMAGE_POOL.houses },
-    { type: "house", cat: "homes", beds: 3, baths: 3, area: "10 Marla", basePrice: 2.5, imgList: IMAGE_POOL.houses },
-    { type: "flat", cat: "homes", beds: 3, baths: 3, area: "2000 sq ft", basePrice: 1.8, imgList: IMAGE_POOL.flats },
-    { type: "flat", cat: "homes", beds: 2, baths: 2, area: "1200 sq ft", basePrice: 1.2, imgList: IMAGE_POOL.flats },
-    { type: "upper-portion", cat: "homes", beds: 2, baths: 2, area: "5 Marla", basePrice: 1.0, imgList: IMAGE_POOL.upper },
-    { type: "lower-portion", cat: "homes", beds: 2, baths: 2, area: "5 Marla", basePrice: 1.1, imgList: IMAGE_POOL.lower },
-    { type: "farm-house", cat: "homes", beds: 4, baths: 4, area: "2 Kanal", basePrice: 6.5, imgList: IMAGE_POOL.farm },
-    { type: "penthouse", cat: "homes", beds: 4, baths: 4, area: "4000 sq ft", basePrice: 7.0, imgList: IMAGE_POOL.penthouse },
-    { type: "room", cat: "homes", beds: 1, baths: 1, area: "250 sq ft", basePrice: 0.5, imgList: IMAGE_POOL.rooms },
-    { type: "residential-plot", cat: "plots", area: "10 Marla", basePrice: 1.8, imgList: IMAGE_POOL.plots },
-    { type: "commercial-plot", cat: "plots", area: "4 Marla", basePrice: 3.5, imgList: IMAGE_POOL.plots },
-    { type: "shop", cat: "commercial", area: "500 sq ft", basePrice: 2.5, imgList: IMAGE_POOL.shops },
-    { type: "office", cat: "commercial", baths: 2, area: "1500 sq ft", basePrice: 3.0, imgList: IMAGE_POOL.offices },
+    { type: "house", cat: "homes", beds: 5, baths: 5, area: "1 Kanal", basePrice: 4.5, pool: POOL.houses, n: 2 },
+    { type: "house", cat: "homes", beds: 3, baths: 3, area: "10 Marla", basePrice: 2.5, pool: POOL.houses, n: 2 },
+    { type: "flat", cat: "homes", beds: 3, baths: 3, area: "2000 sq ft", basePrice: 1.8, pool: POOL.flats, n: 1 },
+    { type: "flat", cat: "homes", beds: 2, baths: 2, area: "1200 sq ft", basePrice: 1.2, pool: POOL.flats, n: 2 },
+    { type: "upper-portion", cat: "homes", beds: 2, baths: 2, area: "5 Marla", basePrice: 1.0, pool: POOL.portions, n: 1 },
+    { type: "lower-portion", cat: "homes", beds: 2, baths: 2, area: "5 Marla", basePrice: 1.1, pool: POOL.portions, n: 1 },
+    { type: "farm-house", cat: "homes", beds: 4, baths: 4, area: "2 Kanal", basePrice: 6.5, pool: POOL.farm, n: 1 },
+    { type: "penthouse", cat: "homes", beds: 4, baths: 4, area: "4000 sq ft", basePrice: 7.0, pool: POOL.penthouse, n: 1 },
+    { type: "room", cat: "homes", beds: 1, baths: 1, area: "250 sq ft", basePrice: 0.5, pool: POOL.rooms, n: 1 },
+    { type: "residential-plot", cat: "plots", area: "10 Marla", basePrice: 1.8, pool: POOL.plots, n: 1 },
+    { type: "commercial-plot", cat: "plots", area: "4 Marla", basePrice: 3.5, pool: POOL.plots, n: 1 },
+    { type: "shop", cat: "commercial", area: "500 sq ft", basePrice: 2.5, pool: POOL.shops, n: 1 },
+    { type: "office", cat: "commercial", baths: 2, area: "1500 sq ft", basePrice: 3.0, pool: POOL.offices, n: 1 },
   ];
 
   const citiesData = [
@@ -101,64 +124,58 @@ const generateData = (): Property[] => {
     ]},
   ];
 
-  let idCounter = 1;
+  /** Slug ke number se hamesha ek hi 0..1 value */
+  const steady = (n: number, salt: number) => {
+    const x = Math.sin(n * 12.9898 + salt * 78.233) * 43758.5453;
+    return x - Math.floor(x);
+  };
 
-  citiesData.forEach((city) => {
-    ["buy", "rent"].forEach((intent) => {
-      templates.forEach((tpl) => {
-        for (let i = 0; i < 6; i++) {
-          const areaObj = city.areas[(idCounter * 3 + i) % city.areas.length];
-          const img = tpl.imgList[(idCounter * 2 + i) % tpl.imgList.length];
+  citiesData.forEach((city, c) => {
+    (["buy", "rent"] as const).forEach((intent, k) => {
+      templates.forEach((tpl, t) => {
+        for (let i = 0; i < tpl.n; i++) {
+          // Number purane slugs wala hi hai, taake pehle se save / share kiye link chalte rahein
+          const id = (c * 2 + k) * templates.length * 6 + t * 6 + i + 1;
+          const area = city.areas[(id * 3 + i + t) % city.areas.length];
 
-          let priceStr = "";
-          let priceValue = 0;
+          const priceValue = Math.round(intent === "rent" ? tpl.basePrice * 25000 + i * 10000 : (tpl.basePrice + i * 0.3) * 10000000);
+          const crore = priceValue / 10000000;
+          const price =
+            intent === "rent"
+              ? `PKR ${priceValue.toLocaleString("en-US")} / month`
+              : crore >= 1
+                ? `PKR ${Number(crore.toFixed(2))} Crore`
+                : `PKR ${Math.round(priceValue / 100000)} Lakh`;
 
-          if (intent === "rent") {
-            const baseRent = tpl.basePrice * 25000;
-            const variation = i * 10000;
-            priceValue = baseRent + variation;
-            priceStr = `PKR ${priceValue.toLocaleString()} / month`;
-          } else {
-            const baseBuy = tpl.basePrice;
-            const variation = i * 0.3;
-            priceValue = (baseBuy + variation) * 10000000;
-            priceStr = `PKR ${(baseBuy + variation).toFixed(2)} Crore`;
-          }
-
-          const beds = tpl.beds ? (tpl.beds - (i % 2)) : undefined;
-          const baths = tpl.baths ? (tpl.baths - (i % 2)) : undefined;
-          const titleType = tpl.type.split("-").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
-          const title = `${beds ? beds + " Bed " : ""}${titleType} in ${areaObj.name}`;
-
-          const randomLatShift = (Math.random() - 0.5) * 0.015;
-          const randomLngShift = (Math.random() - 0.5) * 0.015;
+          const beds = tpl.beds ? tpl.beds - i : undefined;
+          const baths = tpl.baths ? Math.max(1, tpl.baths - i) : undefined;
+          const typeName = tpl.type.split("-").map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
 
           properties.push({
-            slug: `${city.slug}-${intent}-${tpl.type}-${idCounter}`,
-            title: title,
-            price: priceStr,
-            priceValue: priceValue,
-            location: `${areaObj.name}, ${city.name}`,
-            image: img,
-            beds: beds || undefined,
-            baths: baths || undefined,
+            slug: `${city.slug}-${intent}-${tpl.type}-${id}`,
+            title: `${beds && tpl.type !== "room" ? `${beds} Bed ` : ""}${typeName} in ${area.name}`,
+            price,
+            priceValue,
+            location: `${area.name}, ${city.name}`,
+            image: nextImage(tpl.pool),
+            beds,
+            baths,
             area: tpl.area,
             purpose: intent === "buy" ? "For Sale" : "For Rent",
-            intent: intent as "buy" | "rent",
+            intent,
             city: city.slug,
             category: tpl.cat,
             type: tpl.type,
-            promoted: i === 0 && idCounter % 3 === 0,
-            availability: idCounter % 4 === 0 ? "stale" : idCounter % 7 === 0 ? "unknown" : "confirmed",
-            updated: `Updated ${(idCounter % 6) + 1} days ago`,
-            lat: areaObj.lat + randomLatShift,
-            lng: areaObj.lng + randomLngShift,
+            // home / buy / rent pages in me se chunte hain
+            promoted: i === 0 && t % 2 === 0,
+            availability: "unknown",
+            updated: "",
+            lat: area.lat + (steady(id, 1) - 0.5) * 0.015,
+            lng: area.lng + (steady(id, 2) - 0.5) * 0.015,
             imageFocus: "center 45%",
             imageTransform: "none",
-            isDummy: true, // ✅ NAYA: sab dummy listings flagged
+            isDummy: true,
           });
-
-          idCounter++;
         }
       });
     });
@@ -167,7 +184,25 @@ const generateData = (): Property[] => {
   return properties;
 };
 
-export const allProperties: Property[] = generateData();
+/** Har shehar se bari bari ek listing: pehle page par saare shehar aur alag tasveerein */
+function mixCities(list: Property[]): Property[] {
+  const left = [...list];
+  const out: Property[] = [];
+  while (left.length) {
+    // Pichli 11 listings me na aayi ho tasveer, aur pichli listing wala shehar na ho (na mile to jo hai wahi)
+    const recent = new Set(out.slice(-11).map((p) => p.image));
+    const last = out[out.length - 1]?.city;
+    // Saath saath ek jaisi qeemat aur size bhi nahi, warna sab cards ek jaise lagte hain
+    const near = new Set(out.slice(-4).map((p) => p.type + p.priceValue));
+    let i = left.findIndex((p) => !recent.has(p.image) && p.city !== last && !near.has(p.type + p.priceValue));
+    if (i < 0) i = left.findIndex((p) => !recent.has(p.image) && p.city !== last);
+    if (i < 0) i = left.findIndex((p) => !recent.has(p.image));
+    out.push(...left.splice(Math.max(i, 0), 1));
+  }
+  return out;
+}
+
+export const allProperties: Property[] = mixCities(generateData());
 
 export const cities = [
   { name: "Lahore", slug: "lahore", image: "/images/lahore.jpg", localities: ["DHA Defence", "Gulberg", "Bahria Town", "Model Town", "Johar Town"] },

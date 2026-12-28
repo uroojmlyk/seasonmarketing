@@ -40,7 +40,7 @@ const MESSAGE: Record<Status, string> = {
   "gps-denied": "Your phone did not share its location. Tap the map where your property is.",
 };
 const PIN_HTML =
-  '<svg width="40" height="50" viewBox="0 0 40 50" xmlns="http://www.w3.org/2000/svg"><path d="M20 49C20 49 37 31.5 37 18.5A17 17 0 1 0 3 18.5C3 31.5 20 49 20 49Z" fill="#ff6a00" stroke="#fff" stroke-width="2.5"/><circle cx="20" cy="18.5" r="6.5" fill="#fff"/></svg>';
+  '<svg width="40" height="50" viewBox="0 0 40 50" xmlns="http://www.w3.org/2000/svg"><path d="M20 49C20 49 37 31.5 37 18.5A17 17 0 1 0 3 18.5C3 31.5 20 49 20 49Z" fill="#E11D26" stroke="#fff" stroke-width="2.5"/><circle cx="20" cy="18.5" r="6.5" fill="#fff"/></svg>';
 
 export default function LocationPicker({ address, pin, onPin, error }: { address: Address; pin: Pin | null; onPin: (p: Pin) => void; error?: string }) {
   const box = useRef<HTMLDivElement>(null);

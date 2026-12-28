@@ -33,8 +33,8 @@ export default function TrustSection() {
             {STEPS.map((s, i) => (
               <li key={s.title} className="rv rv-up relative flex gap-4" style={{ "--i": i * 1.6 } as CSSProperties}>
                 {/* Agle qadam tak line khud banti hai */}
-                {i < STEPS.length - 1 && <span aria-hidden="true" className="rv-line absolute -bottom-4 left-[15px] top-8 w-0.5 bg-emerald-300/60" />}
-                <span className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${i === STEPS.length - 1 ? "bg-brand-500 text-white" : "bg-white text-[#0f3b2f]"}`}>
+                {i < STEPS.length - 1 && <span aria-hidden="true" className="rv-line absolute -bottom-4 left-[15px] top-8 w-0.5 bg-white/25" />}
+                <span className={`relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold ${i === STEPS.length - 1 ? "bg-brand-500 text-white" : "bg-white text-ink"}`}>
                   {i + 1}
                 </span>
                 <span className="pt-0.5">
@@ -45,13 +45,13 @@ export default function TrustSection() {
             ))}
           </ol>
 
-          <Link href="/help" className="mt-6 inline-flex h-12 items-center rounded-full bg-white px-6 text-[15px] font-semibold text-[#0f3b2f] transition-colors hover:bg-brand-500 hover:text-white">
+          <Link href="/help" className="mt-6 inline-flex h-12 items-center rounded-full bg-white px-6 text-[15px] font-semibold text-ink transition-colors hover:bg-brand-500 hover:text-white">
             Read the buyer safety guide
           </Link>
         </div>
 
         {/* Tasveer + verification card */}
-        <div className="rv rv-unveil relative min-h-[420px] overflow-hidden rounded-[24px] bg-night lg:min-h-0">
+        <div className="rv rv-unveil relative min-h-[420px] overflow-hidden rounded-xl bg-night lg:min-h-0">
           <Image src="/images/guide-1.jpg" alt="Property papers being checked" fill sizes="(max-width:1024px) 100vw, 50vw" className="object-cover opacity-90" />
           <div className="absolute inset-0 bg-gradient-to-t from-night/70 via-transparent to-transparent" />
 

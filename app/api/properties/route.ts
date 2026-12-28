@@ -102,7 +102,8 @@ export async function GET(req: NextRequest) {
     }
     /* ---- 4. PUBLIC / BUYER: sirf approved ---- */
     else {
-      query.status = "approved";
+      // Bik gayi / kiraye par chali gayi asli listings bhi dikhti hain ("Sold" nishan ke sath, sab se neeche)
+      query.status = { $in: ["approved", "sold", "rented"] };
       if (status && status !== "approved") {
         // Non-approved status maangne pe role check
         await requireRole("super_admin", "moderator");
@@ -130,7 +131,7 @@ export async function GET(req: NextRequest) {
     /* ---- Query with sorting: real pehle (isDummy false), phir dummy ---- */
     const [properties, total] = await Promise.all([
       Property.find(query)
-        .sort({ isDummy: 1, createdAt: -1 }) // isDummy: false < true → real pehle
+        .sort({ isDummy: 1, status: 1, createdAt: -1 }) // asli pehle, phir approved < rented < sold
         .skip(skip)
         .limit(limit)
         .select(hiddenFields)

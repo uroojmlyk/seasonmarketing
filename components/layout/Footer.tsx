@@ -1,3 +1,4 @@
+// FILE PATH: components/layout/Footer.tsx   (REPLACE)
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import BrandLogo from "@/components/ui/BrandLogo";
@@ -51,6 +52,7 @@ const columns = [
   },
 ];
 
+// Jis account ka asli link yahan likh dein sirf woh nazar aata hai ("#" wale chhupe rehte hain)
 const SOCIALS = [
   { label: "Facebook", href: "#", icon: faGlobe },
   { label: "Instagram", href: "#", icon: faShareNodes },
@@ -68,9 +70,9 @@ export default function Footer() {
 
           {/* Brand & Info */}
           <div className="col-span-2 md:col-span-4 lg:col-span-2">
-            {/* Logo: do line wala (season, neeche marketing) */}
+            {/* Logo */}
             <Link href="/" aria-label="Season Marketing home" className="inline-flex text-white">
-              <BrandLogo variant="stack" className="h-16 sm:h-[72px]" />
+              <BrandLogo variant="stack" className="h-[76px]" />
             </Link>
 
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-neutral-400">
@@ -102,7 +104,7 @@ export default function Footer() {
 
             {/* Social Media */}
             <div className="mt-6 flex items-center gap-2">
-              {SOCIALS.map((social) => (
+              {SOCIALS.filter((x) => x.href !== "#").map((social) => (
                 <a
                   key={social.label}
                   href={social.href}
@@ -122,7 +124,7 @@ export default function Footer() {
               <ul className="space-y-1 text-sm">
                 {col.links.map((link) => (
                   <li key={link.label}>
-                    <Link href={link.href} className="inline-block py-1.5 transition-colors hover:text-brand-400">
+                    <Link href={link.href} prefetch={false} className="inline-block py-1.5 transition-colors hover:text-brand-400">
                       {link.label}
                     </Link>
                   </li>

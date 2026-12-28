@@ -1,25 +1,16 @@
 // FILE PATH: app/layout.tsx   (REPLACE)
 import type { Metadata, Viewport } from "next";
-import { Archivo, Inter, Plus_Jakarta_Sans } from "next/font/google";
+import { Plus_Jakarta_Sans } from "next/font/google";
 import { config } from "@fortawesome/fontawesome-svg-core";
 import "@fortawesome/fontawesome-svg-core/styles.css";
 import "./globals.css";
 
 config.autoAddCss = false;
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-// Headings ke liye saaf, professional font (pehle Bricolage tha jo "funky" lagta tha)
+// Poori website par ek hi font (pehle 3 the: page bhi bhaari hota tha aur har section alag lagta tha)
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   variable: "--font-jakarta",
-  display: "swap",
-});
-
-// Home page ki bari headings ke liye: chaura (wide) architectural font. Sirf "font-wide" class wali jagah lagta hai.
-const archivo = Archivo({
-  subsets: ["latin"],
-  variable: "--font-archivo",
-  axes: ["wdth"],
   display: "swap",
 });
 
@@ -62,7 +53,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${jakarta.variable} ${archivo.variable}`}>
+    <html lang="en" className={jakarta.variable}>
       <body>{children}</body>
     </html>
   );

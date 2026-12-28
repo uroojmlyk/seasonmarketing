@@ -4,7 +4,7 @@
 // heading kabhi navbar ke peeche nahi chhupti. Upar chhota raasta (Home > ...), phir heading aur ek line.
 // children: heading ke neeche kuch bhi (tabs, search). aside: daayen taraf (laptop par) tasveer ya card.
 // overlap: neeche wala hissa header ke upar chadhta hai (search bar jaisa), us ke liye neeche jagah.
-// tone: "ink" directory pages ke liye (gehra neela, halki jaali), baqi pages "dusk" (pehle jaisa).
+// tone: "ink" directory pages ke liye (kaala, halki jaali), baqi pages bhi kaale (poori site ka ek hi rang).
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -36,14 +36,14 @@ export default function PageHero({
   return (
     <header
       className={`relative isolate overflow-hidden text-white ${
-        tone === "ink" ? "bg-[linear-gradient(160deg,#0f1729_0%,#131c31_55%,#1a2238_100%)]" : "bg-[linear-gradient(115deg,#241b31_0%,#43284a_48%,#7c3a2c_100%)]"
+        tone === "ink" ? "bg-ink" : "bg-ink"
       }`}
     >
       {/* Halki roshni (dhoop) daayen kone se */}
       <div
         aria-hidden="true"
         className={`pointer-events-none absolute -right-32 -top-40 -z-10 h-[520px] w-[520px] rounded-full ${
-          tone === "ink" ? "bg-[radial-gradient(circle,rgba(255,122,26,0.18),transparent_65%)]" : "bg-[radial-gradient(circle,rgba(255,138,61,0.35),transparent_65%)]"
+          tone === "ink" ? "bg-[radial-gradient(circle,rgba(255,122,26,0.18),transparent_65%)]" : "bg-[radial-gradient(circle,rgba(255,106,0,0.16),transparent_65%)]"
         }`}
       />
       {tone === "ink" && (

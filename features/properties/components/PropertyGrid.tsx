@@ -3,7 +3,10 @@
 // Filters ab upar ek sticky bar me hain (sidebar ki jagah), wahi professional dropdowns jo home search me hain:
 // Sale/Rent, Property type, Price, Beds & baths, Size. Desktop par popover, mobile par bottom sheet.
 // Filter badalte hi results update (URL ke saath). URL ke baqi params (intent, city, locality) ab nahi mitte.
-// Data fetch aur filtering ka logic pehle jaisa.
+// Filtering ka logic pehle jaisa. Tez karne ke liye:
+// - Ek dafa me 12 cards, phir "Show more" (pehle saare cards aur tasveerein ek sath bante the).
+// - Qeemat / beds / size badalne par koi API call nahi (server ye filter karta hi nahi tha, browser karta hai).
+// - Server slow ho to 1.2 second baad jo maujood hai wo dikha do, asli listings aate hi upar aa jati hain.
 "use client";
 
 import { matchesPossession } from "@/lib/constants/listing-options";
@@ -26,6 +29,7 @@ import {
   type MoreValues,
   type TypeGroup,
 } from "@/features/search/components/filters/SearchPanels";
+import { fetchPublicListings } from "@/features/properties/lib/publicListings";
 import PropertyCard from "@/features/properties/components/PropertyCard";
 import { mergeProperties } from "@/features/properties/lib/mergeProperties";
 import { allProperties } from "@/lib/constants/data";
@@ -37,6 +41,9 @@ const norm = (v: unknown) =>
     .toLowerCase()
     .trim()
     .replace(/[\s_-]+/g, "-");
+
+/** Ek dafa me kitne cards */
+const STEP = 12;
 
 const LOCALITIES = Array.from(new Map(allProperties.map((p) => [p.location, { name: p.location.split(",")[0].trim(), city: p.city }])).values());
 
@@ -133,54 +140,35 @@ export default function PropertyGrid({
   useEffect(() => {
     if (initialProperties.length > 0) return; // already provided by server
 
-    const controller = new AbortController();
-    (async () => {
-      try {
-        setLoading(true);
-        const params = new URLSearchParams();
-        params.set("scope", "public"); // login role ke bawajood public listings
-        if (city) params.set("city", city);
-        if (urlCategory !== "all") params.set("category", urlCategory);
-        if (urlPurpose) params.set("purpose", urlPurpose);
-        // DB me type underscore ke saath hai ("upper_portion"), search hyphen bhejta hai
-        if (urlType) params.set("type", urlType.replace(/-/g, "_"));
-        if (urlMinPrice) params.set("minPrice", urlMinPrice);
-        if (urlMaxPrice) params.set("maxPrice", urlMaxPrice);
-        if (urlBeds) params.set("beds", urlBeds);
-        if (urlBaths) params.set("baths", urlBaths);
-
-        const res = await fetch(`/api/properties?${params.toString()}`, {
-          signal: controller.signal,
-        });
-        const json = await res.json();
-        if (json?.success) {
-          setRealProperties(json.data?.properties ?? json.data ?? []);
-        } else {
-          setRealProperties([]);
-        }
+    let dead = false;
+    setLoading(true);
+    const patience = setTimeout(() => !dead && setLoading(false), 1200);
+    fetchPublicListings({
+      city,
+      category: urlCategory !== "all" ? urlCategory : undefined,
+      purpose: urlPurpose || undefined,
+      // DB me type underscore ke saath hai ("upper_portion"), search hyphen bhejta hai
+      type: urlType ? urlType.replace(/-/g, "_") : undefined,
+    })
+      .then((list) => {
+        if (dead) return;
+        setRealProperties(list);
         setFetchError(null);
-      } catch (err) {
-        if ((err as Error).name !== "AbortError") {
-          setFetchError("Could not load listings. Showing demo properties.");
-          setRealProperties([]);
-        }
-      } finally {
-        setLoading(false);
-      }
-    })();
-
-    return () => controller.abort();
-  }, [
-    city,
-    urlCategory,
-    urlType,
-    urlPurpose,
-    urlMinPrice,
-    urlMaxPrice,
-    urlBeds,
-    urlBaths,
-    initialProperties.length,
-  ]);
+      })
+      .catch(() => {
+        if (dead) return;
+        setFetchError("We could not load the newest listings. Please refresh the page.");
+        setRealProperties([]);
+      })
+      .finally(() => {
+        clearTimeout(patience);
+        if (!dead) setLoading(false);
+      });
+    return () => {
+      dead = true;
+      clearTimeout(patience);
+    };
+  }, [city, urlCategory, urlType, urlPurpose, initialProperties.length]);
 
   const wantedAmenities = useMemo(
     () =>
@@ -272,6 +260,11 @@ export default function PropertyGrid({
     urlAvailable,
     wantedAmenities,
   ]);
+
+  // Filter badle to phir se pehle 12
+  const [shown, setShown] = useState(STEP);
+  const filterKey = searchParams.toString();
+  useEffect(() => setShown(STEP), [filterKey]);
 
   // Filters URL me (intent / city / locality jaise baqi params rehte hain)
   type FilterState = {
@@ -399,7 +392,7 @@ export default function PropertyGrid({
   return (
     <div>
       {showFilters && (
-        <div className="sticky top-[76px] z-30 mb-6 rounded-2xl border border-neutral-200 bg-white/95 p-3 shadow-[0_10px_30px_-20px_rgba(0,0,0,0.3)] backdrop-blur-md sm:top-[88px]">
+        <div className="sticky top-[68px] z-30 mb-6 rounded-xl border border-neutral-200 bg-white/95 p-3 shadow-[0_10px_30px_-20px_rgba(0,0,0,0.3)] backdrop-blur-md lg:top-[88px]">
           <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <Segmented
               value={purpose === "For Rent" ? "rent" : purpose === "For Sale" ? "sale" : "any"}
@@ -514,8 +507,17 @@ export default function PropertyGrid({
       {fetchError && <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800">{fetchError}</div>}
 
       {loading ? (
-        <div className="flex justify-center py-20">
-          <FontAwesomeIcon icon={faSpinner} className="h-8 w-8 animate-spin text-brand-500" />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6 xl:grid-cols-4" aria-hidden="true">
+          {Array.from({ length: 8 }, (_, i) => (
+            <div key={i} className="overflow-hidden rounded-xl border border-neutral-200 bg-white">
+              <div className="aspect-[4/3] animate-pulse bg-neutral-200" />
+              <div className="space-y-3 p-4">
+                <div className="h-5 w-1/2 animate-pulse rounded bg-neutral-200" />
+                <div className="h-4 w-4/5 animate-pulse rounded bg-neutral-200" />
+                <div className="h-4 w-3/5 animate-pulse rounded bg-neutral-200" />
+              </div>
+            </div>
+          ))}
         </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-neutral-200 bg-white p-12 text-center">
@@ -528,11 +530,20 @@ export default function PropertyGrid({
           )}
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5 xl:grid-cols-4">
-          {filtered.map((p) => (
-            <PropertyCard key={p._id ?? p.id} property={p} />
-          ))}
-        </div>
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6 xl:grid-cols-4">
+            {filtered.slice(0, shown).map((p) => (
+              <PropertyCard key={p._id ?? p.id} property={p} />
+            ))}
+          </div>
+          {filtered.length > shown && (
+            <div className="mt-8 flex justify-center">
+              <button type="button" onClick={() => setShown((n) => n + STEP)} className="h-12 rounded-lg bg-ink px-8 text-[15px] font-bold text-white transition-colors hover:bg-brand-600">
+                Show more
+              </button>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

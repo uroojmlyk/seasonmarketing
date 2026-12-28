@@ -1,4 +1,4 @@
-// FILE PATH: app/(public)/properties/[slug]/page.tsx
+// FILE PATH: app/(public)/properties/[slug]/page.tsx   (REPLACE)
 //
 // Ek hi detail route: dummy (constants) listing slug se, aur real (DB) listing
 // slug ya _id se. PropertyCard `/properties/${_id}` link karta hai, isliye ObjectId bhi chalti hai.
@@ -21,7 +21,7 @@ type Params = Promise<{ slug: string }>;
 /**
  * 1) constants (dummy) me slug se dhundo
  * 2) DB me _id ya slug se dhundo
- *    - approved listing sab ko dikhti hai
+ *    - approved, sold aur rented listing sab ko dikhti hai
  *    - pending/rejected sirf owner ya admin/moderator ko
  */
 const loadProperty = cache(async (key: string): Promise<DetailProperty | null> => {
@@ -42,7 +42,7 @@ const loadProperty = cache(async (key: string): Promise<DetailProperty | null> =
 
     if (!doc) return null;
 
-    if (doc.status !== "approved") {
+    if (!["approved", "sold", "rented"].includes(String(doc.status))) {
       const user = await getSession();
       const isAdmin = user?.role === "super_admin" || user?.role === "moderator";
       const isOwner = user && String(doc.ownerId) === user.id;
@@ -64,6 +64,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!p) return { title: "Property not found | Season Marketing" };
 
   return {
+    // Namoona listing Google me nahi aani chahiye
+    robots: p.isDummy ? { index: false } : undefined,
     title: `${p.title} | ${p.price} | Season Marketing`,
     description: `${p.title} ${p.purpose.toLowerCase()} in ${p.location}. ${p.area}${
       p.beds ? `, ${p.beds} bedrooms` : ""
