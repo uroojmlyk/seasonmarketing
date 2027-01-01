@@ -55,19 +55,19 @@ export function Section({
       id={id}
       open={open}
       data-section={index}
-      className="group/sec scroll-mt-44 border-b border-neutral-300 [&>summary::-webkit-details-marker]:hidden"
+      className="group/sec scroll-mt-44 rounded-2xl bg-white px-5 ring-1 ring-black/[0.08] sm:px-7 [&>summary::-webkit-details-marker]:hidden"
     >
-      <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_20px] items-center gap-x-6 py-6 outline-none transition-colors hover:text-brand-700 focus-visible:text-brand-700 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)_20px] lg:py-9">
-        <span role="heading" aria-level={2} className="block font-wide text-[1.5rem] leading-[1.08] sm:text-[1.875rem] lg:text-[2.25rem]">
+      <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_20px] items-center gap-x-6 py-4 outline-none transition-colors hover:text-brand-700 focus-visible:text-brand-700 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)_20px] lg:py-5">
+        <span role="heading" aria-level={2} className="block text-[18px] font-bold leading-snug lg:text-[20px]">
           {title}
         </span>
-        {short && <span className="line-clamp-2 text-[16px] leading-snug text-neutral-700 max-lg:order-3 max-lg:mt-1.5 lg:text-[18px]">{short}</span>}
-        <span aria-hidden="true" className="relative h-5 w-5 max-lg:row-start-1 max-lg:[grid-column:2] lg:[grid-column:3]">
-          <span className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 bg-brand-500" />
-          <span className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rotate-90 bg-brand-500 transition-transform duration-300 group-open/sec:rotate-0" />
+        {short && <span className="line-clamp-2 text-[15px] leading-snug text-neutral-700 max-lg:order-3 max-lg:mt-1 lg:text-[16px]">{short}</span>}
+        <span aria-hidden="true" className="relative h-4 w-4 max-lg:row-start-1 max-lg:[grid-column:2] lg:[grid-column:3]">
+          <span className="absolute inset-x-0 top-1/2 h-[2.5px] -translate-y-1/2 bg-brand-500" />
+          <span className="absolute inset-x-0 top-1/2 h-[2.5px] -translate-y-1/2 rotate-90 bg-brand-500 transition-transform duration-300 group-open/sec:rotate-0" />
         </span>
       </summary>
-      <div className="pb-10 pt-1 lg:pb-16">
+      <div className="pb-6 pt-1 lg:pb-8">
         {subtitle && <p className="mb-5 max-w-3xl text-[15px] leading-relaxed text-night/65">{subtitle}</p>}
         {children}
       </div>

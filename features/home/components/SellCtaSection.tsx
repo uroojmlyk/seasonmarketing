@@ -10,8 +10,8 @@ export default function SellCtaSection() {
   return (
     <section className="overflow-hidden bg-brand-500 text-ink">
       <InView className="mx-auto grid max-w-7xl px-4 sm:px-6 lg:grid-cols-[1.2fr_1fr] lg:gap-10 lg:px-8">
-        <div className="flex flex-col justify-center pb-12 pt-16 sm:pt-24 lg:py-36">
-          <h2 className="rv rv-mask font-wide text-[2.625rem] leading-[1] sm:text-[4rem] lg:text-[5.25rem]">Your buyer is already looking.</h2>
+        <div className="flex flex-col justify-center pb-12 pt-16 sm:pt-24 lg:py-24">
+          <h2 className="rv rv-mask font-wide text-[2rem] leading-[1.06] sm:text-[3rem] lg:text-[3.5rem]">Your buyer is already looking.</h2>
           <p className="rv mt-6 max-w-lg text-[18px] font-semibold leading-relaxed lg:text-[21px]">Post your property free. We check your papers, then buyers call you or message on WhatsApp.</p>
           <div className="rv mt-9 flex flex-col gap-3 sm:flex-row">
             <Link href="/dashboard/listings/new" prefetch={false} className={`${BTN} bg-ink text-white hover:bg-white hover:text-ink`}>

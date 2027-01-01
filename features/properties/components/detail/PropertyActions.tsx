@@ -48,7 +48,7 @@ export default function PropertyActions({ slug, title }: { slug: string; title: 
   };
 
   const btn =
-    "py-1 text-[16px] font-bold text-ink underline decoration-brand-500 decoration-2 underline-offset-[6px] transition-colors hover:text-brand-700";
+    "py-1 text-[16px] font-bold text-white underline decoration-brand-500 decoration-2 underline-offset-[6px] transition-colors hover:text-brand-400";
 
   return (
     <div className="flex flex-wrap items-center gap-6">

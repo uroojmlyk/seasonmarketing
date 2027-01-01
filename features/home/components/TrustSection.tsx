@@ -16,7 +16,7 @@ const CHECKS = [
 export default function TrustSection() {
   return (
     <section className="bg-ink text-white">
-      <InView className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-24 lg:px-8 lg:py-32">
+      <InView className="mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-24 lg:px-8 lg:py-24">
         <div className="lg:sticky lg:top-28 lg:self-start">
           <div className="rv rv-open relative aspect-[4/3] overflow-hidden rounded-lg sm:aspect-[16/10] lg:aspect-[4/5]">
             <Image src="/images/guide-1.jpg" alt="Checking the papers in front of the house" fill sizes="(max-width:1024px) 100vw, 45vw" className="drift object-cover" />
@@ -33,7 +33,7 @@ export default function TrustSection() {
             {CHECKS.map((c, i) => (
               <div key={c.title} className="py-8 lg:py-12" style={{ "--i": i } as CSSProperties}>
                 <div aria-hidden="true" className="rv rv-draw -mt-8 mb-8 h-px bg-white/35 lg:-mt-12 lg:mb-12" />
-                <dt className="rv font-wide text-[1.625rem] leading-tight lg:text-[2.25rem]">{c.title}</dt>
+                <dt className="rv font-wide text-[1.375rem] leading-tight lg:text-[1.75rem]">{c.title}</dt>
                 <dd className="rv mt-3 max-w-lg text-[17px] leading-relaxed text-white/80 lg:text-[19px]">{c.text}</dd>
               </div>
             ))}

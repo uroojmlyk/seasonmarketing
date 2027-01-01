@@ -1,13 +1,14 @@
 // FILE PATH: app/(public)/help/page.tsx   (REPLACE)
 // Help centre.
-// - Upar ek hi bara khana: jo masla hai wo likho (likhte hi sawal chhant jate hain).
-// - Laptop: baayen sawal, daayen bara jawab (kitab ki tarah). Mobile: sawal dabao to jawab usi ke neeche.
-// - Kaala hissa: paisa dene se pehle 4 usool, tasveer ke saath. Neeche "Report a fake listing" (id="report", footer ka link).
+// - Upar talash ka khana aur topic ke button. Likhte hi sawal chhant jate hain.
+// - Sawal dabao to jawab usi ke neeche khulta hai. Daayen: kisi insaan se baat. Neeche: paisa dene se pehle 4 usool.
+// - Neeche "Report a fake listing" (id="report", footer ka link yahan aata hai).
 "use client";
 
 import { useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { btnMain, btnSoft, chipGlass, h2, pageBg, panel, PhotoTop, text, wrap } from "@/components/ui/PageKit";
 import { SITE } from "@/lib/constants/site";
 import { whatsappLink } from "@/lib/constants/season";
 
@@ -92,117 +93,100 @@ export default function HelpPage() {
   const found = useMemo(() => FAQS.filter((f) => words.every((w) => `${f.q} ${f.a}`.toLowerCase().includes(w))), [words.join(" ")]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = found.filter((f) => category === "all" || f.category === category);
 
-  const current = shown.find((f) => f.q === open) ?? shown[0];
-
   return (
-    <div className="bg-white">
-      {/* ---------- Talash: bara khana hi heading hai ---------- */}
-      <header className="bg-ink text-white">
-        <div className="mx-auto max-w-7xl px-4 pb-12 pt-[116px] sm:px-6 lg:px-8 lg:pb-20 lg:pt-[176px]">
-          <h1 className="text-[20px] font-bold lg:text-[24px]">How can we help?</h1>
-          <label className="mt-4 block">
-            <span className="sr-only">Search the help centre</span>
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Type your question"
-              className="w-full border-0 border-b-4 border-brand-500 bg-transparent pb-3 font-wide text-[clamp(1.875rem,6.6vw,6rem)] leading-tight text-white caret-brand-500 outline-none transition-colors placeholder:text-white/55 focus:border-white [&::-webkit-search-cancel-button]:hidden"
-            />
-          </label>
-          <div role="group" aria-label="Topics" className="-mx-4 mt-8 flex gap-x-7 overflow-x-auto px-4 text-[18px] font-bold [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 lg:mt-10 lg:gap-x-10 lg:text-[20px]">
-            {CATEGORIES.map((c) => (
-              <button key={c.key} type="button" aria-pressed={category === c.key} onClick={() => setCategory(c.key)} className={`shrink-0 transition-colors ${category === c.key ? "text-brand-500" : "text-white/85 hover:text-white"}`}>
-                {c.label}
-              </button>
-            ))}
-          </div>
+    <div className={pageBg}>
+      <PhotoTop image="/images/hero/hero-interior.jpg" position="50% 60%" title="How can we help?" text="Type your question, or choose a topic.">
+        <label className="mt-4 block max-w-2xl">
+          <span className="sr-only">Search the help centre</span>
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="For example, payment" className="block h-14 w-full rounded-xl bg-white/15 px-5 text-[17px] font-semibold text-white outline-none ring-1 ring-inset ring-white/40 backdrop-blur-md placeholder:text-white/85 focus:ring-2 focus:ring-brand-500" />
+        </label>
+        <div role="group" aria-label="Topics" className="-mx-4 mt-3 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+          {CATEGORIES.map((c) => (
+            <button key={c.key} type="button" aria-pressed={category === c.key} onClick={() => setCategory(c.key)} className={chipGlass(category === c.key)}>
+              {c.label}
+            </button>
+          ))}
         </div>
-      </header>
+      </PhotoTop>
 
-      {/* ---------- Sawal (baayen) + jawab (daayen) ---------- */}
-      <section aria-label="Questions" className="mx-auto max-w-7xl px-4 sm:px-6 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-20 lg:px-8 lg:py-20">
-        {shown.length ? (
-          <>
-            <ul className="max-lg:pb-10 max-lg:pt-4">
-              {shown.map((f) => {
-                const on = open === f.q;
-                const lit = current?.q === f.q;
-                return (
-                  <li key={f.q} className="border-b border-neutral-300">
-                    <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : f.q)} className={`block w-full py-5 text-left text-[18px] font-bold leading-snug transition-colors lg:text-[20px] ${lit ? "lg:text-brand-700" : "hover:text-brand-700"} ${on ? "max-lg:text-brand-700" : ""}`}>
+      <div className={`${wrap} grid gap-5 py-8 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)] lg:items-stretch lg:py-14`}>
+        {/* ---------- Sawal ---------- */}
+        <section aria-label="Questions" className={`${panel} px-5 sm:px-7`}>
+          {shown.length ? (
+            shown.map((f) => {
+              const on = open === f.q;
+              return (
+                <div key={f.q} className="border-b border-neutral-200 last:border-0">
+                  <h2>
+                    <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : f.q)} className={`flex w-full items-center justify-between gap-5 py-4 text-left text-[17px] font-bold leading-snug transition-colors hover:text-brand-700 lg:py-5 lg:text-[18px] ${on ? "text-brand-700" : "text-ink"}`}>
                       {f.q}
+                      <span aria-hidden="true" className="relative h-3.5 w-3.5 shrink-0">
+                        <span className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-brand-500" />
+                        <span className={`absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-brand-500 transition-transform duration-300 ${on ? "" : "rotate-90"}`} />
+                      </span>
                     </button>
-                    <div className={`grid transition-[grid-template-rows] duration-500 ease-out lg:hidden ${on ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-                      <p className="overflow-hidden text-[17px] leading-[1.7] text-neutral-800">
-                        <span className="block pb-6">{f.a}</span>
-                      </p>
+                  </h2>
+                  <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${on ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+                    <div className="overflow-hidden">
+                      <p className={`max-w-2xl pb-5 ${text}`}>{f.a}</p>
                     </div>
-                  </li>
-                );
-              })}
-            </ul>
-            <div className="hidden lg:block">
-              <div key={current.q} aria-live="polite" className="sticky top-28 rounded-xl bg-neutral-100 p-12">
-                <h2 className="font-wide text-[2.25rem] leading-[1.08] text-ink xl:text-[2.625rem]">{current.q}</h2>
-                <p className="mt-6 text-[19px] leading-[1.7] text-neutral-800">{current.a}</p>
-              </div>
+                  </div>
+                </div>
+              );
+            })
+          ) : (
+            <div className="py-10">
+              <p className="text-[19px] font-bold">Nothing found for &ldquo;{query}&rdquo;</p>
+              <p className="mt-1.5 text-[16px] text-neutral-700">Try another word, or ask our team on WhatsApp.</p>
             </div>
-          </>
-        ) : (
-          <div className="py-16 lg:col-span-2">
-            <p className="font-wide text-[2rem] leading-tight text-ink">Nothing found for &ldquo;{query}&rdquo;</p>
-            <p className="mt-2 text-[17px] text-neutral-800">Try another word, or ask our team on WhatsApp.</p>
-          </div>
-        )}
-      </section>
+          )}
+        </section>
 
-      {/* ---------- Koi insaan ---------- */}
-      <section className="bg-neutral-100">
-        <div className="mx-auto flex max-w-7xl flex-col gap-7 px-4 py-14 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-          <div>
-            <h2 className="font-wide text-[1.875rem] leading-tight text-ink lg:text-[2.5rem]">Rather talk to someone?</h2>
-            <p className="mt-1.5 text-[17px] text-neutral-800">{SITE.supportHours.replace(" (PKT)", "")}</p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <a href={whatsappLink("Hi Season Marketing, I need help.")} target="_blank" rel="noopener noreferrer" className="inline-flex h-14 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-brand-500 px-7 text-[17px] font-bold text-white transition-colors hover:bg-ink">
+        {/* ---------- Koi insaan ---------- */}
+        <section className="relative isolate flex min-h-[300px] flex-col justify-end overflow-hidden rounded-2xl bg-ink p-5 text-white sm:p-7">
+          <Image src="/images/team-1.jpg" alt="Season Marketing team at work" fill sizes="(min-width:1024px) 35vw, 100vw" className="-z-20 object-cover" />
+          <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(8,9,13,0.92)_0%,rgba(8,9,13,0.55)_55%,rgba(8,9,13,0.15)_100%)]" />
+          <h2 className={h2}>Talk to someone</h2>
+          <p className="mt-1 text-[16px] text-white/95">{SITE.supportHours.replace(" (PKT)", "")}</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <a href={whatsappLink("Hi Season Marketing, I need help.")} target="_blank" rel="noopener noreferrer" className={btnMain}>
               Ask on WhatsApp
             </a>
-            <a href={SITE.phoneHref} className="inline-flex h-14 flex-1 items-center justify-center whitespace-nowrap rounded-xl border-2 border-ink px-7 text-[17px] font-bold text-ink transition-colors hover:bg-ink hover:text-white">
+            <a href={SITE.phoneHref} className={chipGlass(false).replace("h-11", "h-12")}>
               Call us
             </a>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
       {/* ---------- Paisa dene se pehle ---------- */}
       <section className="bg-ink text-white lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-        <div className="relative h-[300px] lg:h-auto">
+        <div className="relative h-[200px] lg:h-auto">
           <Image src="/images/guide-1.jpg" alt="Checking property papers in front of a house" fill sizes="(min-width:1024px) 42vw, 100vw" className="object-cover" />
         </div>
-        <div className="px-4 py-14 sm:px-6 lg:py-28 lg:pl-16 lg:pr-[max(2rem,calc((100vw/var(--z)-80rem)/2+2rem))]">
-          <h2 className="font-wide text-[2.5rem] leading-[1.02] lg:text-[4rem]">Before you pay anyone</h2>
-          <ul className="mt-8 lg:mt-12">
+        <div className="px-4 py-10 sm:px-6 lg:py-16 lg:pl-16 lg:pr-[max(2rem,calc((100vw/var(--z)-80rem)/2+2rem))]">
+          <h2 className="font-wide text-[1.5rem] leading-[1.15] sm:text-[1.875rem] lg:text-[2.25rem]">Before you pay anyone</h2>
+          <ul className="mt-4 lg:mt-5">
             {RULES.map((r) => (
-              <li key={r} className="border-t border-white/25 py-5 text-[18px] font-semibold leading-snug lg:py-6 lg:text-[21px]">
+              <li key={r} className="border-t border-white/25 py-3.5 text-[16px] font-semibold leading-snug first:border-0 lg:text-[18px]">
                 {r}
               </li>
             ))}
           </ul>
-          <Link href="/legal/listing-rules" className="mt-5 inline-block text-[17px] font-bold underline decoration-brand-500 decoration-2 underline-offset-[7px] hover:text-brand-400">
+          <Link href="/legal/listing-rules" className="mt-4 inline-block text-[16px] font-bold underline decoration-brand-500 decoration-2 underline-offset-[7px] hover:text-brand-400">
             Read our listing rules
           </Link>
         </div>
       </section>
 
       {/* ---------- Report ---------- */}
-      <section id="report" className="scroll-mt-20">
-        <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-16 sm:px-6 lg:flex-row lg:items-end lg:justify-between lg:px-8 lg:py-28">
+      <section id="report" className="scroll-mt-24 bg-brand-500 text-white">
+        <div className={`${wrap} flex flex-col gap-4 py-8 md:flex-row md:items-center md:justify-between lg:py-10`}>
           <div>
-            <h2 className="font-wide text-[2.5rem] leading-[1.02] text-ink lg:text-[4.5rem]">Seen a fake listing?</h2>
-            <p className="mt-4 text-[18px] text-neutral-800 lg:text-[20px]">Our team checks every report within 24 hours.</p>
+            <h2 className={h2}>Seen a fake listing?</h2>
+            <p className="mt-1 text-[16px] font-medium lg:text-[17px]">Our team checks every report within 24 hours.</p>
           </div>
-          <Link href="/contact?category=report-scam" className="inline-flex h-14 shrink-0 items-center justify-center rounded-xl bg-brand-500 px-9 text-[17px] font-bold text-white transition-colors hover:bg-ink">
+          <Link href="/contact?category=report-scam" className={btnSoft}>
             Report it now
           </Link>
         </div>

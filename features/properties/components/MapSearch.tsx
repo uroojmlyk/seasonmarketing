@@ -600,7 +600,7 @@ export default function MapSearch() {
               <button
                 key={v}
                 onClick={() => handleIntent(v)}
-                className={`rounded-md px-4 text-sm font-bold capitalize transition ${intent === v ? "bg-ink text-white shadow" : "text-neutral-600 hover:text-ink"}`}
+                className={`rounded-md px-4 text-sm font-bold capitalize transition ${intent === v ? "bg-brand-500 text-white" : "text-neutral-600 hover:text-ink"}`}
               >
                 {v}
               </button>

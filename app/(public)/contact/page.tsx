@@ -7,6 +7,7 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { SITE } from "@/lib/constants/site";
 import { whatsappLink } from "@/lib/constants/season";
@@ -93,14 +94,18 @@ export default function ContactPage() {
   const err = "mt-2 block text-[15px] font-semibold text-red-700";
 
   return (
-    <div className="bg-white">
+    <div className="bg-[#f1f0ee]">
       <div className="lg:grid lg:grid-cols-2">
         {/* ---------- Baayen: seedha raabta ---------- */}
         <div className="bg-ink text-white">
-          <div className="flex flex-col justify-between gap-12 px-4 pb-12 pt-[112px] sm:px-6 lg:sticky lg:top-0 lg:min-h-[calc(100svh/var(--z))] lg:pb-14 lg:pl-[max(2rem,calc((100vw/var(--z)-80rem)/2+2rem))] lg:pr-14 lg:pt-[140px]">
+          <div className="relative isolate flex flex-col justify-between gap-7 px-4 pb-8 pt-[94px] sm:px-6 lg:!sticky lg:top-0 lg:min-h-[calc(100svh/var(--z))] lg:pb-14 lg:pl-[max(2rem,calc((100vw/var(--z)-80rem)/2+2rem))] lg:pr-14 lg:pt-[130px]">
+            <div aria-hidden="true" className="absolute inset-0 -z-20">
+              <Image src="/images/office-desk.jpg" alt="" fill priority sizes="(min-width:1024px) 50vw, 100vw" className="object-cover object-[50%_40%]" />
+            </div>
+            <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgba(8,9,13,0.82),rgba(8,9,13,0.72)_50%,rgba(8,9,13,0.9))]" />
             <div>
-              <h1 className="font-wide text-[clamp(2.75rem,5.4vw,5rem)] leading-[0.96]">Talk to a real person</h1>
-              <p className="mt-5 min-h-7 text-[17px] font-semibold text-white/90 lg:text-[19px]" aria-live="polite">
+              <h1 className="font-wide text-[2rem] leading-[1.08] sm:text-[2.5rem] lg:text-[3.25rem]">Talk to a real person</h1>
+              <p className="mt-2.5 min-h-7 text-[16px] font-semibold text-white/95 lg:text-[18px]" aria-live="polite">
                 {hours && (
                   <>
                     <span aria-hidden="true" className={`mr-3 inline-block h-3 w-3 rounded-full ${hours.open ? "bg-[#35c46a]" : "bg-brand-500"}`} />
@@ -116,9 +121,9 @@ export default function ContactPage() {
                 { label: "Write to us", value: SITE.email, href: `mailto:${SITE.email}`, small: true },
               ].map((c) => (
                 <li key={c.label} className="border-t border-white/25">
-                  <a href={c.href} {...(c.ext ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="group block py-5 lg:py-6">
-                    <span className="block text-[16px] text-white/80">{c.label}</span>
-                    <span className={`mt-1 block font-wide leading-tight transition-colors group-hover:text-brand-500 ${c.small ? "break-words text-[1.25rem] sm:text-[1.5rem] xl:text-[1.75rem]" : "text-[1.875rem] lg:text-[2.5rem]"}`}>{c.value}</span>
+                  <a href={c.href} {...(c.ext ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="group block py-3.5 lg:py-5">
+                    <span className="block text-[15px] text-white/85">{c.label}</span>
+                    <span className={`mt-1 block font-wide leading-tight transition-colors group-hover:text-brand-500 ${c.small ? "break-words text-[1.125rem] sm:text-[1.375rem]" : "text-[1.375rem] lg:text-[1.75rem]"}`}>{c.value}</span>
                   </a>
                 </li>
               ))}
@@ -127,11 +132,11 @@ export default function ContactPage() {
         </div>
 
         {/* ---------- Daayen: form ---------- */}
-        <div className="px-4 py-14 sm:px-6 lg:py-[140px] lg:pl-14 lg:pr-[max(2rem,calc((100vw/var(--z)-80rem)/2+2rem))]">
+        <div className="px-4 py-9 sm:px-6 lg:pb-16 lg:pt-[130px] lg:pl-14 lg:pr-[max(2rem,calc((100vw/var(--z)-80rem)/2+2rem))]">
         <form onSubmit={send("whatsapp")} noValidate className="scroll-mt-28">
-          <h2 className="font-wide text-[2.25rem] leading-[1.04] text-ink sm:text-[3rem]">What happened?</h2>
+          <h2 className="font-wide text-[1.5rem] leading-[1.15] text-ink sm:text-[1.875rem]">Or write to us here</h2>
 
-          <div role="radiogroup" aria-label="What is it about?" className="mt-7 flex flex-wrap gap-2.5">
+          <div role="radiogroup" aria-label="What is it about?" className="mt-5 flex flex-wrap gap-2">
             {CATEGORIES.map((c) => (
               <button
                 key={c.key}
@@ -139,7 +144,7 @@ export default function ContactPage() {
                 role="radio"
                 aria-checked={category === c.key}
                 onClick={() => setCategory(c.key)}
-                className={`h-12 rounded-lg px-5 text-[16px] font-bold transition-colors ${category === c.key ? "bg-ink text-white" : "bg-neutral-100 text-ink hover:bg-neutral-200"}`}
+                className={`h-11 rounded-lg px-3.5 text-[15px] font-bold sm:h-12 sm:px-5 sm:text-[16px] transition-colors ${category === c.key ? "bg-brand-500 text-white" : "bg-white text-ink ring-1 ring-inset ring-neutral-300 hover:ring-brand-500"}`}
               >
                 {c.label}
               </button>
@@ -204,18 +209,18 @@ export default function ContactPage() {
 
       {/* ---------- Daftar: naqsha poori chaurai, pata us ke upar ---------- */}
       <section aria-label="Our office" className="relative bg-neutral-200">
-        <iframe title="Season Marketing office on Google Maps" src={`https://www.google.com/maps?q=${encodeURIComponent(SITE.address)}&z=15&output=embed`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="block h-[360px] w-full border-0 lg:h-[600px]" />
+        <iframe title="Season Marketing office on Google Maps" src={`https://www.google.com/maps?q=${encodeURIComponent(SITE.address)}&z=15&output=embed`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="block h-[260px] w-full border-0 lg:h-[460px]" />
         <div className="pointer-events-none lg:absolute lg:inset-0">
           <div className="mx-auto h-full max-w-7xl lg:flex lg:items-end lg:px-8 lg:pb-10">
-            <div className="pointer-events-auto bg-white px-4 py-10 sm:px-6 lg:w-[440px] lg:rounded-xl lg:p-9">
-              <h2 className="font-wide text-[2rem] leading-[1.05] text-ink lg:text-[2.5rem]">Visit our office</h2>
-              <p className="mt-4 text-[17px] leading-relaxed text-neutral-800">{SITE.address}</p>
-              <p className="mt-1 text-[17px] text-neutral-800">{SITE.supportHours.replace(" (PKT)", "")}</p>
+            <div className="pointer-events-auto bg-ink px-4 py-8 text-white sm:px-6 lg:w-[400px] lg:rounded-2xl lg:p-8">
+              <h2 className="font-wide text-[1.5rem] leading-[1.15] lg:text-[1.875rem]">Visit our office</h2>
+              <p className="mt-3 text-[16px] leading-relaxed text-white/90">{SITE.address}</p>
+              <p className="mt-1 text-[16px] text-white/90">{SITE.supportHours.replace(" (PKT)", "")}</p>
               <a
                 href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SITE.address)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-6 inline-flex h-14 items-center rounded-xl bg-brand-500 px-8 text-[17px] font-bold text-white transition-colors hover:bg-ink"
+                className="mt-5 inline-flex h-12 items-center rounded-xl bg-brand-500 px-6 text-[16px] font-bold text-white transition-colors hover:bg-brand-600"
               >
                 Get directions
               </a>

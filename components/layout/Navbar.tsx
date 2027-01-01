@@ -18,7 +18,6 @@ import AgentsMegaMenu, { AgentsMobileMenu } from "@/components/layout/AgentsMega
 import { getActiveCities, getSocietiesByCity } from "@/lib/constants/societies/registry";
 import { faChevronDown, faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import "@/components/ui/glass.css";
-import { glassMove } from "@/components/ui/glass";
 
 interface MenuLink { label: string; href: string }
 interface MenuColumn { title: string; links: MenuLink[] }
@@ -143,6 +142,15 @@ const MAIN_LINKS = [
   { label: "Map", href: "/map-search" },
 ];
 
+const HELP_LINKS = [
+  { label: "Contact us", href: "/contact" },
+  { label: "Help", href: "/help" },
+  { label: "About us", href: "/about" },
+  { label: "Agencies", href: "/agencies" },
+  { label: "Advertise", href: "/advertise" },
+  { label: "Terms", href: "/legal/terms" },
+];
+
 export default function Navbar() {
   const pathname = usePathname();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -238,8 +246,8 @@ export default function Navbar() {
       : "grid-cols-1";
 
   const isHome = pathname === "/";
-  // Navbar hamesha tairta hua sheesha (components/ui/glass.css: glass-nav), mobile aur laptop dono par.
-  // onHero = home hero ke upar bilkul halka; scroll / baqi pages par thora gehra taake text saaf parha jaye.
+  // Navbar har page par, scroll par aur hover par bhi transparent sheesha rehta hai. Text hamesha safed.
+  // Sheesha alag parat me hai (nav-glass), taake neeche khulne wala menu bhi peeche ka manzar dhundla kar sake.
   const onHero = isHome && !scrolled && !menuOpen && !isMobileOpen;
   const light = true;
 
@@ -250,13 +258,13 @@ export default function Navbar() {
           ref={navRef}
           onMouseEnter={() => closeTimer.current && clearTimeout(closeTimer.current)}
           onMouseLeave={() => canHover() && scheduleClose()}
-          onPointerMove={glassMove}
-          className={`glass glass-nav pointer-events-auto relative mx-auto max-w-7xl rounded-2xl pl-3.5 pr-2 sm:px-5 ${onHero ? "glass-nav-clear" : ""}`}
+          className={`pointer-events-auto relative isolate mx-auto max-w-7xl rounded-2xl pl-3 pr-2 text-white sm:px-5`}
         >
+          <span aria-hidden="true" className={`nav-glass absolute inset-0 -z-10 rounded-2xl ${onHero ? "nav-glass-clear" : ""}`} />
           <div className="flex h-[58px] items-center justify-between gap-3 lg:h-[72px] lg:gap-4">
             {/* Logo */}
             <Link href="/" aria-label="Season Marketing home" className="flex shrink-0 items-center">
-              <BrandLogo className="h-[38px] shrink-0 text-white max-[359px]:h-[31px] lg:h-[42px] xl:h-[48px]" />
+              <BrandLogo className="h-[38px] shrink-0 max-[429px]:h-[33px] max-[379px]:h-[27px] lg:h-[42px] xl:h-[48px]" />
             </Link>
 
             {/* Desktop nav */}
@@ -308,10 +316,10 @@ export default function Navbar() {
               </Link>
             </div>
 
-            {/* Mobile: Post + Menu */}
-            <div className="flex items-center gap-1 lg:hidden">
-              <Link href="/dashboard/listings/new" prefetch={false} className="flex h-10 items-center rounded-xl bg-brand-500 px-4 text-[15px] font-bold text-white">
-                Post
+            {/* Mobile: dono button par lafz likhe hain, kisi nishan ka matlab samajhna nahi parta */}
+            <div className="flex shrink-0 items-center gap-1.5 lg:hidden">
+              <Link href="/dashboard/listings/new" prefetch={false} className="flex h-10 items-center whitespace-nowrap rounded-xl bg-brand-500 px-3 text-[14.5px] font-bold text-white max-[339px]:hidden">
+                Post ad
               </Link>
               <button
                 type="button"
@@ -319,13 +327,15 @@ export default function Navbar() {
                   setMobileReady(true);
                   setIsMobileOpen(true);
                 }}
-                aria-label="Open menu"
                 aria-expanded={isMobileOpen}
-                className="relative h-11 w-11"
+                className={`flex h-10 items-center gap-2 rounded-xl px-3 text-[14.5px] font-bold ring-1 ring-inset ${light ? "bg-white/15 text-white ring-white/45" : "bg-white text-ink ring-neutral-400"}`}
               >
-                {/* Do line ka nishan, jaise bare brands ki apps me hota hai */}
-                <span aria-hidden="true" className="absolute left-[11px] right-[11px] top-[17px] h-[2.5px] rounded-full bg-white" />
-                <span aria-hidden="true" className="absolute left-[11px] right-[11px] top-[25px] h-[2.5px] rounded-full bg-white" />
+                <span aria-hidden="true" className="flex w-4 flex-col gap-[4px]">
+                  <span className="h-[2px] rounded-full bg-current" />
+                  <span className="h-[2px] rounded-full bg-current" />
+                  <span className="h-[2px] rounded-full bg-current" />
+                </span>
+                Menu
               </button>
             </div>
           </div>
@@ -337,7 +347,7 @@ export default function Navbar() {
               menuOpen ? "visible translate-y-0 opacity-100" : "pointer-events-none invisible -translate-y-1 opacity-0"
             }`}
           >
-            <div className="overflow-hidden rounded-2xl bg-[#0c0d12] text-white shadow-[0_30px_60px_-24px_rgba(0,0,0,0.7)] ring-1 ring-white/20">
+            <div className="nav-glass nav-glass-menu overflow-hidden rounded-2xl text-white">
               <div className="max-h-[calc(100svh/var(--z,1)-190px)] overflow-y-auto overscroll-contain p-8">
                 {!deskReady ? null : shownMenu === "agents" ? (
                   <AgentsMegaMenu open={menuOpen} onNavigate={() => setActiveMenu(null)} />
@@ -345,7 +355,7 @@ export default function Navbar() {
                 <div className={`grid gap-x-8 gap-y-8 ${gridClass}`}>
                   {menu.columns.map((col) => (
                     <div key={col.title}>
-                      <h4 className="mb-3 text-xs font-bold uppercase tracking-[0.12em] text-brand-400">{col.title}</h4>
+                      <h4 className="mb-3 text-[14px] font-bold text-brand-400">{col.title}</h4>
                       <ul className="space-y-0.5">
                         {col.links.map((link, idx) => (
                           <li key={link.label}>
@@ -354,8 +364,8 @@ export default function Navbar() {
                               prefetch={false}
                               tabIndex={menuOpen ? 0 : -1}
                               onClick={() => setActiveMenu(null)}
-                              className={`group -mx-2 flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[14px] transition-colors hover:bg-white/10 ${
-                                idx === 0 ? "font-semibold text-white" : "font-medium text-white/75 hover:text-white"
+                              className={`group -mx-2 flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-[14px] transition-colors hover:bg-white/15 ${
+                                idx === 0 ? "font-semibold text-white" : "font-medium text-white/90"
                               }`}
                             >
                               <span className="truncate">{link.label}</span>
@@ -369,14 +379,14 @@ export default function Navbar() {
                 </div>
                 )}
               </div>
-              <div className="flex items-center justify-between gap-4 border-t border-white/10 bg-white/[0.04] px-8 py-4">
-                <p className="text-sm text-white/70">{menu.cta.text}</p>
+              <div className="flex items-center justify-between gap-4 border-t border-white/15 px-8 py-4">
+                <p className="text-sm text-white/85">{menu.cta.text}</p>
                 <Link
                   href={menu.cta.href}
                   prefetch={false}
                   tabIndex={menuOpen ? 0 : -1}
                   onClick={() => setActiveMenu(null)}
-                  className="group inline-flex h-10 items-center gap-2 rounded-full bg-brand-500 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-600"
+                  className="group inline-flex h-10 items-center gap-2 rounded-xl bg-brand-500 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-600"
                 >
                   {menu.cta.label}
                   <FontAwesomeIcon icon={faArrowRight} className="!h-3 transition-transform group-hover:translate-x-0.5" />
@@ -387,35 +397,47 @@ export default function Navbar() {
         </div>
       </header>
 
-      {/* Mobile menu: poori screen ka sheesha, peeche page dhundla nazar aata hai */}
+      {/* Mobile menu: transparent sheesha, bare button. Upar roz ke kaam, phir madad ke pages, aakhir me saare links */}
       <div
         role="dialog"
         aria-label="Menu"
         inert={!isMobileOpen}
         className={`glass-menu fixed inset-0 z-[120] flex flex-col text-white lg:hidden ${isMobileOpen ? "is-open" : "pointer-events-none"}`}
       >
-        <div className="mx-2.5 mt-2.5 flex h-[58px] shrink-0 items-center justify-between pl-3.5 pr-2 sm:mx-4 sm:px-5">
+        <div className="mx-2.5 mt-2.5 flex h-[58px] shrink-0 items-center justify-between pl-3 pr-2 sm:mx-4 sm:px-5">
           <Link href="/" onClick={() => setIsMobileOpen(false)} aria-label="Season Marketing home">
-            <BrandLogo className="h-[38px]" />
+            <BrandLogo className="h-[38px] max-[389px]:h-[33px]" />
           </Link>
-          <button type="button" onClick={() => setIsMobileOpen(false)} className="glass-btn flex h-11 items-center rounded-xl px-4 text-[15px] font-bold">
+          <button type="button" onClick={() => setIsMobileOpen(false)} className="flex h-10 items-center rounded-xl bg-white/15 px-4 text-[15px] font-bold text-white ring-1 ring-inset ring-white/45">
             Close
           </button>
         </div>
 
         {mobileReady && (
-          <div className="mx-auto w-full max-w-2xl flex-1 overflow-y-auto overscroll-contain px-6 pb-8 pt-4 [scrollbar-width:none] sm:px-9">
-            <ul>
-              {MAIN_LINKS.map((q, i) => (
-                <li key={q.label} className="glass-menu-row" style={{ transitionDelay: isMobileOpen ? `${80 + i * 35}ms` : "0ms" }}>
-                  <Link href={q.href} prefetch={false} onClick={() => setIsMobileOpen(false)} className="block py-2 font-wide text-[1.875rem] leading-tight transition-colors active:text-brand-500">
+          <div className="mx-auto w-full max-w-2xl flex-1 overflow-y-auto overscroll-contain px-4 pb-8 pt-3 sm:px-6">
+            <p className="mb-2.5 text-[15px] font-bold text-white/85">What do you want to do?</p>
+            <ul className="grid grid-cols-2 gap-2">
+              {MAIN_LINKS.map((q) => (
+                <li key={q.label}>
+                  <Link href={q.href} prefetch={false} onClick={() => setIsMobileOpen(false)} className="flex h-14 items-center rounded-xl bg-white/10 px-4 text-[16px] font-bold text-white ring-1 ring-inset ring-white/25 active:bg-brand-500 active:text-white active:ring-brand-500">
                     {q.label}
                   </Link>
                 </li>
               ))}
             </ul>
 
-            <p className="mb-1 mt-9 text-[16px] font-bold text-white/85">All links</p>
+            <p className="mb-2.5 mt-6 text-[15px] font-bold text-white/85">Help and company</p>
+            <ul className="grid grid-cols-2 gap-2">
+              {HELP_LINKS.map((q) => (
+                <li key={q.label}>
+                  <Link href={q.href} prefetch={false} onClick={() => setIsMobileOpen(false)} className="flex h-12 items-center rounded-xl bg-white/10 px-4 text-[15px] font-bold text-white ring-1 ring-inset ring-white/25 active:bg-brand-500 active:text-white active:ring-brand-500">
+                    {q.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+
+            <p className="mb-1 mt-6 text-[15px] font-bold text-white/85">All links</p>
             {MENU_KEYS.map((key) => {
               const m = MENU_DATA[key];
               const open = mobileSection === key;
@@ -425,7 +447,7 @@ export default function Navbar() {
                     type="button"
                     aria-expanded={open}
                     onClick={() => setMobileSection(open ? null : key)}
-                    className="flex min-h-[52px] w-full items-center justify-between text-[17px] font-bold text-white"
+                    className="flex min-h-[52px] w-full items-center justify-between text-[16px] font-bold text-white"
                   >
                     {m.label}
                     <FontAwesomeIcon icon={faChevronDown} className={`!h-3 text-white/80 transition-transform duration-150 ${open ? "rotate-180" : ""}`} />
@@ -435,7 +457,7 @@ export default function Navbar() {
                       {key === "agents" && <AgentsMobileMenu open onNavigate={() => setIsMobileOpen(false)} />}
                       {m.columns.map((col) => (
                         <div key={col.title} className="mb-4 last:mb-0">
-                          <p className="mb-1 text-[14px] font-bold text-brand-500">{col.title}</p>
+                          <p className="mb-1 text-[14px] font-bold text-brand-400">{col.title}</p>
                           <div className="grid grid-cols-2 gap-x-4">
                             {col.links.map((link) => (
                               <Link
@@ -459,8 +481,8 @@ export default function Navbar() {
           </div>
         )}
 
-        <div className="grid shrink-0 grid-cols-2 gap-3 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
-          <Link href="/sign-in" prefetch={false} onClick={() => setIsMobileOpen(false)} className="flex h-12 items-center justify-center glass-btn rounded-xl text-[16px] font-bold text-white">
+        <div className="grid shrink-0 grid-cols-2 gap-2 border-t border-white/15 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
+          <Link href="/sign-in" prefetch={false} onClick={() => setIsMobileOpen(false)} className="flex h-12 items-center justify-center rounded-xl text-[16px] font-bold bg-white/10 text-white ring-1 ring-inset ring-white/45">
             Sign in
           </Link>
           <Link href="/dashboard/listings/new" prefetch={false} onClick={() => setIsMobileOpen(false)} className="flex h-12 items-center justify-center gap-2 rounded-xl bg-brand-500 text-[16px] font-bold text-white">

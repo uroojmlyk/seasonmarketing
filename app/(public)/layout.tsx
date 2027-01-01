@@ -12,8 +12,8 @@ import BrandLogo from "@/components/ui/BrandLogo";
 function NavbarFallback() {
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-2.5 pt-2.5 sm:px-4 lg:pt-3">
-      <div className="mx-auto flex h-[58px] max-w-7xl items-center rounded-2xl bg-ink/80 pl-3.5 text-white backdrop-blur-lg sm:px-5 lg:h-[72px]">
-        <BrandLogo className="h-[38px] lg:h-[42px] xl:h-[48px]" />
+      <div className="mx-auto flex h-[58px] max-w-7xl items-center rounded-2xl bg-ink/70 pl-3 text-white ring-1 ring-white/20 backdrop-blur-lg sm:px-5 lg:h-[72px]">
+        <BrandLogo className="h-[38px] max-[429px]:h-[33px] lg:h-[42px] xl:h-[48px]" />
       </div>
     </header>
   );

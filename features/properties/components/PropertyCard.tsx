@@ -55,7 +55,7 @@ export default function PropertyCard({ property: raw }: { property: AnyProperty 
 
   return (
     <article className="group relative flex h-full flex-col ">
-      <div className="relative aspect-square overflow-hidden rounded-lg bg-neutral-200 sm:aspect-[5/6]">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-neutral-200">
         {image && (
           <Image
             src={image}
@@ -67,7 +67,7 @@ export default function PropertyCard({ property: raw }: { property: AnyProperty 
           />
         )}
         {soldOut ? (
-          <span className="absolute inset-x-0 bottom-0 bg-[#E11D26] py-3.5 text-center font-display text-[1.375rem] font-extrabold leading-none tracking-wide text-white">SOLD OUT</span>
+          <span className="absolute inset-x-0 bottom-0 bg-[#E11D26] py-2.5 text-center font-display text-[1.125rem] font-extrabold leading-none tracking-wide text-white">SOLD OUT</span>
         ) : (
           <span className="absolute left-3 top-3 rounded-md bg-white px-2.5 py-1 text-xs font-bold text-ink shadow-sm">
             {isRent ? "For rent" : "For sale"}
@@ -89,13 +89,13 @@ export default function PropertyCard({ property: raw }: { property: AnyProperty 
         </Link>
       </div>
 
-      <div className="flex flex-1 flex-col pt-4">
-        <p className="font-display text-[1.375rem] font-extrabold leading-none text-ink">
+      <div className="flex flex-1 flex-col pt-3.5">
+        <p className="font-display text-[1.25rem] font-extrabold leading-none text-ink">
           {price ? "PKR " : ""}
           {formatPrice(price)}
           {isRent && price ? <span className="ml-1 text-sm font-medium text-neutral-600">a month</span> : null}
         </p>
-        <h3 className="mt-2.5 line-clamp-1 text-[16px] font-semibold text-ink">
+        <h3 className="mt-2 line-clamp-1 text-[16px] font-semibold text-ink">
           {/* Poora card clickable (stretched link) */}
           <Link href={`/properties/${key}`} prefetch={false} className="after:absolute after:inset-0 after:content-[''] group-hover:text-brand-700">
             {property?.title ?? "Untitled property"}
@@ -103,7 +103,7 @@ export default function PropertyCard({ property: raw }: { property: AnyProperty 
         </h3>
         <p className="mt-1 truncate text-[15px] text-neutral-600">{where}</p>
 
-        <div className="mt-auto pt-3">
+        <div className="mt-auto pt-2.5">
           <div className="flex items-center gap-4 text-[15px] font-medium text-neutral-800 [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1.5">
             {beds > 0 && (
               <span title="Bedrooms">

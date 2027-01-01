@@ -16,7 +16,7 @@ export default function BuyPage() {
       intent="buy"
       title="Find a home to buy"
       text="Houses, flats, plots, shops and offices across Pakistan."
-      image="/images/hero/hero-margalla.jpg"
+      image="/images/societies/nova-city-islamabad.webp"
       types={[
         { label: "Houses", href: "/properties?intent=buy&category=homes&type=house", image: "/images/house-3.jpg" },
         { label: "Flats", href: "/properties?intent=buy&category=homes&type=flat", image: "/images/islamabadhero.jpg" },

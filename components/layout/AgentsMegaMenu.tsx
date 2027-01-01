@@ -105,7 +105,7 @@ export default function AgentsMegaMenu({ open, onNavigate }: { open: boolean; on
       prefetch={false} href={placeHref(find, p.value, d.name)}
       tabIndex={tab}
       onClick={onNavigate}
-      className={`-mx-2 block truncate rounded-lg px-2 font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white ${small ? "py-1 text-[13.5px]" : "py-1.5 text-[14px]"}`}
+      className={`-mx-2 block truncate rounded-lg px-2 font-medium text-white/90 transition-colors hover:bg-white/10 hover:text-white ${small ? "py-1 text-[13.5px]" : "py-1.5 text-[14px]"}`}
     >
       {d.name}
     </Link>
@@ -152,13 +152,13 @@ export default function AgentsMegaMenu({ open, onNavigate }: { open: boolean; on
                   setFind(f);
                   setExpanded(null);
                 }}
-                className={`h-9 rounded-full px-5 text-[14px] font-semibold transition-colors ${find === f ? "bg-brand-500 text-white" : "text-white/75 hover:text-white"}`}
+                className={`h-9 rounded-full px-5 text-[14px] font-semibold transition-colors ${find === f ? "bg-brand-500 text-white" : "text-white/90 hover:text-white"}`}
               >
                 {f === "agents" ? "Find an agent" : "Find an agency"}
               </button>
             ))}
           </div>
-          <Link prefetch={false} href={find === "agents" ? "/agents" : "/agencies"} tabIndex={tab} onClick={onNavigate} className="inline-flex items-center gap-2 text-[13.5px] font-semibold text-white/80 hover:text-white">
+          <Link prefetch={false} href={find === "agents" ? "/agents" : "/agencies"} tabIndex={tab} onClick={onNavigate} className="inline-flex items-center gap-2 text-[13.5px] font-semibold text-white/90 hover:text-white">
             All {word} in Pakistan
             <FontAwesomeIcon icon={faArrowRight} className="!h-3 text-brand-400" />
           </Link>
@@ -198,7 +198,7 @@ export default function AgentsMegaMenu({ open, onNavigate }: { open: boolean; on
         <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-white/10 pt-4">
           <span className="text-xs font-bold uppercase tracking-[0.12em] text-brand-400">For sellers</span>
           {SELLER_LINKS.map((l) => (
-            <Link key={l.href} prefetch={false} href={l.href} tabIndex={tab} onClick={onNavigate} className="py-1 text-[14px] font-medium text-white/75 transition-colors hover:text-white">
+            <Link key={l.href} prefetch={false} href={l.href} tabIndex={tab} onClick={onNavigate} className="py-1 text-[14px] font-medium text-white/90 transition-colors hover:text-white">
               {l.label}
             </Link>
           ))}
@@ -208,7 +208,7 @@ export default function AgentsMegaMenu({ open, onNavigate }: { open: boolean; on
   );
 }
 
-const linkCls = "-mx-2 block rounded-lg px-2 py-1.5 text-[14px] font-medium leading-snug text-white/75 transition-colors hover:bg-white/10 hover:text-white";
+const linkCls = "-mx-2 block rounded-lg px-2 py-1.5 text-[14px] font-medium leading-snug text-white/90 transition-colors hover:bg-white/10 hover:text-white";
 
 /** Saari categories seedhi khuli hain (jagah kaafi hai). Click = usi category ka sign up form */
 function CategoryColumn({ title, items, tab, onNavigate }: { title: string; items: string[]; tab: number; onNavigate: () => void }) {
@@ -243,7 +243,7 @@ export function AgentsMobileMenu({ open, onNavigate }: { open: boolean; onNaviga
     <div key={id} className="border-t border-white/20">
       <button type="button" tabIndex={tab} aria-expanded={part === id} onClick={() => setPart(part === id ? null : id)} className="flex w-full items-center justify-between py-3.5 text-left text-[15px] font-bold text-white">
         {title}
-        <FontAwesomeIcon icon={faChevronDown} className={`!h-3 text-white/80 transition-transform ${part === id ? "rotate-180" : ""}`} />
+        <FontAwesomeIcon icon={faChevronDown} className={`!h-3 text-white/90 transition-transform ${part === id ? "rotate-180" : ""}`} />
       </button>
       {part === id && <div className="pb-3">{body}</div>}
     </div>

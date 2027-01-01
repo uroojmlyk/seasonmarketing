@@ -35,10 +35,10 @@ const TONE: Record<Tone, string> = {
 };
 
 /** Section ki bari heading (sab jagah ek hi size) */
-export const TITLE = "font-wide text-[2.125rem] leading-[1.04] sm:text-[3rem] lg:text-[4rem]";
+export const TITLE = "font-wide text-[1.875rem] leading-[1.08] sm:text-[2.5rem] lg:text-[3.25rem]";
 
 /** Heading ke baad content ka gap (sab sections me ek jaisa) */
-export const BODY_GAP = "mt-8 lg:mt-14";
+export const BODY_GAP = "mt-6 lg:mt-10";
 
 /** Buttons: poori home par sirf yahi do */
 export const BTN = "inline-flex h-13 items-center justify-center rounded-lg px-7 text-[16px] font-bold transition-colors";
@@ -48,7 +48,7 @@ export const isDarkTone = (t: Tone) => t === "dusk" || t === "forest" || t === "
 
 export function Section({ id, tone = "marble", children, className = "" }: { id?: string; tone?: Tone; children: ReactNode; className?: string }) {
   return (
-    <section id={id} className={`${TONE[tone]} overflow-x-clip py-16 sm:py-20 lg:py-32 ${className}`}>
+    <section id={id} className={`${TONE[tone]} overflow-x-clip py-12 sm:py-16 lg:py-24 ${className}`}>
       <InView className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">{children}</InView>
     </section>
   );

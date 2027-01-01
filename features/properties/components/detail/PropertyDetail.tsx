@@ -29,8 +29,8 @@ const AVAIL = {
   unknown: { label: "Availability unknown", dot: "bg-neutral-400", text: "text-neutral-600", bg: "bg-neutral-100" },
 } as const;
 
-const card = "border-t-2 border-ink pt-6 lg:pt-8";
-const h2 = "font-wide text-[1.875rem] leading-[1.05] text-ink lg:text-[2.75rem]";
+const card = "rounded-2xl bg-white p-5 ring-1 ring-black/[0.08] sm:p-8";
+const h2 = "font-wide text-[1.5rem] leading-[1.15] text-ink lg:text-[2rem]";
 
 export default function PropertyDetail({
   property: p,
@@ -98,43 +98,44 @@ export default function PropertyDetail({
   };
 
   return (
-    <div className="bg-white pb-28 pt-[92px] lg:pb-28 lg:pt-[116px]">
+    <div className="relative isolate bg-[#f1f0ee] pb-28 pt-[90px] lg:pb-20 lg:pt-[112px]">
+      <div aria-hidden="true" className="absolute inset-x-0 top-0 -z-10 h-[470px] bg-ink lg:h-[480px]" />
       {live && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ldJson) }} />}
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Breadcrumb + actions */}
         <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-x-2 text-[15px] font-medium text-neutral-700">
-            <Link href="/" className="hover:text-brand-600">Home</Link>
+          <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-x-2 text-[15px] font-medium text-white/85">
+            <Link href="/" className="hover:text-brand-400">Home</Link>
             <span aria-hidden="true">/</span>
-            <Link href={`/properties?intent=${p.intent}`} className="hover:text-brand-600">
+            <Link href={`/properties?intent=${p.intent}`} className="hover:text-brand-400">
               {isSale ? "For sale" : "For rent"}
             </Link>
             <span aria-hidden="true">/</span>
-            <Link href={`/properties?city=${p.city}&intent=${p.intent}`} className="hover:text-brand-600">{city}</Link>
+            <Link href={`/properties?city=${p.city}&intent=${p.intent}`} className="hover:text-brand-400">{city}</Link>
             <span aria-hidden="true">/</span>
-            <span className="max-w-[220px] truncate text-ink sm:max-w-xs">{locality}</span>
+            <span className="max-w-[220px] truncate text-white sm:max-w-xs">{locality}</span>
           </nav>
           <PropertyActions slug={p.slug} title={p.title} />
         </div>
 
         {/* Naam + qeemat */}
-        <header className="mb-7 lg:mb-10">
-          <h1 className="max-w-5xl font-wide text-[clamp(2.25rem,5.6vw,5rem)] leading-[0.98] text-ink">{p.title}</h1>
-          <div className="mt-5 flex flex-col gap-4 lg:mt-7 lg:flex-row lg:items-end lg:justify-between">
-            <div className="text-[17px] text-neutral-800 lg:text-[19px]">
+        <header className="mb-5 text-white lg:mb-6">
+          <h1 className="font-wide text-[1.75rem] leading-[1.12] sm:text-[2.25rem] lg:text-[2.75rem]">{p.title}</h1>
+          <div className="mt-2 flex flex-col gap-3 lg:mt-3 lg:flex-row lg:items-end lg:justify-between">
+            <div className="text-[16px] text-white/95 lg:text-[18px]">
               <p>{p.location}</p>
               <p className="mt-1.5 flex flex-wrap items-center gap-x-5 text-[16px]">
-                <span className={`inline-flex items-center gap-2 font-bold ${av.text}`}>
+                <span className={`inline-flex items-center gap-2 font-bold`}>
                   <span className={`h-2.5 w-2.5 rounded-full ${av.dot}`} />
                   {av.label}
                 </span>
-                <span className="text-neutral-700">Ref {ref}</span>
+                <span className="text-white/85">Ref {ref}</span>
               </p>
             </div>
             <div className="lg:text-right">
-              <p className="font-wide text-[2.25rem] leading-none text-brand-700 lg:text-[3.25rem]">{p.price}</p>
-              {perUnit && <p className="mt-2 text-[16px] text-neutral-700">{perUnit}</p>}
+              <p className="font-wide text-[1.75rem] leading-none text-brand-500 lg:text-[2.25rem]">{p.price}</p>
+              {perUnit && <p className="mt-2 text-[16px] text-white/85">{perUnit}</p>}
             </div>
           </div>
         </header>
@@ -142,18 +143,18 @@ export default function PropertyDetail({
         <PropertyGallery images={gallery} purpose={p.purpose} promoted={p.promoted && live} soldOut={!live} />
 
         {/* Body */}
-        <div className="mt-6 grid gap-12 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-16">
-          <div className="min-w-0 space-y-14 lg:space-y-24">
+        <div className="mt-4 grid gap-5 lg:mt-5 lg:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="min-w-0 space-y-4 lg:space-y-5">
             <SectionNav items={navItems} />
 
             {/* Overview */}
             <section id="overview" className={`${card} scroll-mt-44`}>
               <h2 className={h2}>Overview</h2>
-              <dl className="mt-7 grid grid-cols-2 gap-x-8 gap-y-7 sm:grid-cols-3">
+              <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3">
                 {facts.map((f) => (
                   <div key={f.label} className="flex flex-col">
                     <dt className="text-[15px] text-neutral-700">{f.label}</dt>
-                    <dd className="mt-1 break-words font-wide text-[1.375rem] leading-tight text-ink sm:text-[1.75rem]">{f.value}</dd>
+                    <dd className="mt-1 break-words font-wide text-[1.125rem] leading-tight text-ink sm:text-[1.375rem]">{f.value}</dd>
                   </div>
                 ))}
               </dl>
@@ -171,7 +172,7 @@ export default function PropertyDetail({
               <h2 className={h2}>Property details</h2>
               <dl className="mt-5 grid gap-x-10 sm:grid-cols-2">
                 {details.map(([k, v]) => (
-                  <div key={`${k}-${v}`} className="flex items-baseline justify-between gap-4 border-b border-neutral-300 py-4 text-[16px]">
+                  <div key={`${k}-${v}`} className="flex items-baseline justify-between gap-4 border-b border-neutral-200 py-3 text-[16px]">
                     <dt className="shrink-0 text-neutral-700">{k}</dt>
                     <dd className="min-w-0 text-right font-bold text-ink">{v}</dd>
                   </div>
@@ -204,7 +205,7 @@ export default function PropertyDetail({
                     <h3 className="mb-2 text-[17px] font-bold text-brand-700">{g.title}</h3>
                     <ul className="grid gap-x-10 sm:grid-cols-2">
                       {g.items.map((it) => (
-                        <li key={it.text} className="border-b border-neutral-300 py-3 text-[17px] font-semibold text-ink">
+                        <li key={it.text} className="border-b border-neutral-200 py-3 text-[17px] font-semibold text-ink">
                           {it.text}
                         </li>
                       ))}
@@ -248,26 +249,26 @@ export default function PropertyDetail({
             </section>
 
             {/* Safety */}
-            <section id="safety" className="scroll-mt-44 rounded-xl bg-ink px-5 py-9 text-white sm:px-10 sm:py-12">
-              <h2 className="font-wide text-[1.875rem] leading-[1.05] lg:text-[2.75rem]">Stay safe before you pay</h2>
-              <ul className="mt-7">
+            <section id="safety" className="scroll-mt-44 rounded-2xl bg-brand-50 p-5 ring-1 ring-brand-200 sm:p-8">
+              <h2 className="font-wide text-[1.5rem] leading-[1.15] lg:text-[2rem]">Stay safe before you pay</h2>
+              <ul className="mt-3">
                 {[
                   "Visit the property in person before you pay anything.",
                   "Check the ownership papers yourself, or with a lawyer.",
                   "Never send an advance or token to someone you have not met.",
                   "Pay by bank transfer and keep a written receipt.",
                 ].map((t) => (
-                  <li key={t} className="border-t border-white/25 py-4 text-[17px] font-semibold leading-snug">
+                  <li key={t} className="border-t border-brand-200 py-3 text-[16px] font-semibold first:border-0 leading-snug">
                     {t}
                   </li>
                 ))}
               </ul>
-              <p className="mt-4 text-[16px] leading-relaxed text-white/85">Season Marketing does not verify ownership or legal title. A listing here is not government approval or a guarantee.</p>
+              <p className="mt-4 text-[16px] leading-relaxed text-neutral-800">Season Marketing does not verify ownership or legal title. A listing here is not government approval or a guarantee.</p>
               <div className="mt-7 flex flex-wrap gap-3">
-                <Link href="/help" className="inline-flex h-13 items-center rounded-xl bg-white px-6 text-[16px] font-bold text-ink transition-colors hover:bg-brand-500 hover:text-white">
+                <Link href="/help" className="inline-flex h-13 items-center rounded-xl bg-brand-500 px-6 text-[16px] font-bold text-white transition-colors hover:bg-brand-600">
                   Read safety tips
                 </Link>
-                <Link href={`/contact?category=report-scam&ref=${p.slug}`} className="inline-flex h-13 items-center rounded-xl border-2 border-white px-6 text-[16px] font-bold transition-colors hover:bg-white hover:text-ink">
+                <Link href={`/contact?category=report-scam&ref=${p.slug}`} className="inline-flex h-13 items-center rounded-xl bg-white px-6 text-[16px] font-bold text-ink ring-1 ring-inset ring-neutral-300 transition-colors hover:ring-brand-500 hover:text-brand-700">
                   Report this listing
                 </Link>
               </div>
@@ -280,8 +281,8 @@ export default function PropertyDetail({
               {live ? (
                 <ContactCard agent={null} phone={ADVERTISER_PHONE} propertyTitle={p.title} propertyRef={ref} slug={p.slug} />
               ) : (
-                <div id="contact" className="scroll-mt-32 rounded-xl bg-neutral-100 p-7">
-                  <h2 className="font-wide text-[1.875rem] leading-[1.05] text-ink">This property is sold out</h2>
+                <div id="contact" className="scroll-mt-32 rounded-2xl bg-white p-6 ring-1 ring-black/[0.08]">
+                  <h2 className="font-wide text-[1.5rem] leading-[1.15] text-ink">This property is sold out</h2>
                   <p className="mt-3 text-[17px] leading-relaxed text-neutral-800">
                     It is not available. Tell us what you need and our team will look for one for you.
                   </p>
@@ -304,17 +305,17 @@ export default function PropertyDetail({
 
         {/* Similar */}
         {similar.length > 0 && (
-          <section aria-labelledby="similar-h" className="mt-20 lg:mt-32">
+          <section aria-labelledby="similar-h" className="mt-12 lg:mt-16">
             <div className="mb-6 flex items-end justify-between gap-4">
               <div>
-                <h2 id="similar-h" className="font-wide text-[2.25rem] leading-[1.02] text-ink lg:text-[4rem]">Similar properties</h2>
+                <h2 id="similar-h" className="font-wide text-[1.5rem] leading-[1.15] text-ink lg:text-[2rem]">Similar properties</h2>
               </div>
               <Link href={`/properties?city=${p.city}&intent=${p.intent}`} className="hidden shrink-0 pb-1.5 text-[17px] font-bold text-ink underline decoration-brand-500 decoration-2 underline-offset-[7px] hover:text-brand-700 sm:inline-block">
                 View all in {city}
               </Link>
             </div>
 
-            <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 lg:gap-y-14">
+            <div className="grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
               {similar.map((x) => (
                 <PropertyCard key={x.slug} property={x} />
               ))}
@@ -323,9 +324,9 @@ export default function PropertyDetail({
         )}
 
         {/* Keep exploring */}
-        <section aria-labelledby="explore-h" className="mt-20 lg:mt-28">
-          <h2 id="explore-h" className="font-wide text-[2.25rem] leading-[1.02] text-ink lg:text-[4rem]">Keep exploring</h2>
-          <div className="mt-6 border-t-2 border-ink lg:mt-10">
+        <section aria-labelledby="explore-h" className="mt-12 lg:mt-16">
+          <h2 id="explore-h" className="font-wide text-[1.5rem] leading-[1.15] text-ink lg:text-[2rem]">Keep exploring</h2>
+          <div className="mt-4 flex flex-wrap gap-2">
             {[
               { label: `More in ${locality}`, href: `/properties?city=${p.city}&locality=${encodeURIComponent(locality)}&intent=${p.intent}` },
               { label: `${typeLabel(p.type)}s ${isSale ? "for sale" : "for rent"} in ${city}`, href: `/properties?city=${p.city}&type=${p.type}&intent=${p.intent}` },
@@ -336,7 +337,7 @@ export default function PropertyDetail({
               <Link
                 key={c.label}
                 href={c.href}
-                className="block border-b border-neutral-300 py-4 text-[19px] font-bold text-ink transition-[color,padding] duration-300 hover:pl-2 hover:text-brand-700 lg:text-[22px]"
+                className="inline-flex h-11 items-center rounded-xl bg-white px-4 text-[15px] font-bold text-ink ring-1 ring-inset ring-neutral-300 transition-colors hover:text-brand-700 hover:ring-brand-500"
               >
                 {c.label}
               </Link>

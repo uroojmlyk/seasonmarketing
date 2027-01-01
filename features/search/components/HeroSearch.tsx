@@ -246,7 +246,15 @@ export default function HeroSearch({
           {!project && (
             <div className={`min-w-0 border-b border-r ${stacked ? "sm:col-span-2" : "lg:border-b-0"}`}>
               <FilterPopover {...bind("type")} variant="field" glass={stacked} tone={tone} label="Type" placeholder="Any type" value={typeText(category)} title="Property type" width={420} onClear={() => setCategory("")}>
-                <TypePanel groups={TYPE_GROUPS} value={category} onChange={setCategory} />
+                <TypePanel
+                  groups={TYPE_GROUPS}
+                  value={category}
+                  onChange={(v) => {
+                    setCategory(v);
+                    // Qism chun li to list khud band: ek tap kam
+                    if (stacked && v) bind("type").onOpenChange(false);
+                  }}
+                />
               </FilterPopover>
             </div>
           )}

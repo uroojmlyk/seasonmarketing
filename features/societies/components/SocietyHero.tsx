@@ -19,7 +19,7 @@ export function SocietyHero({ society }: { society: Society }) {
       {cover && <Image src={cover.hero} alt={cover.label ?? society.name} fill priority sizes="100vw" className="object-cover object-center" />}
       <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-r from-night/85 via-night/50 to-night/10" />
       <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-night/75 via-transparent to-night/55" />
-      <div className="relative mx-auto max-w-7xl px-4 pb-28 pt-[120px] sm:px-6 sm:pb-32 lg:px-8 lg:pb-44 lg:pt-[190px]">
+      <div className="relative mx-auto max-w-7xl px-4 pb-24 pt-[92px] sm:px-6 sm:pb-28 lg:px-8 lg:pb-32 lg:pt-[130px]">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-2 text-[16px] text-white/85">
           <Link href="/societies" className="hover:text-white">
             Societies
@@ -29,8 +29,8 @@ export function SocietyHero({ society }: { society: Society }) {
             {society.cityLabel}
           </Link>
         </nav>
-        <h1 className="mt-3 max-w-5xl break-words font-wide text-[clamp(2.5rem,7.4vw,6.5rem)] leading-[0.94]">{society.name}</h1>
-        <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
+        <h1 className="mt-2 break-words font-wide text-[2rem] leading-[1.08] sm:text-[2.75rem] lg:text-[3.25rem]">{society.name}</h1>
+        <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-3">
           <span className="rounded-full bg-white">
             <NocChip state={society.nocState} label={society.nocLabel} light />
           </span>
@@ -42,7 +42,7 @@ export function SocietyHero({ society }: { society: Society }) {
           href={wa}
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-7 inline-flex h-14 items-center rounded-xl bg-brand-500 px-8 text-[17px] font-bold text-white transition-colors duration-200 hover:bg-white hover:text-ink"
+          className="mt-5 inline-flex h-12 items-center rounded-xl bg-brand-500 px-8 text-[16px] font-bold text-white transition-colors duration-200 hover:bg-white hover:text-ink"
         >
           Get the payment plan
         </a>
@@ -61,19 +61,19 @@ export function SocietyGlance({ society }: { society: Society }) {
     "Free site visit",
   ].filter(Boolean) as string[];
   return (
-    <section className="pt-14 lg:pt-28">
+    <section className="pt-10 lg:pt-14">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <h2 className="font-wide text-[2.25rem] leading-[1.02] text-ink lg:text-[4rem]">About {society.name}</h2>
-        <p className="mt-5 max-w-4xl text-[18px] leading-relaxed text-neutral-800 lg:text-[21px]">{society.summary}</p>
-        <dl className="mt-10 grid grid-cols-2 gap-x-8 gap-y-7 border-t-2 border-ink pt-7 lg:mt-14 lg:gap-y-10 lg:pt-9 lg:grid-cols-4">
+        <h2 className="font-wide text-[1.5rem] leading-[1.15] text-ink lg:text-[2rem]">About {society.name}</h2>
+        <p className="mt-2.5 max-w-3xl text-[16px] leading-relaxed text-neutral-700 lg:text-[17px]">{society.summary}</p>
+        <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-5 rounded-2xl bg-white p-5 ring-1 ring-black/[0.08] sm:p-7 lg:grid-cols-4">
           {society.heroFacts.map((f, i) => (
             <div key={`${f.label}-${i}`} className="min-w-0">
               <dt className="text-[15px] text-neutral-700">{f.label}</dt>
-              <dd className="mt-1 break-words text-[17px] font-bold leading-snug text-ink lg:text-[20px]">{expandUnits(f.value)}</dd>
+              <dd className="mt-1 break-words text-[16px] font-bold leading-snug text-ink">{expandUnits(f.value)}</dd>
             </div>
           ))}
         </dl>
-        <p className="mt-9 flex flex-wrap gap-x-6 gap-y-1 text-[15px] text-neutral-700">
+        <p className="mt-5 flex flex-wrap gap-x-6 gap-y-1 text-[15px] text-neutral-700">
           {trust.map((t) => (
             <span key={t}>{t}</span>
           ))}

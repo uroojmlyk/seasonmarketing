@@ -29,7 +29,7 @@ export default function SectionNav({ items }: { items: NavItem[] }) {
   return (
     <nav
       aria-label="Page sections"
-      className="sticky top-[72px] z-30 -mx-4 bg-white/95 px-4 backdrop-blur sm:-mx-6 sm:px-6 lg:top-[92px] lg:mx-0 lg:px-0"
+      className="sticky top-[72px] z-30 -mx-4 bg-[#f1f0ee]/95 px-4 backdrop-blur sm:-mx-6 sm:px-6 lg:top-[92px] lg:mx-0 lg:px-0"
     >
       <ul className="flex gap-7 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {items.map((it) => (

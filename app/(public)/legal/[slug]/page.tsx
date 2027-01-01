@@ -1,11 +1,11 @@
 // FILE PATH: app/(public)/legal/[slug]/page.tsx   (REPLACE)
 // Legal pages (Privacy, Terms, Cookies, Listing Rules, ...). Mawad neeche LEGAL_DATA me hai, wahi badlein.
-// Design: har shart do dafa likhi hai. Baayen ek seedhi line jo har koi samajh le (SIMPLE), daayen asal qanooni text.
-// Upar document ka bara naam aur baaki documents ki patti (scroll par bhi saath), koi tasveer nahi: yeh parhne ka page hai.
+// Design: upar tasveer par documents ke button. Har shart ek dabba: baayen saada matlab (SIMPLE), daayen asal text.
 // Purane links bhi chalte hain: /legal/refunds -> refund-policy (footer isi ko kholta hai).
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { btnSoft, chipGlass, chipRow, h2, h3, pageBg, panel, PhotoTop, text, wrap } from "@/components/ui/PageKit";
 import { SITE } from "@/lib/constants/site";
 
 interface LegalSection {
@@ -217,67 +217,57 @@ export default async function LegalPage({ params }: { params: Promise<{ slug: st
   const simple = SIMPLE[key] ?? [];
 
   return (
-    <div className="bg-white">
-      <header className="mx-auto max-w-7xl px-4 pb-10 pt-[112px] sm:px-6 lg:px-8 lg:pb-16 lg:pt-[168px]">
-        <h1 className="max-w-5xl font-wide text-[clamp(2.75rem,8vw,7rem)] leading-[0.94] text-ink">{data.title}</h1>
-        <div className="mt-7 grid gap-3 text-[17px] leading-relaxed text-neutral-800 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16 lg:text-[20px]">
-          <p className="max-w-2xl">{data.intro}</p>
-          <p className="text-[16px] text-neutral-600">
-            Updated {data.updated}. {data.readMinutes} minutes to read.
+    <div className={pageBg}>
+      <PhotoTop image="/images/societies/faisal-margalla-city-islamabad.webp" position="50% 40%" title={data.title} text={data.intro}>
+        <nav aria-label="Legal documents" className="mt-5 lg:mt-7">
+          <ul className={chipRow}>
+            {LEGAL_KEYS.map((k) => (
+              <li key={k} className="shrink-0">
+                <Link href={`/legal/${k}`} prefetch={false} aria-current={k === key ? "page" : undefined} className={chipGlass(k === key)}>
+                  {LEGAL_DATA[k].shortTitle}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </PhotoTop>
+
+      <div className={`${wrap} py-8 lg:py-14`}>
+        <article className="min-w-0">
+          <p className="mb-4 text-[15px] text-neutral-700">
+            Updated {data.updated}. About {data.readMinutes} minutes to read.
           </p>
-        </div>
-      </header>
+          <div className="grid gap-4">
+            {data.sections.map((s, i) => (
+              <section key={s.heading} id={anchorId(s.heading)} className={`${panel} scroll-mt-28 overflow-hidden lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]`}>
+                <p className="bg-brand-50 p-5 text-[18px] font-bold leading-[1.4] text-ink sm:p-7 lg:text-[20px]">{simple[i] ?? cleanHeading(s.heading)}</p>
+                <div className="p-5 sm:p-7">
+                  <h2 className={h3}>{cleanHeading(s.heading)}</h2>
+                  <p className={`mt-2 ${text}`}>{s.text}</p>
+                </div>
+              </section>
+            ))}
+          </div>
+          <p className="mt-5 text-[15px] leading-relaxed text-neutral-700">
+            The simple words in the orange boxes are there to help you. The full text is what counts. If anything here conflicts with the law of Pakistan, the law applies. For advice about a specific property, please talk to a qualified lawyer.
+          </p>
 
-      {/* ---------- Saare documents ---------- */}
-      <nav aria-label="Legal documents" className="bg-ink text-white">
-        <ul className="mx-auto flex max-w-7xl gap-x-8 overflow-x-auto px-4 [scrollbar-width:none] sm:px-6 lg:justify-between lg:gap-x-5 lg:px-8">
-          {LEGAL_KEYS.map((k) => (
-            <li key={k} className="shrink-0">
-              <Link href={`/legal/${k}`} prefetch={false} aria-current={k === key ? "page" : undefined} className={`block border-b-4 pb-4 pt-5 text-[16px] font-bold transition-colors ${k === key ? "border-brand-500" : "border-transparent text-white/80 hover:text-white"}`}>
-                {LEGAL_DATA[k].shortTitle}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </nav>
-
-      {/* ---------- Shartein: baayen saada, daayen poora ---------- */}
-      <article className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div aria-hidden="true" className="hidden grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-20 border-b-2 border-ink pb-3 pt-16 text-[16px] font-bold text-ink lg:grid">
-          <p>In simple words</p>
-          <p>The full text</p>
-        </div>
-        {data.sections.map((s, i) => (
-          <section key={s.heading} id={anchorId(s.heading)} className="grid scroll-mt-24 gap-6 border-b border-neutral-300 py-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-20 lg:py-16">
-            <p className="font-wide text-[1.625rem] leading-[1.18] text-ink lg:text-[2.5rem] lg:leading-[1.12]">{simple[i] ?? cleanHeading(s.heading)}</p>
+          <section className="mt-8 flex flex-col gap-4 rounded-2xl bg-ink p-6 text-white sm:p-8 md:flex-row md:items-center md:justify-between">
             <div>
-              <h2 className="text-[18px] font-bold text-ink">{cleanHeading(s.heading)}</h2>
-              <p className="mt-2.5 text-[16.5px] leading-[1.75] text-neutral-700">{s.text}</p>
+              <h2 className={h2}>Something not clear?</h2>
+              <p className="mt-1.5 text-[16px] text-white/90 lg:text-[17px]">Write to us. Our team replies within 2 working days.</p>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <a href={`mailto:${SITE.email}?subject=${encodeURIComponent(`Question about: ${data.title}`)}`} className={btnSoft}>
+                Email us
+              </a>
+              <Link href="/contact" className={btnSoft}>
+                Contact page
+              </Link>
             </div>
           </section>
-        ))}
-        <p className="max-w-3xl py-10 text-[16px] leading-relaxed text-neutral-700 lg:py-14">
-          The simple words are there to help you. The full text is what counts. If anything here conflicts with the law of Pakistan, the law applies. For advice about a specific property, please talk to a qualified lawyer.
-        </p>
-      </article>
-
-      {/* ---------- Sawal ---------- */}
-      <section className="bg-neutral-100">
-        <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-16 sm:px-6 lg:flex-row lg:items-end lg:justify-between lg:px-8 lg:py-24">
-          <div>
-            <h2 className="font-wide text-[2.25rem] leading-[1.02] text-ink lg:text-[3.5rem]">Something not clear?</h2>
-            <p className="mt-3 text-[17px] text-neutral-800 lg:text-[19px]">Write to us. Our team replies within 2 working days.</p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <a href={`mailto:${SITE.email}?subject=${encodeURIComponent(`Question about: ${data.title}`)}`} className="inline-flex h-14 items-center rounded-xl bg-brand-500 px-8 text-[17px] font-bold text-white transition-colors hover:bg-ink">
-              Email us
-            </a>
-            <Link href="/contact" className="inline-flex h-14 items-center rounded-xl border-2 border-ink px-8 text-[17px] font-bold text-ink transition-colors hover:bg-ink hover:text-white">
-              Contact page
-            </Link>
-          </div>
-        </div>
-      </section>
+        </article>
+      </div>
     </div>
   );
 }

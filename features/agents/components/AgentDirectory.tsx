@@ -1,7 +1,7 @@
 // FILE PATH: features/agents/components/AgentDirectory.tsx   (REPLACE)
 // Agents aur Agencies, dono pages isi file se (AgencyDirectory.tsx sirf mode="agency" deti hai), magar dono ka design alag:
 // - Agents: baayen kaala panel jis me poori baat ek jumle me hai ("I want to talk about ... in ..."), daayen log, ek ek kar ke.
-// - Agencies: upar 5 shehron ki tasveerein (dabao to shehar chuno), neeche agencies shehar ke hisaab se.
+// - Agencies: upar tasveer par sheeshe ke button (shehar, kya chahiye), neeche saaf cards, har card par do button.
 // - Jahan koi na ho wahan saaf likha aata hai aur baaki sab dikhte hain.
 // - "ID checked" abhi band hai (SHOW_ID_CHECK): list me abhi namoona log hain, un ki asal me jaanch nahi hui.
 //   Asli agents aa jayen to isay true kar dein.
@@ -9,7 +9,7 @@
 // Neeche ke helpers (locate, inPlace, ...) navbar ka Agents menu bhi use karta hai: naam mat badlein.
 "use client";
 
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -18,6 +18,7 @@ import type { DirectoryItem, Speciality } from "@/lib/constants/agents";
 import { PROVINCES } from "@/lib/auth/role-fields";
 import { citiesOf, districtsOf, DISTRICTS, isProvinceValue } from "@/lib/constants/pakistan-locations";
 import { whatsappLink } from "@/lib/constants/season";
+import { btnMain, btnSoft, chipGlass, chipRow, fieldBox, h2, pageBg, panel, PhotoTop, textLink, wrap } from "@/components/ui/PageKit";
 import InView from "@/features/home/components/InView";
 
 /** Asli, jaanche hue agents aane par true karein */
@@ -104,13 +105,13 @@ function AgentRow({ item }: { item: DirectoryItem }) {
     ["Speaks", (item.languages ?? []).join(", ")],
   ];
   return (
-    <article className="rv group grid grid-cols-[118px_minmax(0,1fr)] gap-x-4 border-b border-neutral-300 py-7 sm:grid-cols-[230px_minmax(0,1fr)] sm:grid-rows-[1fr_auto] sm:gap-x-9 sm:py-10">
+    <article className="rv group grid grid-cols-[118px_minmax(0,1fr)] gap-x-4 border-b border-neutral-300 py-6 sm:grid-cols-[200px_minmax(0,1fr)] sm:grid-rows-[1fr_auto] sm:gap-x-8 sm:py-8">
       <div className="relative self-start overflow-hidden rounded-xl sm:row-span-2">
         <Photo item={item} className="aspect-[4/5] w-full" />
         <Checked item={item} />
       </div>
       <div className="flex min-w-0 flex-col">
-        <h2 className="font-wide text-[1.5rem] leading-[1.05] text-ink sm:text-[2.25rem]">{item.name}</h2>
+        <h2 className="font-wide text-[1.5rem] leading-[1.05] text-ink sm:text-[1.75rem]">{item.name}</h2>
         <p className="mt-1.5 text-[15px] text-neutral-700 sm:text-[17px]">
           {item.agency || "Works independently"}, {item.cityName}
         </p>
@@ -141,45 +142,50 @@ function AgentRow({ item }: { item: DirectoryItem }) {
   );
 }
 
-/** Ek agency: chauri tasveer, us par naam, neeche ek saaf line */
-function AgencyBlock({ item, i }: { item: DirectoryItem; i: number }) {
+/** Ek agency ka card: tasveer, naam, ilaqa, tajurba, aur neeche do button. Tasveer aur naam dabane se bhi properties khulti hain */
+function AgencyCard({ item }: { item: DirectoryItem }) {
+  const years = THIS_YEAR - item.since;
+  const count = item.listings > 0 ? `See ${item.listings} properties` : "See properties";
   return (
-    <article style={{ "--i": i % 2 } as CSSProperties} className="rv group">
-      <div className="relative isolate overflow-hidden rounded-xl">
-        <Photo item={item} className="aspect-[4/3] w-full sm:aspect-[16/11]" />
-        <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_top,rgba(8,9,13,0.92)_0%,rgba(8,9,13,0.5)_38%,rgba(8,9,13,0)_70%)]" />
-        <Checked item={item} />
-        <div className="absolute inset-x-0 bottom-0 p-5 text-white sm:p-7">
-          <h3 className="font-wide text-[1.75rem] leading-[1.02] sm:text-[2.25rem]">{item.name}</h3>
-          <p className="mt-2 text-[16px] font-semibold text-white/90">{item.areas.slice(0, 3).join(", ")}</p>
+    <article className={`${panel} group flex min-w-0 flex-col overflow-hidden`}>
+      <Link href={item.href} prefetch={false} className="block">
+        <Photo item={item} className="aspect-[16/8] w-full" />
+        <span className={`block min-w-0 p-4 pb-0 sm:p-5 sm:pb-0`}>
+          <span className="block text-[19px] font-bold leading-tight text-ink group-hover:text-brand-700 lg:text-[20px]">{item.name}</span>
+          <span className="mt-1 block text-[15px] leading-snug text-neutral-700">{item.cityName}</span>
+          {SHOW_ID_CHECK && item.idChecked && <span className="mt-1.5 inline-block rounded-md bg-brand-50 px-2 py-0.5 text-[13.5px] font-bold text-brand-700">ID checked</span>}
+        </span>
+      </Link>
+      <dl className="grid gap-1 px-4 pt-4 text-[15px] leading-snug sm:px-5">
+        {[
+          ["Areas", item.areas.slice(0, 3).join(", ")],
+          ["Deals in", dealsOf(item)],
+          ["Experience", `${years} years`],
+        ].map(([k, v]) => (
+          <div key={k} className="grid grid-cols-[84px_minmax(0,1fr)] gap-2">
+            <dt className="text-neutral-600">{k}</dt>
+            <dd className="font-semibold text-ink first-letter:uppercase">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-auto p-4 sm:p-5">
+        <div className="flex gap-2">
+          <a href={messageTo(item)} target="_blank" rel="noopener noreferrer" aria-label={`Message ${item.name} on WhatsApp`} className={`${btnMain} flex-1 !px-3`}>
+            WhatsApp
+          </a>
+          <Link href={item.href} prefetch={false} className={`${btnSoft} flex-1 !px-3 !text-[15px]`}>
+            {count}
+          </Link>
         </div>
-      </div>
-      <p className="mt-4 text-[16px] leading-relaxed text-neutral-800">
-        In business for {THIS_YEAR - item.since} years. Deals in {dealsOf(item)}.
-      </p>
-      <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <a href={messageTo(item)} target="_blank" rel="noopener noreferrer" aria-label={`Message ${item.name} on WhatsApp`} className={MAIN_BTN}>
-          WhatsApp
-        </a>
-        <Link href={item.href} prefetch={false} className={`text-[16px] ${LINK}`}>
-          {item.listings > 0 ? `${item.listings} listings` : "Listings"}
-        </Link>
-        <Link href={`/agents?city=${item.city}&q=${encodeURIComponent(item.name)}`} prefetch={false} className={`text-[16px] ${LINK}`}>
-          Meet the agents
-        </Link>
+                  <p className="mt-3 text-center text-[15px]">
+          <Link href={`/agents?city=${item.city}&q=${encodeURIComponent(item.name)}`} prefetch={false} className={textLink}>
+            See their agents
+          </Link>
+        </p>
       </div>
     </article>
   );
 }
-
-/** Shehron ki tasveerein (public/images) */
-const CITY_PHOTO: Record<string, string> = {
-  islamabad: "/images/islamabad.jpg",
-  lahore: "/images/lahore.jpg",
-  karachi: "/images/karachi.jpg",
-  peshawar: "/images/peshawar.jpg",
-  quetta: "/images/quetta.jpg",
-};
 
 /* ------------------------------------------------------------------- page */
 
@@ -271,16 +277,14 @@ export default function AgentDirectory({ mode }: { mode: "agent" | "agency" }) {
   const agentsShown = more ? results : results.slice(0, FIRST);
 
   const box =
-    "block h-12 w-full cursor-pointer truncate rounded-xl bg-white/[0.08] px-3.5 text-[16px] font-semibold text-white outline-none transition-colors hover:bg-white/[0.14] focus:ring-2 focus:ring-brand-500 disabled:cursor-not-allowed disabled:text-white/60 [&>option]:bg-white [&>option]:text-ink";
-  const lightBox =
-    "block h-13 w-full cursor-pointer truncate rounded-xl bg-neutral-100 px-4 text-[16px] font-semibold text-ink outline-none transition-colors hover:bg-neutral-200 focus:ring-2 focus:ring-brand-500 disabled:cursor-not-allowed disabled:text-neutral-500";
+    "block h-12 w-full cursor-pointer truncate rounded-xl bg-white/15 px-3.5 ring-1 ring-inset ring-white/25 text-[16px] font-semibold text-white outline-none transition-colors hover:bg-white/25 focus:ring-2 focus:ring-brand-500 disabled:cursor-not-allowed disabled:text-white/70 [&>option]:bg-white [&>option]:text-ink";
 
   /** Province > District > City aur naam: dono pages me yahi khane, sirf rang alag */
   const fields = (cls: string) => (
     <>
       <label>
         <span className="sr-only">Name or area</span>
-        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={isAgent ? "Name or area" : "Agency or area"} className={`${cls} cursor-text ${isAgent ? "placeholder:text-white/75" : "placeholder:text-neutral-600"}`} />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={isAgent ? "Name or area" : "Agency or area"} className={`${cls} cursor-text placeholder:text-white/85`} />
       </label>
       <label>
         <span className="sr-only">Province</span>
@@ -377,15 +381,17 @@ export default function AgentDirectory({ mode }: { mode: "agent" | "agency" }) {
   /* ============================== AGENTS ============================== */
   if (isAgent)
     return (
-      <div className="bg-white lg:grid lg:grid-cols-[minmax(400px,40fr)_60fr]">
+      <div className="bg-[#f6f5f3] lg:grid lg:grid-cols-[minmax(400px,40fr)_60fr]">
         {/* Baayen: poori talash ek jumle me */}
         <div className="bg-ink text-white">
-          <div className="isolate flex flex-col justify-between gap-10 px-4 pb-10 pt-[104px] sm:px-6 lg:sticky lg:top-0 lg:min-h-[calc(100svh/var(--z))] lg:pb-12 lg:pl-[max(2rem,calc((100vw/var(--z)-80rem)/2+2rem))] lg:pr-12 lg:pt-[132px]">
-            <Image src="/images/islamabadhero1.jpg" alt="" fill priority sizes="(min-width:1024px) 40vw, 100vw" className="-z-20 hidden object-cover object-[50%_70%] lg:block" />
+          <div className="isolate flex flex-col justify-between gap-10 px-4 pb-8 pt-[92px] sm:px-6 lg:sticky lg:top-0 lg:min-h-[calc(100svh/var(--z))] lg:pb-12 lg:pl-[max(2rem,calc((100vw/var(--z)-80rem)/2+2rem))] lg:pr-12 lg:pt-[132px]">
+            <div aria-hidden="true" className="absolute inset-0 -z-20 hidden lg:block">
+              <Image src="/images/islamabadhero1.jpg" alt="" fill priority sizes="(min-width:1024px) 40vw, 100vw" className="object-cover object-[50%_70%]" />
+            </div>
             <div aria-hidden="true" className="absolute inset-0 -z-10 hidden bg-[linear-gradient(to_bottom,#0a0a0a_0%,rgba(10,10,10,0.94)_45%,rgba(10,10,10,0.35)_80%,rgba(10,10,10,0.75)_100%)] lg:block" />
             <div>
               {switcher(true)}
-              <h1 className="mt-8 font-wide text-[clamp(2.25rem,min(3.6vw,6.6svh),3.5rem)] leading-[1.12]">
+              <h1 className="mt-6 font-wide text-[clamp(1.875rem,min(3.1vw,5.8svh),2.875rem)] leading-[1.16]">
                 I need an agent for{" "}
                 <Pick label="What for" value={type} onChange={(v) => setParams({ type: v })}>
                   <option value="">any property</option>
@@ -417,7 +423,7 @@ export default function AgentDirectory({ mode }: { mode: "agent" | "agency" }) {
         </div>
 
         {/* Daayen: log */}
-        <div className="min-w-0 px-4 pb-20 sm:px-6 lg:pb-28 lg:pl-14 lg:pr-[max(2rem,calc((100vw/var(--z)-80rem)/2+2rem))] lg:pt-[104px]">
+        <div className="min-w-0 px-4 pb-14 sm:px-6 lg:pb-20 lg:pl-14 lg:pr-[max(2rem,calc((100vw/var(--z)-80rem)/2+2rem))] lg:pt-[104px]">
           <div className="flex items-center justify-between gap-6 border-b-2 border-ink py-4 text-[16px] font-semibold text-ink">
             {countLine}
             {sorter}
@@ -437,8 +443,8 @@ export default function AgentDirectory({ mode }: { mode: "agent" | "agency" }) {
           ) : (
             empty
           )}
-          <div className="mt-16 rounded-xl bg-neutral-100 p-7 sm:p-10 lg:mt-24">
-            <h2 className="font-wide text-[2rem] leading-[1.05] text-ink sm:text-[2.75rem]">Are you an agent?</h2>
+          <div className="mt-12 rounded-xl bg-brand-50 p-6 sm:p-8">
+            <h2 className="font-wide text-[1.5rem] leading-[1.15] text-ink sm:text-[2rem]">Are you an agent?</h2>
             <p className="mt-3 max-w-md text-[17px] leading-relaxed text-neutral-800">Make a free profile, add your listings and get messages from buyers near you.</p>
             <Link href={joinHref} className="mt-7 inline-flex h-14 items-center rounded-xl bg-brand-500 px-8 text-[17px] font-bold text-white transition-colors hover:bg-ink">
               Join free
@@ -449,85 +455,110 @@ export default function AgentDirectory({ mode }: { mode: "agent" | "agency" }) {
     );
 
   /* ============================= AGENCIES ============================= */
-  const groups = cities.map((c) => ({ ...c, items: results.filter((r) => r.city === c.city) })).filter((g) => g.items.length);
+  const agenciesShown = more ? results : results.slice(0, 12);
   return (
-    <div className="bg-white">
-      <header className="mx-auto max-w-7xl px-4 pt-[104px] sm:px-6 lg:px-8 lg:pt-[132px]">
-        {switcher(false)}
-        <h1 className="mt-7 max-w-5xl font-wide text-[clamp(2.5rem,6vw,5.25rem)] leading-[0.98] text-ink">{placeName ? `Agencies in ${placeName}` : "Which city are you buying in?"}</h1>
-      </header>
-
-      {/* 5 shehar: jis par jao wo khulta hai, dabao to wahi agencies */}
-      <div className="mx-auto mt-8 max-w-7xl px-4 sm:px-6 lg:mt-12 lg:px-8">
-        <div role="group" aria-label="City" className="flex h-[400px] flex-col gap-1.5 sm:h-[440px] sm:flex-row lg:h-[500px] lg:gap-2">
-          {cities.map((c) => {
-            const on = city === c.city;
-            return (
-              <button
-                key={c.city}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setParams({ city: on ? "" : c.city, province: "", district: "" })}
-                className={`group/c relative isolate min-h-0 min-w-0 overflow-hidden rounded-xl bg-ink text-left transition-[flex-grow] duration-700 ease-[cubic-bezier(0.22,1,0.3,1)] hover:flex-[2.2] focus-visible:flex-[2.2] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brand-500 ${on ? "flex-[2.6]" : "flex-1"}`}
-              >
-                {CITY_PHOTO[c.city] && <Image src={CITY_PHOTO[c.city]} alt="" fill sizes="(min-width:640px) 50vw, 100vw" className="-z-20 object-cover" />}
-                <span aria-hidden="true" className={`absolute inset-0 -z-10 transition-colors duration-500 ${on ? "bg-[linear-gradient(to_top,rgba(8,9,13,0.85),rgba(8,9,13,0)_60%)]" : city ? "bg-black/65 group-hover/c:bg-black/35" : "bg-[linear-gradient(to_top,rgba(8,9,13,0.85),rgba(8,9,13,0.1)_65%)]"}`} />
-                <span className="absolute bottom-3 left-4 right-3 flex items-baseline justify-between gap-3 text-white sm:bottom-5 sm:left-5 sm:block">
-                  <span className="block whitespace-nowrap font-wide text-[1.5rem] leading-tight lg:text-[2rem]">{c.name}</span>
-                  <span className="block whitespace-nowrap text-[15px] font-semibold">{c.count} agencies</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr]">{fields(lightBox)}</div>
-
-        <div className="mt-10 flex flex-col gap-4 border-b-2 border-ink pb-4 text-[16px] text-ink lg:mt-16 lg:flex-row lg:items-center lg:justify-between">
-          <div role="group" aria-label="Deals in" className="flex gap-6 overflow-x-auto [scrollbar-width:none]">
-            {(["", ...Object.keys(SPECIALITIES)] as (Speciality | "")[]).map((s) => (
-              <button key={s || "any"} type="button" aria-pressed={type === s} onClick={() => setParams({ type: s })} className={`shrink-0 py-1 font-bold transition-colors ${type === s ? "text-brand-700" : "text-neutral-600 hover:text-ink"}`}>
-                {s ? SPECIALITIES[s].label.replace("&", "and").replace("Flats", "flats") : "Everything"}
-              </button>
-            ))}
+    <div className={pageBg}>
+      <PhotoTop image="/images/societies/park-view-city-islamabad.webp" position="50% 55%" title={placeName ? `Agencies in ${placeName}` : "Find a property agency"} text="Choose your city, then message an agency on WhatsApp.">
+        <div className="mt-5">{switcher(true)}</div>
+        <div className="mt-5 grid grid-cols-1 gap-4 lg:mt-7 lg:flex lg:flex-wrap lg:gap-x-14">
+          <div className="min-w-0">
+            <h2 className="text-[15px] font-bold">Your city</h2>
+            <div role="group" aria-label="City" className={`mt-2 ${chipRow}`}>
+              {[{ city: "", name: "All" }, ...cities].map((c) => (
+                <button key={c.city || "all"} type="button" aria-pressed={c.city ? city === c.city : !placeName} onClick={() => setParams({ city: c.city, province: "", district: "" })} className={chipGlass(c.city ? city === c.city : !placeName)}>
+                  {c.name}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="flex items-center justify-between gap-6 font-semibold">
-            {countLine}
-            {sorter}
+          <div className="min-w-0">
+            <h2 className="text-[15px] font-bold">You need</h2>
+            <div role="group" aria-label="Deals in" className={`mt-2 ${chipRow}`}>
+              {(["", ...Object.keys(SPECIALITIES)] as (Speciality | "")[]).map((s) => (
+                <button key={s || "any"} type="button" aria-pressed={type === s} onClick={() => setParams({ type: s })} className={chipGlass(type === s)}>
+                  {s ? SPECIALITIES[s].label.replace("&", "and").replace("Flats", "flats") : "Anything"}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-        {notice && <div className="mt-8">{notice}</div>}
+        <details className="mt-4" open={!!(province && !city) || !!query || undefined}>
+          <summary className="inline-block cursor-pointer list-none text-[15px] font-bold underline decoration-brand-500 decoration-2 underline-offset-[6px] [&::-webkit-details-marker]:hidden">Search by name or another city</summary>
+          <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">{fields(box)}</div>
+        </details>
+      </PhotoTop>
+
+      <div className={`${wrap} py-8 lg:py-14`}>
+        {/* ---------- Ginti + tarteeb ---------- */}
+        <div className="mb-4 flex items-center justify-between gap-4 text-[16px]">
+          <p aria-live="polite" className="font-bold">
+            {results.length} {results.length === 1 ? one : noun}
+            {(activeCount > 0 || query) && (
+              <button type="button" onClick={reset} className={`ml-3 text-[15px] ${textLink}`}>
+                Show all
+              </button>
+            )}
+          </p>
+          <label>
+            <span className="sr-only">Sort by</span>
+            <select value={sort} onChange={(e) => setSort(e.target.value as SortId)} className={`${fieldBox} !h-11 cursor-pointer !px-3 !text-[15px] font-bold`}>
+              {SORTS.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        {fallback && (
+          <p className="mb-5 rounded-2xl bg-brand-50 px-5 py-4 text-[16px] leading-relaxed ring-1 ring-brand-200">
+            <strong className="font-bold">
+              No {noun} in {placeName} yet.
+            </strong>{" "}
+            Here are {noun} from other cities.{" "}
+            <Link href={joinHref} className={textLink}>
+              Work in {placeName}? Join free
+            </Link>
+          </p>
+        )}
 
         {results.length ? (
-          <InView key={`${city}-${province}-${district}-${type}`}>
-            {groups.map((g) => (
-              <section key={g.city} aria-label={g.name} className="grid gap-8 border-b border-neutral-300 py-12 last:border-0 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-12 lg:py-20">
-                <h2 className="font-wide text-[2.25rem] leading-none text-ink lg:sticky lg:top-28 lg:self-start lg:text-[2.5rem]">{g.name}</h2>
-                <div className="grid gap-x-6 gap-y-12 md:grid-cols-2">
-                  {g.items.map((item, i) => (
-                    <AgencyBlock key={item.slug} item={item} i={i} />
-                  ))}
-                </div>
-              </section>
-            ))}
-          </InView>
+          <>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-5">
+              {agenciesShown.map((item) => (
+                <AgencyCard key={item.slug} item={item} />
+              ))}
+            </div>
+            {results.length > agenciesShown.length && (
+              <div className="mt-7 text-center">
+                <button type="button" onClick={() => setMore(true)} className={`${btnSoft} max-sm:w-full`}>
+                  Show {results.length - agenciesShown.length} more {noun}
+                </button>
+              </div>
+            )}
+          </>
         ) : (
-          empty
+          <div className={`${panel} px-5 py-12 text-center`}>
+            <p className="text-[20px] font-bold">No {noun} match your search</p>
+            <p className="mt-1.5 text-[16px] text-neutral-700">Check the spelling, or show everyone.</p>
+            <button type="button" onClick={reset} className={`mt-5 ${btnMain}`}>
+              Show all {noun}
+            </button>
+          </div>
         )}
-      </div>
 
-      {/* Join: apni agency jorein */}
-      <section className="relative isolate mt-10 overflow-hidden bg-ink text-white">
-        <Image src="/images/office-2.jpg" alt="" fill sizes="100vw" className="-z-20 object-cover object-[50%_60%]" />
-        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(to_right,rgba(8,9,13,0.94)_0%,rgba(8,9,13,0.8)_45%,rgba(8,9,13,0.35)_100%)]" />
-        <div className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-36">
-          <h2 className="max-w-2xl font-wide text-[2.5rem] leading-[1.02] sm:text-[3.5rem] lg:text-[4.5rem]">Your office, open to all of Pakistan</h2>
-          <p className="mt-5 max-w-lg text-[18px] leading-relaxed text-white/90">Make a free profile, add your team and get messages from buyers near you.</p>
-          <Link href={joinHref} className="mt-9 inline-flex h-14 items-center rounded-xl bg-brand-500 px-8 text-[17px] font-bold text-white transition-colors hover:bg-white hover:text-ink">
+        {/* ---------- Join ---------- */}
+        <section className="mt-12 flex flex-col gap-5 rounded-2xl bg-brand-500 p-6 text-white sm:p-8 md:flex-row md:items-center md:justify-between lg:mt-16">
+          <div>
+            <h2 className={h2}>Do you have an agency?</h2>
+            <p className="mt-1.5 max-w-xl text-[16px] leading-relaxed text-white lg:text-[17px]">Make a free profile, add your team and get messages from buyers near you.</p>
+          </div>
+          <Link href={joinHref} className={btnSoft}>
             Add your agency
           </Link>
-        </div>
-      </section>
+        </section>
+      </div>
     </div>
   );
 }

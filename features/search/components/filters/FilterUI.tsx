@@ -92,10 +92,20 @@ export function FilterPopover({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const [mounted, setMounted] = useState(false);
-  const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number; maxH: number } | null>(null);
+  const [pos, setPos] = useState<{ top?: number; bottom?: number; left: number; maxH: number; w?: number } | null>(null);
+  /** Band hote waqt bhi thori der maujood rehta hai, taake narmi se band ho */
+  const [alive, setAlive] = useState(false);
   const mobile = useIsMobile();
 
   useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    if (open) {
+      setAlive(true);
+      return;
+    }
+    const t = setTimeout(() => setAlive(false), 220);
+    return () => clearTimeout(t);
+  }, [open]);
 
   const place = useCallback(() => {
     const t = triggerRef.current;
@@ -106,6 +116,18 @@ export function FilterPopover({
     const r = { top: b.top / z, bottom: b.bottom / z, left: b.left / z };
     const vw = window.innerWidth / z;
     const vh = window.innerHeight / z;
+    // Home hero: list hamesha search ke dabbe ki chaurai me, dabaye hue khane ke bilkul neeche khulti hai.
+    // Jagah kam ho to bas utni hi upar sarakti hai jitni zaroori ho, heading ya navbar ko kabhi nahi dhaanpti.
+    const form = glass ? t.closest("form")?.getBoundingClientRect() : null;
+    if (form) {
+      const top0 = form.top / z;
+      const room = vh - 12;
+      const h = Math.min(panelRef.current?.scrollHeight ?? 300, 340);
+      const top = Math.max(top0, Math.min(r.bottom + 6, room - h));
+      const next = { top, left: form.left / z, w: form.width / z, maxH: Math.max(220, Math.min(340, room - top)) };
+      setPos((o) => (o && o.top === next.top && o.left === next.left && o.w === next.w && o.maxH === next.maxH ? o : next));
+      return;
+    }
     const w = Math.min(width, vw - 24);
     const left = Math.max(12, Math.min(r.left, vw - w - 12));
     const below = vh - r.bottom - 16;
@@ -113,18 +135,22 @@ export function FilterPopover({
     // Neeche jagah kam ho to dropdown upar khule
     if (below < 420 && above > below) setPos({ bottom: vh - r.top + 8, left, maxH: above - 8 });
     else setPos({ top: r.bottom + 8, left, maxH: Math.max(260, below - 8) });
-  }, [width]);
+  }, [width, glass]);
 
   useLayoutEffect(() => {
     if (!open || mobile) return;
     place();
     window.addEventListener("resize", place);
     window.addEventListener("scroll", place, true);
+    // Andar ki cheezein badlein (Homes / Plots) to jagah dobara naapo
+    const ro = glass && panelRef.current ? new ResizeObserver(place) : null;
+    if (ro && panelRef.current) ro.observe(panelRef.current);
     return () => {
+      ro?.disconnect();
       window.removeEventListener("resize", place);
       window.removeEventListener("scroll", place, true);
     };
-  }, [open, mobile, place]);
+  }, [open, mobile, place, glass, alive]);
 
   useEffect(() => {
     if (!open) return;
@@ -228,8 +254,8 @@ export function FilterPopover({
               ? "border-white bg-white text-ink"
               : "border-white/20 bg-white/[0.06] text-white hover:border-white/45 hover:bg-white/[0.12]"
             : filled || badge
-              ? "border-ink bg-ink text-white"
-              : "border-neutral-300 bg-white text-ink hover:border-ink"
+              ? "border-brand-500 bg-brand-500 text-white"
+              : "border-neutral-300 bg-white text-ink hover:border-brand-500"
         } ${className}`}
       >
         {icon && !sm && <FontAwesomeIcon icon={icon} className={`h-3.5 w-3.5 ${filled || badge ? (dark ? "text-brand-500" : "text-brand-400") : dark ? "text-white/70" : "text-neutral-500"}`} />}
@@ -248,25 +274,45 @@ export function FilterPopover({
       </button>
     );
 
-  const panel = open && mounted && (mobile || pos)
+  const panel = (open || alive) && mounted && (mobile || pos)
     ? createPortal(
         <>
-          {mobile && <div aria-hidden="true" className="fixed inset-0 z-[140] bg-black/55 backdrop-blur-[2px]" />}
+          {mobile && <div aria-hidden="true" data-open={open} className={`pop-back fixed inset-0 z-[140] ${glass ? "bg-black/35" : "bg-black/55 backdrop-blur-[2px]"}`} />}
           <div
             ref={panelRef}
             role="dialog"
             aria-label={title ?? label}
-            style={mobile ? undefined : { top: pos!.top, bottom: pos!.bottom, left: pos!.left, width: Math.min(width, window.innerWidth / pageZoom() - 24), maxHeight: pos!.maxH }}
+            inert={!open}
+            data-open={open}
+            style={mobile ? undefined : { top: pos!.top, bottom: pos!.bottom, left: pos!.left, width: pos!.w ?? Math.min(width, window.innerWidth / pageZoom() - 24), maxHeight: pos!.maxH }}
             className={`${
               mobile
-                ? "fixed inset-x-0 bottom-0 z-[150] flex max-h-[calc(88dvh/var(--z))] flex-col rounded-t-3xl bg-white text-ink shadow-2xl"
-                : `fixed z-[150] flex flex-col overflow-hidden rounded-2xl border text-ink shadow-[0_24px_60px_-20px_rgba(0,0,0,0.35)] ${glass ? "glass-in border-white/50 bg-white/85 backdrop-blur-2xl backdrop-saturate-150" : "border-neutral-200 bg-white"}`
+                ? `pop-sheet fixed inset-x-0 bottom-0 z-[150] flex flex-col rounded-t-3xl ${glass ? "pop-glass max-h-[calc(62dvh/var(--z))]" : "max-h-[calc(80dvh/var(--z))] bg-white text-ink shadow-2xl"}`
+                : `pop-drop fixed z-[150] flex flex-col overflow-hidden rounded-2xl ${glass ? "pop-glass" : "border border-neutral-200 bg-white text-ink shadow-[0_24px_60px_-20px_rgba(0,0,0,0.35)]"}`
             } ${dark ? "sm-dark" : ""}`}
           >
-            <div className="flex items-center justify-between gap-3 border-b border-neutral-100 px-5 py-3.5">
+            <div className={`flex shrink-0 items-center justify-between gap-3 ${glass ? "px-4 pb-1 pt-3" : "border-b border-neutral-100 px-5 py-3"}`}>
               {mobile && <span aria-hidden="true" className="absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-neutral-300" />}
-              <p className="text-base font-bold text-ink">{title ?? label}</p>
-              {mobile ? (
+              <p className={glass ? "text-[15px] font-bold" : "text-base font-bold text-ink"}>{title ?? label}</p>
+              {glass ? (
+                <span className="flex items-center gap-4 text-[14.5px] font-bold">
+                  {onClear && (filled || !!badge) && (
+                    <button type="button" onClick={onClear} className="text-white/90 underline underline-offset-4 hover:text-white">
+                      Clear
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onOpenChange(false);
+                      triggerRef.current?.focus();
+                    }}
+                    className="h-9 rounded-lg bg-brand-500 px-4 text-white hover:bg-[#e65c00]"
+                  >
+                    Done
+                  </button>
+                </span>
+              ) : mobile ? (
                 <button type="button" onClick={() => onOpenChange(false)} aria-label="Close" className="flex h-9 w-9 items-center justify-center rounded-full bg-neutral-100 text-ink">
                   <FontAwesomeIcon icon={faXmark} className="h-4 w-4" />
                 </button>
@@ -279,8 +325,8 @@ export function FilterPopover({
                 )
               )}
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
-            <div className="flex items-center justify-between gap-3 border-t border-neutral-100 px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            <div className={`pop-body min-h-0 flex-1 overflow-y-auto overscroll-contain ${glass ? "px-4 pb-4 pt-2 max-sm:pb-[max(1rem,env(safe-area-inset-bottom))]" : "px-5 py-4"}`}>{children}</div>
+            {!glass && <div className="flex items-center justify-between gap-3 border-t border-neutral-100 px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               <button
                 type="button"
                 onClick={onClear}
@@ -299,7 +345,7 @@ export function FilterPopover({
               >
                 Done
               </button>
-            </div>
+            </div>}
           </div>
         </>,
         document.body
@@ -323,7 +369,7 @@ export function Chip({ selected, onClick, children, className = "" }: { selected
       aria-pressed={selected}
       onClick={onClick}
       className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-full border px-4 text-sm font-semibold transition-colors ${
-        selected ? "border-ink bg-ink text-white" : "border-neutral-300 bg-white text-ink hover:border-ink"
+        selected ? "border-brand-500 bg-brand-500 text-white" : "border-neutral-300 bg-white text-ink hover:border-brand-500"
       } ${className}`}
     >
       {children}
@@ -360,7 +406,7 @@ export function Segmented<T extends string>({
             aria-selected={on}
             onClick={() => onChange(o.value)}
             className={`inline-flex items-center whitespace-nowrap rounded-full font-semibold transition-colors ${size === "sm" ? "h-9 gap-1.5 px-3.5 text-[13px] sm:h-8" : "h-9 gap-2 px-3.5 text-sm sm:px-5"} ${
-              on ? (dark ? "bg-white text-ink shadow-sm" : "bg-ink text-white shadow-sm") : dark ? "text-white/80 hover:text-white" : "text-neutral-700 hover:text-ink"
+              on ? (dark ? "bg-white text-ink shadow-sm" : "bg-brand-500 text-white shadow-sm") : dark ? "text-white/80 hover:text-white" : "text-neutral-700 hover:text-ink"
             }`}
           >
             {o.icon && <FontAwesomeIcon icon={o.icon} className={`h-3 w-3 ${on ? (dark ? "text-brand-500" : "text-brand-400") : ""}`} />}

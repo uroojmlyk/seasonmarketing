@@ -41,18 +41,35 @@
   transition: background-color 0.5s ease, box-shadow 0.5s ease;
 }
 .glass-nav-clear { background: linear-gradient(140deg, rgba(40, 44, 54, 0.34), rgba(12, 14, 20, 0.3)); }
-/* Mobile menu: poori screen ka sheesha, upar se narmi se utarta hai */
+/* Navbar: har page par transparent sheesha. Peeche jo bhi ho woh dhundla aur thora gehra hota hai, is liye safed text
+   halke page par bhi saaf parha jata hai aur patti kaali nahi lagti. */
+.nav-glass {
+  background: linear-gradient(140deg, rgba(26, 28, 36, 0.3), rgba(10, 11, 16, 0.38));
+  -webkit-backdrop-filter: blur(20px) saturate(160%) brightness(0.52);
+  backdrop-filter: blur(20px) saturate(160%) brightness(0.52);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 16px 36px -24px rgba(0, 0, 0, 0.6);
+  transition: background-color 0.4s ease;
+}
+.nav-glass-clear {
+  background: linear-gradient(140deg, rgba(40, 44, 54, 0.3), rgba(12, 14, 20, 0.26));
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+}
+.nav-glass-menu {
+  background: linear-gradient(150deg, rgba(20, 22, 29, 0.34), rgba(8, 9, 13, 0.44));
+  -webkit-backdrop-filter: blur(30px) saturate(160%) brightness(0.55);
+  backdrop-filter: blur(30px) saturate(160%) brightness(0.55);
+}
+/* Mobile menu: sheesha, upar se narmi se utarta hai */
 .glass-menu {
-  background: linear-gradient(170deg, rgba(20, 22, 30, 0.72), rgba(6, 7, 11, 0.86));
-  -webkit-backdrop-filter: blur(30px) saturate(170%);
-  backdrop-filter: blur(30px) saturate(170%);
+  background: linear-gradient(170deg, rgba(20, 22, 30, 0.6), rgba(6, 7, 11, 0.72));
+  -webkit-backdrop-filter: blur(30px) saturate(160%) brightness(0.6);
+  backdrop-filter: blur(30px) saturate(160%) brightness(0.6);
   clip-path: inset(0 0 100% 0);
   visibility: hidden;
   transition: clip-path 0.55s cubic-bezier(0.22, 1, 0.3, 1), visibility 0s 0.55s;
 }
 .glass-menu.is-open { clip-path: inset(0); visibility: visible; transition: clip-path 0.55s cubic-bezier(0.22, 1, 0.3, 1), visibility 0s; }
-.glass-menu-row { opacity: 0; transform: translateY(14px); transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.3, 1); }
-.is-open .glass-menu-row { opacity: 1; transform: none; }
 
 /* kinare par aahista ghoomti chamak */
 .glass-live::after {
@@ -81,6 +98,61 @@
 .glass-btn[aria-pressed="true"],
 .glass-btn[aria-current="true"] { background: #ff6a00; box-shadow: none; }
 
+/* ---------- Search ki lists (FilterUI.tsx) ---------- */
+/* Khulna: upar se neeche narmi se. Band hona bhi waisa hi, foran ghayab nahi */
+.pop-drop { transform-origin: 50% 0; animation: pop-drop 0.34s cubic-bezier(0.22, 1, 0.3, 1) both; transition: top 0.3s cubic-bezier(0.22, 1, 0.3, 1); }
+.pop-drop[data-open="false"] { animation: pop-drop-out 0.2s ease both; pointer-events: none; }
+.pop-sheet { animation: pop-sheet 0.42s cubic-bezier(0.22, 1, 0.3, 1) both; }
+.pop-sheet[data-open="false"] { animation: pop-sheet-out 0.2s ease both; pointer-events: none; }
+.pop-back { animation: pop-fade 0.3s ease both; }
+.pop-back[data-open="false"] { animation: pop-fade-out 0.2s ease both; pointer-events: none; }
+@keyframes pop-drop { from { opacity: 0; transform: translateY(-10px) scaleY(0.94); } to { opacity: 1; transform: none; } }
+@keyframes pop-drop-out { from { opacity: 1; } to { opacity: 0; transform: translateY(-6px); } }
+@keyframes pop-sheet { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes pop-sheet-out { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes pop-fade { from { opacity: 0; } }
+@keyframes pop-fade-out { to { opacity: 0; } }
+
+/* Home hero ki list: transparent sheesha, chhote khane. Options wahi saare hain, sirf size aur jagah kam */
+.pop-glass {
+  color: #fff;
+  color-scheme: dark;
+  background: linear-gradient(150deg, rgba(20, 22, 29, 0.42), rgba(8, 9, 13, 0.52));
+  -webkit-backdrop-filter: blur(28px) saturate(160%) brightness(0.5);
+  backdrop-filter: blur(28px) saturate(160%) brightness(0.5);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 24px 50px -24px rgba(0, 0, 0, 0.7);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.35) transparent;
+  --color-ink: #fff;
+  --color-neutral-400: rgba(255, 255, 255, 0.75);
+  --color-neutral-500: rgba(255, 255, 255, 0.8);
+  --color-neutral-600: rgba(255, 255, 255, 0.85);
+  --color-neutral-700: rgba(255, 255, 255, 0.9);
+  --color-neutral-100: rgba(255, 255, 255, 0.14);
+  --color-neutral-200: rgba(255, 255, 255, 0.2);
+  --color-neutral-300: rgba(255, 255, 255, 0.26);
+  --color-brand-50: rgba(255, 106, 0, 0.55);
+  --color-brand-600: #fff;
+  --color-brand-700: #fff;
+}
+.pop-glass * { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.35) transparent; }
+.pop-glass .bg-white { background: rgba(255, 255, 255, 0.12); }
+.pop-glass .bg-white.shadow-sm { background: #ff6a00; box-shadow: none; }
+.pop-glass .pop-body .space-y-6 > * + *, .pop-glass .pop-body .space-y-5 > * + * { margin-top: 0.9rem; }
+.pop-glass .pop-body .space-y-4 > * + * { margin-top: 0.6rem; }
+.pop-glass .pop-body .gap-2 { gap: 0.375rem; }
+.pop-glass .pop-body .gap-3 { gap: 0.5rem; }
+.pop-glass .pop-body button { font-size: 14px; }
+.pop-glass .pop-body button.h-10 { height: 2.125rem; padding-inline: 0.75rem; border-radius: 0.6rem; }
+.pop-glass .pop-body button.h-12 { height: 2.375rem; padding-inline: 0.75rem; border-radius: 0.6rem; }
+.pop-glass .pop-body input.h-11 { height: 2.5rem; font-size: 15px; }
+.pop-glass .pop-body p.uppercase, .pop-glass .pop-body span.uppercase { margin-bottom: 0.375rem; font-size: 13px; text-transform: none; letter-spacing: 0; }
+@media (max-width: 639px) {
+  .pop-glass .pop-body button.h-10 { height: 2.5rem; }
+  .pop-glass .pop-body button.h-12 { height: 2.75rem; }
+  .pop-glass .pop-body input.h-11 { font-size: 16px; }
+}
+
 /* kamra / manzil badalte waqt naam narmi se aata hai */
 .glass-in { animation: glass-in 0.5s cubic-bezier(0.2, 0.75, 0.15, 1) both; }
 @keyframes glass-in {
@@ -88,9 +160,9 @@
   to { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .glass-live::after, .glass-in { animation: none; }
-  .glass-btn, .glass-menu, .glass-menu-row { transition: none; }
+  .glass-live::after, .glass-in, .pop-drop, .pop-sheet, .pop-back { animation: none; }
+  .glass-btn, .glass-menu { transition: none; }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .glass, .glass-nav, .glass-menu { background: rgba(12, 14, 20, 0.94); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .glass, .glass-nav, .nav-glass, .glass-menu, .pop-glass { background: rgba(12, 14, 20, 0.94); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
