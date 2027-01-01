@@ -70,11 +70,9 @@ export function AuthCard({
     >
       {/* Mobile: chhote cards (sign in, forgot password) me kaala panel nahi, form seedha upar se shuru. Lambe form (wide) me steps ke liye rehta hai. */}
       <aside className={`relative overflow-hidden bg-ink px-5 py-5 text-white sm:block sm:px-8 sm:py-7 lg:px-10 lg:py-11 ${wide ? "" : "hidden"}`}>
-        <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-brand-500/20 blur-3xl" />
-        <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -left-16 hidden h-56 w-56 rounded-full border-[28px] border-white/[0.04] lg:block" />
         <div className="relative lg:sticky lg:top-8">
-          {eyebrow && <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-brand-400">{eyebrow}</p>}
-          <h2 className="mt-2 font-display text-[1.6rem] font-extrabold leading-[1.08] tracking-tight sm:text-[2.1rem] lg:mt-3 lg:text-[2.5rem]">{title}</h2>
+          {eyebrow && <p className="text-[16px] font-semibold text-white/85">{eyebrow}</p>}
+          <h2 className="mt-2 font-wide text-[1.6rem] leading-[1.06] sm:text-[2.1rem] lg:mt-3 lg:text-[2.5rem]">{title}</h2>
           {text && <p className="mt-3 hidden max-w-sm text-[15px] leading-relaxed text-white/75 sm:block">{text}</p>}
           {aside && <div className="mt-5 lg:mt-8">{aside}</div>}
         </div>

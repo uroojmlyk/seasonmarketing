@@ -13,8 +13,7 @@ import { allProperties, cities } from "@/lib/constants/data";
 import type { Property } from "@/lib/constants/data";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
-  faLocationDot, faXmark, faBed, faBath, faRulerCombined,
-  faMagnifyingGlass, faList, faMap, faRotateLeft, faChevronDown, faCircleInfo,
+  faLocationDot, faXmark, faList, faMap, faChevronDown,
 } from "@fortawesome/free-solid-svg-icons";
 
 // Pakistan Center
@@ -563,7 +562,7 @@ export default function MapSearch() {
 
   // Floating navbar (fixed) ke neeche se shuru, warna filters us ke peeche chhup jate the
   return (
-    <div className="flex h-[calc(100dvh/var(--z))] flex-col overflow-hidden bg-white pb-[calc(54px+env(safe-area-inset-bottom))] pt-14 lg:pb-0 lg:pt-[88px]">
+    <div className="flex h-[calc(100dvh/var(--z))] flex-col overflow-hidden bg-white pb-[calc(54px+env(safe-area-inset-bottom))] pt-[74px] lg:pb-0 lg:pt-[94px]">
       <style>{`
         .re-pin-wrap { background: transparent !important; border: none !important; }
         .re-mark { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column-reverse; align-items: center; cursor: pointer; transform-origin: 50% 100%; transition: transform .15s; }
@@ -581,15 +580,13 @@ export default function MapSearch() {
       {/* Filter Bar */}
       <div className="z-30 border-b border-neutral-200 bg-white px-3 py-3 shadow-sm sm:px-4">
         <div className="re-scroll flex items-center gap-2 overflow-x-auto">
-          <span className="hidden shrink-0 pr-1 text-xs font-semibold uppercase tracking-[0.12em] text-neutral-500 xl:inline">Filters</span>
           <div className="relative min-w-[220px] flex-1 lg:max-w-sm">
-            <FontAwesomeIcon icon={faMagnifyingGlass} className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-neutral-400" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search area, city or type"
               aria-label="Search area, city or type"
-              className="h-10 w-full rounded-lg border border-neutral-200 bg-neutral-50 pl-9 pr-9 text-sm outline-none transition focus:border-brand-500 focus:bg-white"
+              className="h-10 w-full rounded-lg border border-neutral-200 bg-neutral-50 pl-4 pr-9 text-[15px] outline-none transition focus:border-brand-500 focus:bg-white"
             />
             {query && (
               <button onClick={() => setQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-ink" aria-label="Clear search">
@@ -650,7 +647,7 @@ export default function MapSearch() {
 
           {hasFilters && (
             <button onClick={resetAll} className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 text-sm font-bold text-brand-600 transition hover:bg-brand-50">
-              <FontAwesomeIcon icon={faRotateLeft} className="h-3.5 w-3.5" /> Reset
+              Clear
             </button>
           )}
         </div>
@@ -698,11 +695,10 @@ export default function MapSearch() {
                     </div>
                     <div>
                       <p className="flex items-center gap-1 text-xs text-neutral-500">
-                        <FontAwesomeIcon icon={faLocationDot} className="h-3 w-3 text-brand-500" />
                         <span className="line-clamp-1">{p.location}</span>
                       </p>
                       <p className="mt-0.5 text-[11px] font-medium text-neutral-500">
-                        {p.beds ? `${p.beds} Beds · ` : ""}{p.baths ? `${p.baths} Baths · ` : ""}{p.area}
+                        {[p.beds ? `${p.beds} beds` : "", p.baths ? `${p.baths} baths` : "", p.area].filter(Boolean).join(", ")}
                       </p>
                     </div>
                   </div>
@@ -742,20 +738,7 @@ export default function MapSearch() {
           {/* Step guide: zoom level ke hisab se agla kadam batata hai */}
           {isReady && !activeProperty && (
             <div className="pointer-events-none absolute inset-x-0 top-3 z-[500] flex justify-center px-3 sm:top-3">
-              <div className="pointer-events-auto flex items-center gap-3 rounded-full bg-ink py-1.5 pl-1.5 pr-4 text-sm font-semibold text-white shadow-xl shadow-black/25">
-                <span className="flex items-center gap-1">
-                  {[0, 1, 2].map((i) => {
-                    const step = zoomLevel < 10 ? 0 : zoomLevel < 14 ? 1 : 2;
-                    return (
-                      <span
-                        key={i}
-                        className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold ${i === step ? "bg-brand-500 text-white" : i < step ? "bg-white text-ink" : "bg-white/15 text-white/60"}`}
-                      >
-                        {i + 1}
-                      </span>
-                    );
-                  })}
-                </span>
+              <div className="pointer-events-auto flex items-center gap-3 rounded-full bg-ink px-5 py-2.5 text-[15px] font-semibold text-white shadow-xl shadow-black/25">
                 <span className="whitespace-nowrap">
                   {zoomLevel < 10 ? "Tap a city to zoom in" : zoomLevel < 14 ? "Tap an area to see its homes" : "Tap a pin to open the home"}
                 </span>
@@ -788,7 +771,6 @@ export default function MapSearch() {
                 </div>
               ) : (
                 <button onClick={() => setShowHelp(true)} className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-ink shadow-xl ring-1 ring-black/5 hover:bg-neutral-50">
-                  <FontAwesomeIcon icon={faCircleInfo} className="h-3.5 w-3.5 text-brand-500" />
                   Map help
                 </button>
               )}
@@ -818,18 +800,17 @@ export default function MapSearch() {
                   <p className="pr-7 font-display text-lg font-extrabold leading-tight text-brand-600">{activeProperty.price}</p>
                   <h4 className="mt-1 line-clamp-1 text-sm font-bold text-ink">{activeProperty.title}</h4>
                   <p className="mt-0.5 flex items-center gap-1 text-xs text-neutral-500">
-                    <FontAwesomeIcon icon={faLocationDot} className="h-3 w-3 shrink-0 text-brand-500" />
                     <span className="line-clamp-1">{activeProperty.location}</span>
                   </p>
 
                   <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-neutral-100 pt-2.5 text-xs font-medium text-neutral-600">
                     {activeProperty.beds && (
-                      <span className="flex items-center gap-1"><FontAwesomeIcon icon={faBed} className="text-neutral-400" /> {activeProperty.beds}</span>
+                      <span className="flex items-center gap-1">{activeProperty.beds} beds</span>
                     )}
                     {activeProperty.baths && (
-                      <span className="flex items-center gap-1"><FontAwesomeIcon icon={faBath} className="text-neutral-400" /> {activeProperty.baths}</span>
+                      <span className="flex items-center gap-1">{activeProperty.baths} baths</span>
                     )}
-                    <span className="flex items-center gap-1"><FontAwesomeIcon icon={faRulerCombined} className="text-neutral-400" /> {activeProperty.area}</span>
+                    <span className="flex items-center gap-1">{activeProperty.area}</span>
                   </div>
 
                   <div className="mt-3 flex items-center justify-between gap-2">

@@ -240,23 +240,23 @@ export function AgentsMobileMenu({ open, onNavigate }: { open: boolean; onNaviga
   const word = find === "agents" ? "agents" : "agencies";
 
   const group = (id: string, title: string, body: ReactNode) => (
-    <div key={id} className="border-t border-neutral-200">
-      <button type="button" tabIndex={tab} aria-expanded={part === id} onClick={() => setPart(part === id ? null : id)} className="flex w-full items-center justify-between py-3.5 text-left text-[15px] font-bold text-ink">
+    <div key={id} className="border-t border-white/20">
+      <button type="button" tabIndex={tab} aria-expanded={part === id} onClick={() => setPart(part === id ? null : id)} className="flex w-full items-center justify-between py-3.5 text-left text-[15px] font-bold text-white">
         {title}
-        <FontAwesomeIcon icon={faChevronDown} className={`!h-3 text-neutral-500 transition-transform ${part === id ? "rotate-180" : ""}`} />
+        <FontAwesomeIcon icon={faChevronDown} className={`!h-3 text-white/80 transition-transform ${part === id ? "rotate-180" : ""}`} />
       </button>
       {part === id && <div className="pb-3">{body}</div>}
     </div>
   );
   const link = (label: string, href: string) => (
-    <Link key={href} prefetch={false} href={href} tabIndex={tab} onClick={onNavigate} className="block py-2.5 text-[15px] text-neutral-700">
+    <Link key={href} prefetch={false} href={href} tabIndex={tab} onClick={onNavigate} className="block py-2.5 text-[15px] text-white/90">
       {label}
     </Link>
   );
 
   return (
     <div>
-      <div className="grid grid-cols-2 rounded-lg bg-neutral-100 p-1">
+      <div className="grid grid-cols-2 rounded-lg bg-white/10 p-1">
         {(["agents", "agencies"] as Find[]).map((f) => (
           <button
             key={f}
@@ -268,13 +268,13 @@ export function AgentsMobileMenu({ open, onNavigate }: { open: boolean; onNaviga
               setProvince(null);
               setAllDist(false);
             }}
-            className={`h-10 rounded-md text-[14px] font-bold ${find === f ? "bg-brand-500 text-white" : "text-neutral-700"}`}
+            className={`h-10 rounded-md text-[14px] font-bold ${find === f ? "bg-brand-500 text-white" : "text-white/90"}`}
           >
             {f === "agents" ? "Find an agent" : "Find an agency"}
           </button>
         ))}
       </div>
-      <p className="mt-3 text-[13.5px] text-neutral-600">Tap a province, then a district</p>
+      <p className="mt-3 text-[13.5px] text-white/85">Tap a province, then a district</p>
 
       {/* Province par tap: us ke districts neeche. District par tap: us ke sab agents ka page */}
       <ul className="mt-1">
@@ -282,7 +282,7 @@ export function AgentsMobileMenu({ open, onNavigate }: { open: boolean; onNaviga
           const on = province === p.value;
           const ds = on && allDist ? p.districts : p.districts.slice(0, TOP);
           return (
-            <li key={p.value} className="border-b border-neutral-100">
+            <li key={p.value} className="border-b border-white/15">
               <button
                 type="button"
                 tabIndex={tab}
@@ -291,7 +291,7 @@ export function AgentsMobileMenu({ open, onNavigate }: { open: boolean; onNaviga
                   setProvince(on ? null : p.value);
                   setAllDist(false);
                 }}
-                className="flex min-h-[50px] w-full items-center justify-between gap-3 text-left text-[15.5px] font-semibold text-ink"
+                className="flex min-h-[50px] w-full items-center justify-between gap-3 text-left text-[15.5px] font-semibold text-white"
               >
                 <span className="min-w-0">{p.label}</span>
                 <FontAwesomeIcon icon={faChevronDown} className={`!h-3 shrink-0 text-neutral-400 transition-transform ${on ? "rotate-180 text-brand-600" : ""}`} />
@@ -299,18 +299,18 @@ export function AgentsMobileMenu({ open, onNavigate }: { open: boolean; onNaviga
               {on && (
                 <div className="mb-3 ml-1 border-l-2 border-brand-100 pl-3">
                   {ds.map((d) => (
-                    <Link key={d.name} prefetch={false} href={placeHref(find, p.value, d.name)} tabIndex={tab} onClick={onNavigate} className="flex min-h-[44px] items-center justify-between gap-3 text-[15px] text-neutral-800">
+                    <Link key={d.name} prefetch={false} href={placeHref(find, p.value, d.name)} tabIndex={tab} onClick={onNavigate} className="flex min-h-[44px] items-center justify-between gap-3 text-[15px] text-white/90">
                       <span className="min-w-0 truncate">{d.name}</span>
                       <FontAwesomeIcon icon={faChevronRight} className="!h-3 shrink-0 text-neutral-400" />
                     </Link>
                   ))}
                   {p.districts.length > TOP && (
-                    <button type="button" tabIndex={tab} aria-expanded={allDist} onClick={() => setAllDist(!allDist)} className="mt-1 flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-neutral-100 text-[14px] font-semibold text-ink">
+                    <button type="button" tabIndex={tab} aria-expanded={allDist} onClick={() => setAllDist(!allDist)} className="mt-1 flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-white/10 text-[14px] font-semibold text-white">
                       {allDist ? "Show less" : "All districts"}
                       <FontAwesomeIcon icon={faChevronDown} className={`!h-3 transition-transform ${allDist ? "rotate-180" : ""}`} />
                     </button>
                   )}
-                  <Link prefetch={false} href={placeHref(find, p.value, "")} tabIndex={tab} onClick={onNavigate} className="mt-1 block py-2 text-[14.5px] font-semibold text-brand-700">
+                  <Link prefetch={false} href={placeHref(find, p.value, "")} tabIndex={tab} onClick={onNavigate} className="mt-1 block py-2 text-[14.5px] font-semibold text-brand-500">
                     All {word} in {p.label}
                   </Link>
                 </div>
@@ -320,7 +320,7 @@ export function AgentsMobileMenu({ open, onNavigate }: { open: boolean; onNaviga
         })}
       </ul>
 
-      <Link prefetch={false} href={`/${find}`} tabIndex={tab} onClick={onNavigate} className="mb-2 mt-2 block py-2 text-[15px] font-semibold text-brand-700">
+      <Link prefetch={false} href={`/${find}`} tabIndex={tab} onClick={onNavigate} className="mb-2 mt-2 block py-2 text-[15px] font-semibold text-brand-500">
         See all {word} in Pakistan
       </Link>
 

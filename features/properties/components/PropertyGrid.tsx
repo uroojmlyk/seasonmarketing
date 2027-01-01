@@ -13,7 +13,7 @@ import { matchesPossession } from "@/lib/constants/listing-options";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faBed, faHouse, faLocationDot, faMoneyBillWave, faRotateLeft, faSliders, faSpinner } from "@fortawesome/free-solid-svg-icons";
+import { faSpinner } from "@fortawesome/free-solid-svg-icons";
 import { FilterPopover, Segmented, useFilterMenus } from "@/features/search/components/filters/FilterUI";
 import {
   EMPTY_MORE,
@@ -392,7 +392,7 @@ export default function PropertyGrid({
   return (
     <div>
       {showFilters && (
-        <div className="sticky top-[68px] z-30 mb-6 rounded-xl border border-neutral-200 bg-white/95 p-3 shadow-[0_10px_30px_-20px_rgba(0,0,0,0.3)] backdrop-blur-md lg:top-[88px]">
+        <div className="sticky top-[76px] z-30 mb-6 rounded-xl border border-neutral-200 bg-white/95 p-3 shadow-[0_10px_30px_-20px_rgba(0,0,0,0.3)] backdrop-blur-md lg:top-[92px]">
           <div className="flex items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <Segmented
               value={purpose === "For Rent" ? "rent" : purpose === "For Sale" ? "sale" : "any"}
@@ -407,7 +407,6 @@ export default function PropertyGrid({
               {...bind("loc")}
               variant="pill"
               label="Location"
-              icon={faLocationDot}
               placeholder="Location"
               value={locationLabel}
               title="Where do you want to live?"
@@ -426,7 +425,6 @@ export default function PropertyGrid({
               {...bind("type")}
               variant="pill"
               label="Property type"
-              icon={faHouse}
               placeholder="Property type"
               value={typeLabel}
               width={420}
@@ -445,7 +443,6 @@ export default function PropertyGrid({
               {...bind("price")}
               variant="pill"
               label="Price"
-              icon={faMoneyBillWave}
               placeholder="Price"
               value={priceText(minPrice, maxPrice, effectiveRent)}
               title={effectiveRent ? "Monthly rent (PKR)" : "Price range (PKR)"}
@@ -458,7 +455,6 @@ export default function PropertyGrid({
               {...bind("rooms")}
               variant="pill"
               label="Beds & baths"
-              icon={faBed}
               placeholder="Beds & baths"
               value={roomsText(beds, baths)}
               width={420}
@@ -470,7 +466,6 @@ export default function PropertyGrid({
               {...bind("more")}
               variant="pill"
               label="More filters"
-              icon={faSliders}
               placeholder="More filters"
               badge={extraCount}
               title="More filters"
@@ -484,7 +479,6 @@ export default function PropertyGrid({
             </FilterPopover>
             {activeFilterCount > 0 && (
               <button type="button" onClick={resetFilters} className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50">
-                <FontAwesomeIcon icon={faRotateLeft} className="h-3 w-3" />
                 Clear all
               </button>
             )}

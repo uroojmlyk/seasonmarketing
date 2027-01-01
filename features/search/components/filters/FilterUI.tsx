@@ -61,6 +61,8 @@ export interface FilterPopoverProps {
   wrapperClassName?: string;
   /** "dark": home hero ke andhere (glass) background ke liye trigger ka rang */
   tone?: "light" | "dark";
+  /** Sheeshe wale form ke andar (home hero): safed haroof, chhota khana */
+  glass?: boolean;
   /** "sm": chhota trigger (home hero). Dropdown ka size wahi rehta hai */
   size?: "md" | "sm";
 }
@@ -83,6 +85,7 @@ export function FilterPopover({
   wrapperClassName = "",
   tone = "light",
   size = "md",
+  glass = false,
 }: FilterPopoverProps) {
   const dark = tone === "dark";
   const sm = size === "sm";
@@ -201,18 +204,16 @@ export function FilterPopover({
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => onOpenChange(!open)}
-        className={`group flex w-full min-w-0 items-center gap-2 rounded-xl px-3 py-2.5 text-left sm:gap-3 sm:px-3.5 transition-colors hover:bg-neutral-100 ${open ? "bg-neutral-100" : ""} ${className}`}
+        className={`flex h-full w-full min-w-0 items-center gap-2 text-left ${
+          glass ? `min-h-[50px] px-3.5 py-1.5 transition-colors duration-300 hover:bg-white/15 ${open ? "bg-white/20" : ""}` : `min-h-[66px] px-4 py-2.5 transition-colors hover:bg-neutral-100 lg:min-h-[78px] lg:px-5 ${open ? "bg-neutral-100" : ""}`
+        } ${className}`}
       >
-        {icon && (
-          <span className={`hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors sm:flex ${filled ? "bg-brand-500 text-white" : "bg-neutral-100 text-neutral-700 group-hover:bg-white"}`}>
-            <FontAwesomeIcon icon={icon} className="h-3.5 w-3.5" />
-          </span>
-        )}
         <span className="min-w-0 flex-1">
-          <span className="block text-[11px] font-bold uppercase tracking-[0.08em] text-neutral-500">{label}</span>
-          <span className={`block truncate text-[15px] font-semibold ${filled ? "text-ink" : "text-neutral-500"}`}>{value || placeholder}</span>
+          <span className={`block font-semibold ${glass ? "text-[12px] leading-4 text-white/80" : "text-[13.5px] text-neutral-600"}`}>{label}</span>
+          <span className={`block truncate ${glass ? "text-[14.5px] font-semibold leading-5" : "mt-0.5 text-[16px] font-bold"} ${glass ? "text-white" : filled ? "text-ink" : "text-neutral-500"}`}>{value || placeholder}</span>
         </span>
-        <FontAwesomeIcon icon={faChevronDown} className={`h-3 w-3 shrink-0 text-neutral-500 transition-transform ${open ? "rotate-180" : ""}`} />
+        {!!badge && <span className="rounded bg-brand-500 px-1.5 py-0.5 text-[12px] font-bold leading-none text-white">{badge}</span>}
+        <FontAwesomeIcon icon={faChevronDown} className={`h-3 w-3 shrink-0 transition-transform duration-300 ${glass ? "text-white/80" : "text-neutral-500"} ${open ? "rotate-180" : ""}`} />
       </button>
     ) : (
       <button
@@ -259,7 +260,7 @@ export function FilterPopover({
             className={`${
               mobile
                 ? "fixed inset-x-0 bottom-0 z-[150] flex max-h-[calc(88dvh/var(--z))] flex-col rounded-t-3xl bg-white text-ink shadow-2xl"
-                : "fixed z-[150] flex flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white text-ink shadow-[0_24px_60px_-20px_rgba(0,0,0,0.35)]"
+                : `fixed z-[150] flex flex-col overflow-hidden rounded-2xl border text-ink shadow-[0_24px_60px_-20px_rgba(0,0,0,0.35)] ${glass ? "glass-in border-white/50 bg-white/85 backdrop-blur-2xl backdrop-saturate-150" : "border-neutral-200 bg-white"}`
             } ${dark ? "sm-dark" : ""}`}
           >
             <div className="flex items-center justify-between gap-3 border-b border-neutral-100 px-5 py-3.5">

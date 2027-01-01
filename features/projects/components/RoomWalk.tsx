@@ -1,4 +1,4 @@
-// FILE PATH: features/projects/components/RoomWalk.tsx   (NEW)
+// FILE PATH: features/projects/components/RoomWalk.tsx   (REPLACE)
 // Apartment ke andar ki sair: har kamra 360 tasveer me, hamesha isi tarteeb se
 // (kitchen, living, balcony, bedrooms, bathrooms). Tarteeb aur jagah plan.ts (walkStops) se aati hai.
 //   - Mouse jidhar jaye, nazar udhar ghoomti hai. Pakar kar kheencho to poora ghoom jao. Phone par ungli se.
@@ -16,7 +16,7 @@ const EYE = 1.5; // aankh ki oonchai (render bhi isi oonchai se)
 const PAD = 0.3; // plan ki tasveer ke gird khali jagah (meter)
 const ft = (m: number) => Math.round(m * 3.281);
 
-interface Spot {
+export interface Spot {
   key: string;
   x: number;
   y: number;
@@ -57,7 +57,7 @@ function blocked(t: UnitType, ax: number, ay: number, bx: number, by: number) {
   });
 }
 
-function spotsFor(t: UnitType, stops: WalkStop[], i: number): Spot[] {
+export function spotsFor(t: UnitType, stops: WalkStop[], i: number): Spot[] {
   const s = stops[i];
   const out: Spot[] = [];
   const roomOf = (st: WalkStop) => t.rooms.find((r) => r.label === st.label);

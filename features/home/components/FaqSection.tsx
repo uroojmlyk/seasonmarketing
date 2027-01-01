@@ -1,12 +1,12 @@
 // FILE PATH: features/home/components/FaqSection.tsx   (REPLACE)
-// Aam sawal + page ka aakhri qadam (search / map / contact), stone background par.
+// Aam sawal. Jawab na mile to seedha WhatsApp.
 // <details> use kiya: koi JavaScript nahi, keyboard friendly.
 // (Alag FinalCtaSection ab zaroori nahi.)
 import type { CSSProperties } from "react";
-import Link from "next/link";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faMagnifyingGlass, faMapLocationDot, faPlus } from "@fortawesome/free-solid-svg-icons";
-import { Section, TITLE } from "./HomeUI";
+import Image from "next/image";
+import { SITE } from "@/lib/constants/site";
+import { whatsappLink } from "@/lib/constants/season";
+import { BTN, BTN_ORANGE, Section, TITLE } from "./HomeUI";
 
 const FAQS = [
   { q: "Is it free to search for property?", a: "Yes. Searching, saving properties and contacting owners is completely free." },
@@ -25,44 +25,42 @@ const FAQS = [
 
 export default function FaqSection() {
   return (
-    <Section tone="plum">
-      <div className="grid grid-cols-1 gap-7 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
-        <div className="lg:sticky lg:top-28 lg:self-start">
-          <h2 className={`rv rv-title ${TITLE}`}>Questions people ask us</h2>
-          <p className="rv rv-up mt-2.5 max-w-md text-base leading-relaxed text-night/75 sm:text-[17px]">Still not sure? Our team answers on WhatsApp and phone during working hours.</p>
-
-          {/* Aakhri qadam */}
-          <div className="rv rv-up mt-6 rounded-xl bg-ink p-6 text-white">
-            <p className="font-wide text-2xl font-semibold leading-tight">Ready to look?</p>
-            <p className="mt-2 text-[15px] text-white/85">Start with your city. It takes less than a minute.</p>
-            <div className="mt-5 flex flex-wrap items-center gap-3">
-              <Link href="#hero-search" className="inline-flex h-11 items-center gap-2 rounded-full bg-brand-500 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-600">
-                <FontAwesomeIcon icon={faMagnifyingGlass} className="h-3.5 w-3.5" />
-                Start searching
-              </Link>
-              <Link href="/map-search" className="inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold text-white ring-1 ring-white/30 transition-colors hover:bg-white hover:text-night">
-                <FontAwesomeIcon icon={faMapLocationDot} className="h-3.5 w-3.5" />
-                Search on map
-              </Link>
-              <Link href="/contact" className="px-2 text-sm font-semibold text-white underline decoration-white/30 underline-offset-4 hover:decoration-brand-400">
-                Contact us
-              </Link>
+    <Section tone="stone">
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-20">
+        {/* Asli insaan se baat: tasveer ke upar */}
+        <div className="rv rv-open relative flex min-h-[440px] flex-col justify-end overflow-hidden rounded-lg bg-ink text-white lg:min-h-[640px]">
+          <Image src="/images/team-1.jpg" alt="Our team at work" fill sizes="(max-width:1024px) 100vw, 40vw" className="drift object-cover" />
+          <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_top,rgba(10,10,10,0.94)_10%,rgba(10,10,10,0.5)_50%,rgba(10,10,10,0.05)_85%)]" />
+          <div className="relative p-6 lg:p-9">
+            <p className="text-balance font-wide text-[2rem] leading-[1.05] lg:text-[2.75rem]">Ask a person, not a robot.</p>
+            <p className="mt-3 text-[17px] text-white/85">{SITE.supportHours.replace(" (PKT)", "")}</p>
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row lg:flex-col xl:flex-row">
+              <a href={whatsappLink("Hello, I have a question.")} target="_blank" rel="noopener noreferrer" className={BTN_ORANGE}>
+                Ask on WhatsApp
+              </a>
+              <a href={SITE.phoneHref} className={`${BTN} border border-white/60 text-white hover:bg-white hover:text-ink`}>
+                Call us
+              </a>
             </div>
           </div>
         </div>
 
-        <div className="border-b border-night/15">
-          {FAQS.map((f, i) => (
-            <details key={f.q} style={{ "--i": i } as CSSProperties} className="rv rv-right faq group border-t border-night/15 [&_summary::-webkit-details-marker]:hidden">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-4 text-left text-[17px] font-semibold sm:text-lg">
-                {f.q}
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full ring-1 ring-night/20 transition-[transform,background-color,color] group-open:rotate-45 group-open:bg-night group-open:text-white group-open:ring-night">
-                  <FontAwesomeIcon icon={faPlus} className="h-3 w-3" />
-                </span>
-              </summary>
-              <p className="-mt-1 max-w-xl pb-5 pr-12 text-[15px] leading-relaxed text-night/70">{f.a}</p>
-            </details>
-          ))}
+        <div className="lg:py-4">
+          <h2 className={`rv rv-mask ${TITLE}`}>Before you start</h2>
+          <div className="mt-8 lg:mt-12">
+            {FAQS.map((f, i) => (
+              <details key={f.q} open={i === 0} name="home-faq" style={{ "--i": i } as CSSProperties} className="rv faq group border-t border-neutral-400 last:border-b [&_summary::-webkit-details-marker]:hidden">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-left text-[18px] font-bold leading-snug transition-colors hover:text-brand-700 lg:py-6 lg:text-[21px]">
+                  {f.q}
+                  <span aria-hidden="true" className="relative h-4 w-4 shrink-0">
+                    <span className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-ink" />
+                    <span className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 rotate-90 bg-ink transition-transform duration-300 group-open:rotate-0" />
+                  </span>
+                </summary>
+                <p className="max-w-xl pb-7 pr-10 text-[17px] leading-relaxed text-neutral-700">{f.a}</p>
+              </details>
+            ))}
+          </div>
         </div>
       </div>
     </Section>

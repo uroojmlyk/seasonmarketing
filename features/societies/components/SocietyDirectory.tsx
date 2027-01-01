@@ -1,14 +1,15 @@
 // FILE PATH: features/societies/components/SocietyDirectory.tsx   (REPLACE)
-// Societies list: header par chadha hua toolbar (search, approval filter ginti ke saath, sort),
-// NOC rangon ka matlab, phir cards. Sab browser me, foran. City filter URL me (page.tsx).
+// Societies ki qeemat-list: upar talash, approval filter (ginti ke saath) aur tarteeb, neeche har society ek chauri qatar me:
+// tasveer, naam, plot sizes, shuru ki qeemat, NOC. Sab aamne saamne, taake muqabla asaan ho.
+// Sab browser me, foran. City filter URL me (page.tsx).
 "use client";
 
 import { useMemo, useState } from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowDownAZ, faChevronDown, faMagnifyingGlass, faXmark } from "@fortawesome/free-solid-svg-icons";
+import Image from "next/image";
+import Link from "next/link";
 import type { NocState, SocietyMeta } from "@/lib/constants/societies/types";
-import { SocietyCard } from "./SocietyCard";
-import { NOC_ACCENT } from "./SocietyUI";
+import { coverOf } from "@/lib/constants/societies/covers";
+import { NOC_ACCENT, expandUnits } from "./SocietyUI";
 
 const STATUS: { id: "all" | "approved" | "pending"; label: string; short: string; match: (s: NocState) => boolean }[] = [
   { id: "all", label: "All", short: "All", match: () => true },
@@ -56,85 +57,55 @@ export function SocietyDirectory({ list, showCity }: { list: SocietyMeta[]; show
 
   return (
     <>
-      {/* Cards halke se neeche se upar aate hain (motion band ho to nahi) */}
-      <style>{`
-        @keyframes socIn { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
-        .soc-in { animation: socIn .55s cubic-bezier(.2,.7,.2,1) both; }
-        @media (prefers-reduced-motion: reduce) { .soc-in { animation: none; } }
-      `}</style>
-      {/* Toolbar: header par chadha hua safed card */}
-      <div className="relative z-10 -mt-12 rounded-[22px] bg-white p-3 shadow-[0_30px_60px_-30px_rgba(15,19,17,0.35)] ring-1 ring-night/[0.06] sm:p-4">
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-          <label className="relative block min-w-0 flex-1">
-            <span className="sr-only">Search societies</span>
-            <FontAwesomeIcon icon={faMagnifyingGlass} className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-500" />
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Search by name, plot size or authority"
-              className="h-12 w-full rounded-xl bg-[#f7f5f1] pl-11 pr-10 text-[15px] text-night outline-none ring-1 ring-transparent transition-[box-shadow,background-color] placeholder:text-night/45 hover:bg-[#f2efe9] focus:bg-white focus:ring-2 focus:ring-brand-500"
-            />
-            {q && (
-              <button type="button" onClick={() => setQ("")} aria-label="Clear search" className="absolute right-3 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full text-night/50 hover:bg-stone">
-                <FontAwesomeIcon icon={faXmark} className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </label>
-
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            {/* Approval filter: ek joda hua segmented control, har option ke saath ginti */}
-            <div role="radiogroup" aria-label="Approval status" className="flex rounded-xl bg-[#f7f5f1] p-1">
-              {STATUS.map((st) => {
-                const on = status === st.id;
-                return (
-                  <button
-                    key={st.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={on}
-                    onClick={() => setStatus(st.id)}
-                    className={`inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-2 text-[13.5px] font-semibold transition-[background-color,color,box-shadow] duration-200 sm:flex-none sm:px-3.5 ${
-                      on ? "bg-brand-500 text-white shadow-[0_8px_18px_-8px_rgba(255,106,0,0.85)]" : "text-night/65 hover:bg-white hover:text-brand-700"
-                    }`}
-                  >
-                    <span className="sm:hidden">{st.short}</span>
-                    <span className="hidden sm:inline">{st.label}</span>
-                    <span className={`rounded-full px-1.5 text-[11.5px] tabular-nums ${on ? "bg-white/25 text-white" : "bg-night/[0.06] text-night/55"}`}>{counts[st.id]}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Sort */}
-            <label className="relative block">
-              <span className="sr-only">Sort societies</span>
-              <FontAwesomeIcon icon={faArrowDownAZ} className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-night/45" />
-              <select
-                value={sort}
-                onChange={(e) => setSort(e.target.value as SortId)}
-                className="h-12 w-full cursor-pointer appearance-none rounded-xl bg-[#f7f5f1] pl-10 pr-9 text-[14px] font-semibold text-night outline-none transition-colors hover:bg-[#f2efe9] focus:ring-2 focus:ring-brand-500 sm:w-[180px]"
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <label className="block min-w-0 flex-1">
+          <span className="sr-only">Search societies</span>
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder="Search by name, plot size or authority"
+            className="h-14 w-full rounded-xl bg-neutral-100 px-5 text-[17px] font-semibold text-ink outline-none transition-colors placeholder:font-medium placeholder:text-neutral-600 hover:bg-neutral-200 focus:bg-white focus:ring-2 focus:ring-brand-500"
+          />
+        </label>
+        <div role="radiogroup" aria-label="Approval status" className="flex h-14 rounded-xl bg-neutral-100 p-1.5">
+          {STATUS.map((st) => {
+            const on = status === st.id;
+            return (
+              <button
+                key={st.id}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => setStatus(st.id)}
+                className={`flex-1 whitespace-nowrap rounded-lg px-3 text-[15px] font-bold transition-colors duration-200 sm:px-5 sm:text-[16px] lg:flex-none ${on ? "bg-ink text-white" : "text-neutral-800 hover:text-brand-700"}`}
               >
-                {SORTS.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-              <FontAwesomeIcon icon={faChevronDown} className="pointer-events-none absolute right-3.5 top-1/2 h-3 w-3 -translate-y-1/2 text-night/45" />
-            </label>
-          </div>
+                <span className="sm:hidden">{st.short}</span>
+                <span className="hidden sm:inline">{st.label}</span> {counts[st.id]}
+              </button>
+            );
+          })}
         </div>
+        <label className="block">
+          <span className="sr-only">Sort societies</span>
+          <select value={sort} onChange={(e) => setSort(e.target.value as SortId)} className="h-14 w-full cursor-pointer rounded-xl bg-neutral-100 px-4 text-[16px] font-bold text-ink outline-none transition-colors hover:bg-neutral-200 focus:ring-2 focus:ring-brand-500 lg:w-auto">
+            {SORTS.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
-      {/* Ginti + NOC rangon ka matlab */}
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-[14px] text-night/65" aria-live="polite">
-          Showing <span className="font-semibold text-night">{shown.length}</span> of {list.length} societies
+      <div className="mt-10 flex flex-col gap-3 border-b-2 border-ink pb-4 text-[15px] text-neutral-800 lg:mt-16 lg:flex-row lg:items-center lg:justify-between lg:text-[16px]">
+        <p aria-live="polite">
+          <span className="font-bold text-ink">{shown.length}</span> of {list.length} societies
         </p>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-[12.5px] text-night/60" aria-label="What the colours mean">
+        <ul className="flex flex-wrap gap-x-6 gap-y-1.5" aria-label="What the colours mean">
           {LEGEND.map((l) => (
-            <li key={l.state} className="inline-flex items-center gap-1.5">
-              <span className="h-2.5 w-2.5 rounded-full" style={{ background: NOC_ACCENT[l.state] }} />
+            <li key={l.state} className="inline-flex items-center gap-2">
+              <span className="h-3 w-3 rounded-full" style={{ background: NOC_ACCENT[l.state] }} />
               {l.label}
             </li>
           ))}
@@ -142,9 +113,9 @@ export function SocietyDirectory({ list, showCity }: { list: SocietyMeta[]; show
       </div>
 
       {shown.length === 0 ? (
-        <div className="mt-4 rounded-[22px] border border-dashed border-night/20 bg-white px-6 py-14 text-center">
-          <p className="font-semibold text-night">No society matches that search.</p>
-          <p className="mt-1 text-sm text-night/60">Try another name, or clear the filters.</p>
+        <div className="py-20">
+          <p className="font-wide text-[2rem] leading-tight text-ink">No society matches that search</p>
+          <p className="mt-2 text-[17px] text-neutral-800">Try another name, or clear the filters.</p>
           <button
             type="button"
             onClick={() => {
@@ -152,20 +123,62 @@ export function SocietyDirectory({ list, showCity }: { list: SocietyMeta[]; show
               setStatus("all");
               setSort("az");
             }}
-            className="mt-5 h-10 rounded-full bg-brand-500 px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-600"
+            className="mt-7 h-13 rounded-xl bg-ink px-7 text-[16px] font-bold text-white transition-colors hover:bg-brand-500"
           >
             Clear filters
           </button>
         </div>
       ) : (
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">
+        <ul>
           {shown.map((s, i) => (
-            <div key={s.slug} className="soc-in h-full" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}>
-              <SocietyCard society={s} showCity={showCity} priority={i < 4} />
-            </div>
+            <SocietyRow key={s.slug} society={s} showCity={showCity} priority={i < 4} />
           ))}
-        </div>
+        </ul>
       )}
     </>
+  );
+}
+
+/** Lamba NOC label (number ke saath) chhota: "LDA approved · LDA/DMP-I/1683" -> "LDA approved" */
+const shortNoc = (label: string) => label.split("\u00b7")[0].split("(")[0].trim();
+
+function SocietyRow({ society, showCity, priority }: { society: SocietyMeta; showCity: boolean; priority: boolean }) {
+  const cover = coverOf(society.slug);
+  return (
+    <li className="border-b border-neutral-300">
+      <Link
+        href={`/societies/${society.slug}`}
+        className="group grid grid-cols-[112px_minmax(0,1fr)] gap-x-4 py-5 outline-none focus-visible:ring-2 focus-visible:ring-brand-500 sm:grid-cols-[220px_minmax(0,1fr)] sm:gap-x-8 lg:grid-cols-[232px_minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,0.9fr)] lg:items-center lg:gap-x-10 lg:py-5"
+      >
+        <span className="relative row-span-3 block aspect-square overflow-hidden rounded-xl bg-neutral-200 sm:aspect-[16/11] lg:row-span-1">
+          {cover && (
+            <Image
+              src={cover.card}
+              alt={cover.photo ? `${society.name}: ${cover.label}` : `${cover.label}, not ${society.name} itself`}
+              fill
+              sizes="232px"
+              priority={priority}
+              className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
+            />
+          )}
+          {cover && !cover.photo && <span className="absolute bottom-0 left-0 bg-black/65 px-2 py-0.5 text-[12px] text-white">{cover.label}</span>}
+        </span>
+        <span className="block min-w-0">
+          <span className="block break-words font-wide text-[1.375rem] leading-[1.08] text-ink transition-colors group-hover:text-brand-700 sm:text-[1.75rem] lg:text-[2.25rem]">{society.name}</span>
+          <span className="mt-1.5 block text-[15px] leading-snug text-neutral-700 lg:mt-2.5 lg:text-[16px]">
+            {showCity && `${society.cityLabel}. `}
+            {expandUnits(society.sizes)}
+          </span>
+        </span>
+        <span className="mt-3 block lg:mt-0">
+          <span className="block text-[14px] text-neutral-700 lg:text-[15px]">{expandUnits(society.startsFrom.label)}</span>
+          <span className="block font-wide text-[1.25rem] leading-tight tabular-nums text-ink lg:mt-1 lg:text-[1.625rem]">{society.startsFrom.value}</span>
+        </span>
+        <span className="mt-2 flex items-start gap-2.5 text-[15px] font-semibold leading-snug text-ink lg:mt-0 lg:text-[16px]">
+          <span aria-hidden="true" className="mt-[5px] h-3 w-3 shrink-0 rounded-full" style={{ background: NOC_ACCENT[society.nocState] }} />
+          {shortNoc(society.nocLabel)}
+        </span>
+      </Link>
+    </li>
   );
 }

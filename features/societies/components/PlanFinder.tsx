@@ -206,7 +206,7 @@ export function PlanFinder({ societyName, blocks, updated }: { societyName: stri
   const many = blocks.length > 1;
 
   return (
-    <div ref={root} className="scroll-mt-28 overflow-hidden rounded-[22px] bg-white shadow-[0_24px_60px_-32px_rgba(15,19,17,0.45)] ring-1 ring-night/10">
+    <div ref={root} className="scroll-mt-28 overflow-hidden rounded-xl bg-white shadow-[0_24px_60px_-32px_rgba(15,19,17,0.45)] ring-1 ring-night/10">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-night/10 px-4 py-4 sm:px-6">
         <h2 className="font-wide text-[1.25rem] font-semibold text-night sm:text-[1.45rem]">Prices and payment plan</h2>
         <p className="text-[13px] text-night/60">

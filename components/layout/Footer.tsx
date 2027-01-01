@@ -1,25 +1,25 @@
 // FILE PATH: components/layout/Footer.tsx   (REPLACE)
+// 1) Rabta: call, WhatsApp, daftar. Khule likhe hue, hover par sirf neeche patli lakeer (koi dabba ya narangi rang nahi).
+// 2) Logo + kaam ke links.   3) Neeche ki patti: qanooni links aur copyright.
 import Link from "next/link";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import BrandLogo from "@/components/ui/BrandLogo";
-import { 
-  faClock, faEnvelope, faPhone,
-  faGlobe, faShareNodes, faUserGroup, faCircleInfo
-} from "@fortawesome/free-solid-svg-icons";
 import { SITE } from "@/lib/constants/site";
+import { whatsappLink } from "@/lib/constants/season";
 
-const columns = [
+const COLUMNS = [
   {
-    title: "Explore",
+    title: "Find property",
     links: [
-      { label: "Buy Property", href: "/properties?intent=buy" },
-      { label: "Rent Property", href: "/properties?intent=rent" },
-      { label: "Sell or Rent Out", href: "/sell" },
-      { label: "All Properties", href: "/properties" },
+      { label: "Homes for sale", href: "/properties?intent=buy&category=homes" },
+      { label: "Homes for rent", href: "/properties?intent=rent&category=homes" },
+      { label: "Plots", href: "/properties?intent=buy&category=plots" },
+      { label: "Shops and offices", href: "/properties?intent=buy&category=commercial" },
+      { label: "Housing societies", href: "/societies" },
+      { label: "Search on map", href: "/map-search" },
     ],
   },
   {
-    title: "Popular Cities",
+    title: "Cities",
     links: [
       { label: "Lahore", href: "/areas/lahore" },
       { label: "Karachi", href: "/areas/karachi" },
@@ -29,120 +29,128 @@ const columns = [
     ],
   },
   {
-    title: "Company",
+    title: "Sell and earn",
     links: [
-      { label: "About Us", href: "/about" },
-      { label: "Contact", href: "/contact" },
-      { label: "Help and Safety", href: "/help" },
-      { label: "Report a Listing", href: "/help#report" },
-      { label: "Sign in", href: "/sign-in" },
-      { label: "Create Account", href: "/register" },
+      { label: "Post a property", href: "/dashboard/listings/new" },
+      { label: "Join as an agent", href: "/register" },
+      { label: "Advertise with us", href: "/advertise" },
+      { label: "Find an agent", href: "/agents" },
     ],
   },
   {
-    title: "Legal",
+    title: "Season Marketing",
     links: [
-      { label: "Terms of Use", href: "/legal/terms" },
-      { label: "Privacy Notice", href: "/legal/privacy" },
-      { label: "Cookie Notice", href: "/legal/cookies" },
-      { label: "Listing Rules", href: "/legal/listing-rules" },
-      { label: "Paid Promotion Terms", href: "/legal/paid-promotion" },
-      { label: "Refund Policy", href: "/legal/refunds" },
+      { label: "About us", href: "/about" },
+      { label: "Contact", href: "/contact" },
+      { label: "Help and safety", href: "/help" },
+      { label: "Report a listing", href: "/help#report" },
+      { label: "Sign in", href: "/sign-in" },
     ],
   },
+];
+
+const LEGAL = [
+  { label: "Terms", href: "/legal/terms" },
+  { label: "Privacy", href: "/legal/privacy" },
+  { label: "Cookies", href: "/legal/cookies" },
+  { label: "Listing rules", href: "/legal/listing-rules" },
+  { label: "Paid promotion", href: "/legal/paid-promotion" },
+  { label: "Refunds", href: "/legal/refunds" },
 ];
 
 // Jis account ka asli link yahan likh dein sirf woh nazar aata hai ("#" wale chhupe rehte hain)
 const SOCIALS = [
-  { label: "Facebook", href: "#", icon: faGlobe },
-  { label: "Instagram", href: "#", icon: faShareNodes },
-  { label: "Twitter", href: "#", icon: faUserGroup },
-  { label: "LinkedIn", href: "#", icon: faCircleInfo },
+  { label: "Facebook", href: "#" },
+  { label: "Instagram", href: "#" },
+  { label: "YouTube", href: "#" },
+  { label: "LinkedIn", href: "#" },
 ];
 
 export default function Footer() {
+  const phone = SITE.phone.replace(/^\+92(\d{3})(\d{7})$/, "0$1 $2");
+  const socials = SOCIALS.filter((x) => x.href !== "#");
+  const contact = [
+    { label: "Call us", value: phone, note: SITE.supportHours.replace(" (PKT)", ""), href: SITE.phoneHref },
+    { label: "WhatsApp", value: "Send a message", note: "The fastest way to reach us", href: whatsappLink("Hello, I need help."), ext: true },
+    { label: "Visit our office", value: "G-15/3, Islamabad", note: "Office 181, Main Double Road", href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SITE.address)}`, ext: true },
+  ];
   return (
-    <footer className="bg-ink text-neutral-400">
-      <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+    <footer className="bg-ink text-white">
+      <div className="mx-auto max-w-7xl px-4 pt-12 sm:px-6 lg:px-8 lg:pt-20">
+        {/* 1. Rabta */}
+        <ul className="grid gap-y-9 border-b border-white/20 pb-12 md:grid-cols-3 md:gap-x-10 lg:pb-16">
+          {contact.map((c) => (
+            <li key={c.label}>
+              <span className="block text-[15px] font-semibold text-white/75">{c.label}</span>
+              <a
+                href={c.href}
+                {...(c.ext ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+                className="mt-1.5 inline-block whitespace-nowrap bg-[linear-gradient(currentColor,currentColor)] bg-[length:0%_2px] bg-[position:0_100%] bg-no-repeat pb-1 font-wide text-[1.625rem] leading-tight transition-[background-size,color] duration-300 hover:bg-[length:100%_2px] hover:text-brand-400 focus-visible:bg-[length:100%_2px] md:text-[1.375rem] lg:text-[1.875rem]"
+              >
+                {c.value}
+              </a>
+              <span className="mt-1 block text-[15px] text-white/75">{c.note}</span>
+            </li>
+          ))}
+        </ul>
 
-        {/* Main Grid: mobile 2 col, tablet 4 col, desktop 6 col */}
-        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 md:gap-x-8 md:gap-y-12 lg:grid-cols-6">
-
-          {/* Brand & Info */}
-          <div className="col-span-2 md:col-span-4 lg:col-span-2">
-            {/* Logo */}
-            <Link href="/" aria-label="Season Marketing home" className="inline-flex text-white">
-              <BrandLogo variant="stack" className="h-[76px]" />
+        {/* 2. Logo + links */}
+        <div className="grid gap-12 py-14 lg:grid-cols-[1.25fr_3fr] lg:gap-16 lg:py-20">
+          <div>
+            <Link href="/" aria-label="Season Marketing home" className="inline-block">
+              <BrandLogo className="h-[58px] sm:h-[68px] lg:h-[84px]" />
             </Link>
-
-            <p className="mt-5 max-w-sm text-sm leading-relaxed text-neutral-400">
-              A nationwide property marketplace for Pakistan. Discover, compare, list and enquire about homes,
-              plots, commercial spaces and new projects.
-            </p>
-
-            {/* Contact Info */}
-            <div className="mt-6 space-y-3 text-sm">
-              <a href={`mailto:${SITE.email}`} className="flex items-center gap-3 transition-colors hover:text-white">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/5">
-                  <FontAwesomeIcon icon={faEnvelope} className="!h-3.5 text-brand-500" />
-                </span>
-                <span className="min-w-0 break-words">{SITE.email}</span>
-              </a>
-              <a href={SITE.phoneHref} className="flex items-center gap-3 transition-colors hover:text-white">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/5">
-                  <FontAwesomeIcon icon={faPhone} className="!h-3.5 text-brand-500" />
-                </span>
-                <span className="min-w-0">{SITE.phone}</span>
-              </a>
-              <p className="flex items-center gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/5">
-                  <FontAwesomeIcon icon={faClock} className="!h-3.5 text-brand-500" />
-                </span>
-                <span className="min-w-0">Support: {SITE.supportHours}</span>
-              </p>
-            </div>
-
-            {/* Social Media */}
-            <div className="mt-6 flex items-center gap-2">
-              {SOCIALS.filter((x) => x.href !== "#").map((social) => (
-                <a
-                  key={social.label}
-                  href={social.href}
-                  aria-label={social.label}
-                  className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/5 text-neutral-400 transition-colors hover:bg-brand-500 hover:text-white"
-                >
-                  <FontAwesomeIcon icon={social.icon} className="!h-4" />
-                </a>
-              ))}
-            </div>
-          </div>
-
-          {/* Links Columns */}
-          {columns.map((col) => (
-            <div key={col.title} className="min-w-0">
-              <h4 className="mb-3 text-sm font-bold uppercase tracking-wider text-white sm:mb-4">{col.title}</h4>
-              <ul className="space-y-1 text-sm">
-                {col.links.map((link) => (
-                  <li key={link.label}>
-                    <Link href={link.href} prefetch={false} className="inline-block py-1.5 transition-colors hover:text-brand-400">
-                      {link.label}
-                    </Link>
+            <p className="mt-6 max-w-[280px] text-[16px] leading-relaxed text-white/75">Buy, rent and sell property across Pakistan.</p>
+            <a href={`mailto:${SITE.email}`} className="mt-4 inline-block text-[16px] font-semibold underline decoration-brand-500 decoration-2 underline-offset-[6px] hover:text-brand-400">
+              {SITE.email}
+            </a>
+            {socials.length > 0 && (
+              <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-[15px]">
+                {socials.map((x) => (
+                  <li key={x.label}>
+                    <a href={x.href} target="_blank" rel="noopener noreferrer" className="text-white/75 hover:text-brand-400">
+                      {x.label}
+                    </a>
                   </li>
                 ))}
               </ul>
-            </div>
-          ))}
+            )}
+          </div>
+          <nav aria-label="Footer" className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4">
+            {COLUMNS.map((col) => (
+              <div key={col.title} className="min-w-0">
+                <h3 className="border-b border-white/20 pb-3 text-[16px] font-bold">{col.title}</h3>
+                <ul className="mt-3 text-[15.5px]">
+                  {col.links.map((l) => (
+                    <li key={l.label}>
+                      <Link href={l.href} prefetch={false} className="block py-[7px] text-white/75 transition-[color,transform] duration-300 hover:translate-x-1 hover:text-brand-400">
+                        {l.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </nav>
         </div>
+      </div>
 
-        {/* Bottom Bar */}
-        <div className="mt-12 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs leading-relaxed sm:mt-14 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
-          <p className="text-neutral-500">
-            &copy; 2026 {SITE.name}. All rights reserved.
-          </p>
-          <p className="max-w-xl text-neutral-500 sm:text-right">
-            Listing presence on this platform is not government approval or title certification. Always verify
-            documents independently before any payment.
-          </p>
+      {/* 3. Neeche ki patti */}
+      <div className="border-t border-white/20">
+        <div className="mx-auto max-w-7xl px-4 py-6 text-[14px] leading-relaxed text-white/70 sm:px-6 lg:px-8">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+            <ul className="flex flex-wrap gap-x-6 gap-y-2">
+              {LEGAL.map((l) => (
+                <li key={l.label}>
+                  <Link href={l.href} prefetch={false} className="hover:text-brand-400">
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <p className="shrink-0">&copy; 2027 {SITE.name}</p>
+          </div>
+          <p className="mt-4">A listing here is not government approval or proof of ownership. Check the original papers before you pay.</p>
         </div>
       </div>
     </footer>

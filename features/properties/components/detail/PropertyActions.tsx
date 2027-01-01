@@ -1,9 +1,8 @@
+// FILE PATH: features/properties/components/detail/PropertyActions.tsx   (REPLACE)
 "use client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCheck, faFlag, faHeart, faShareNodes } from "@fortawesome/free-solid-svg-icons";
 
 export default function PropertyActions({ slug, title }: { slug: string; title: string }) {
   const [saved, setSaved] = useState(false);
@@ -49,20 +48,17 @@ export default function PropertyActions({ slug, title }: { slug: string; title: 
   };
 
   const btn =
-    "inline-flex h-10 items-center gap-2 rounded-full bg-white px-4 text-xs font-bold text-ink shadow-sm ring-1 ring-neutral-200 transition-colors hover:bg-neutral-100 sm:text-sm";
+    "py-1 text-[16px] font-bold text-ink underline decoration-brand-500 decoration-2 underline-offset-[6px] transition-colors hover:text-brand-700";
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-6">
       <button type="button" onClick={share} className={btn}>
-        <FontAwesomeIcon icon={copied ? faCheck : faShareNodes} className="!h-3.5 !w-3.5 text-brand-500" />
         {copied ? "Link copied" : "Share"}
       </button>
       <button type="button" onClick={toggleSave} aria-pressed={saved} className={btn}>
-        <FontAwesomeIcon icon={faHeart} className={`!h-3.5 !w-3.5 ${saved ? "text-brand-500" : "text-neutral-400"}`} />
         {saved ? "Saved" : "Save"}
       </button>
-      <Link href={`/contact?topic=report-listing&ref=${slug}`} className={btn}>
-        <FontAwesomeIcon icon={faFlag} className="!h-3.5 !w-3.5 text-neutral-400" />
+      <Link href={`/contact?category=report-scam&ref=${slug}`} className={btn}>
         Report
       </Link>
     </div>

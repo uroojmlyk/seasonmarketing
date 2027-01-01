@@ -1,0 +1,96 @@
+/* FILE PATH: components/ui/glass.css   (REPLACE)
+   Sheesha (iPhone jaisa): peeche ka manzar dhundla nazar aata hai, kinara chamakta hai, aur mouse jahan jaye wahan
+   narm roshni sath chalti hai. Istemal: className="glass" + onPointerMove={glassMove} (components/ui/glass.ts). */
+.glass {
+  --mx: 30%;
+  --my: 0%;
+  /* position yahan jaan boojh kar nahi: jahan lagao wahan ki absolute / fixed class chalti rahe */
+  contain: layout;
+  color: #fff;
+  background: linear-gradient(140deg, rgba(40, 44, 54, 0.46), rgba(12, 14, 20, 0.4));
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+  backdrop-filter: blur(18px) saturate(170%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -14px 28px -20px rgba(255, 255, 255, 0.24),
+    0 18px 44px -22px rgba(0, 0, 0, 0.6);
+}
+.glass::before,
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+/* mouse ke neeche roshni */
+.glass::before {
+  background: radial-gradient(260px circle at var(--mx) var(--my), rgba(255, 255, 255, 0.24), transparent 68%);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.glass:hover::before,
+.glass:focus-within::before {
+  opacity: 1;
+}
+/* Navbar: tairti hui patti. Inner pages par gehra sheesha (safed page par bhi text saaf), home hero par halka */
+.glass-nav {
+  background: linear-gradient(140deg, rgba(18, 19, 25, 0.84), rgba(8, 9, 13, 0.88));
+  transition: background-color 0.5s ease, box-shadow 0.5s ease;
+}
+.glass-nav-clear { background: linear-gradient(140deg, rgba(40, 44, 54, 0.34), rgba(12, 14, 20, 0.3)); }
+/* Mobile menu: poori screen ka sheesha, upar se narmi se utarta hai */
+.glass-menu {
+  background: linear-gradient(170deg, rgba(20, 22, 30, 0.72), rgba(6, 7, 11, 0.86));
+  -webkit-backdrop-filter: blur(30px) saturate(170%);
+  backdrop-filter: blur(30px) saturate(170%);
+  clip-path: inset(0 0 100% 0);
+  visibility: hidden;
+  transition: clip-path 0.55s cubic-bezier(0.22, 1, 0.3, 1), visibility 0s 0.55s;
+}
+.glass-menu.is-open { clip-path: inset(0); visibility: visible; transition: clip-path 0.55s cubic-bezier(0.22, 1, 0.3, 1), visibility 0s; }
+.glass-menu-row { opacity: 0; transform: translateY(14px); transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.3, 1); }
+.is-open .glass-menu-row { opacity: 1; transform: none; }
+
+/* kinare par aahista ghoomti chamak */
+.glass-live::after {
+  padding: 1px;
+  background: conic-gradient(from var(--spin, 0deg), transparent 0 62%, rgba(255, 255, 255, 0.85) 74%, rgba(255, 150, 70, 0.9) 80%, transparent 90%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: glass-spin 9s linear infinite;
+}
+@property --spin {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes glass-spin {
+  to { --spin: 360deg; }
+}
+/* sheeshe ke andar ke button: dabane par halka sa dabte hain */
+.glass-btn {
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  transition: background-color 0.3s ease, transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1), box-shadow 0.3s ease;
+}
+.glass-btn:hover { background: rgba(255, 255, 255, 0.24); }
+.glass-btn:active { transform: scale(0.95); }
+.glass-btn[aria-pressed="true"],
+.glass-btn[aria-current="true"] { background: #ff6a00; box-shadow: none; }
+
+/* kamra / manzil badalte waqt naam narmi se aata hai */
+.glass-in { animation: glass-in 0.5s cubic-bezier(0.2, 0.75, 0.15, 1) both; }
+@keyframes glass-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-live::after, .glass-in { animation: none; }
+  .glass-btn, .glass-menu, .glass-menu-row { transition: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .glass-nav, .glass-menu { background: rgba(12, 14, 20, 0.94); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}

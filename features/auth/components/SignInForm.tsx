@@ -7,7 +7,7 @@ import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowRight, faCircleCheck, faEnvelope, faEye, faEyeSlash, faLock } from "@fortawesome/free-solid-svg-icons";
+import { faArrowRight,  faEnvelope, faEye, faEyeSlash, faLock } from "@fortawesome/free-solid-svg-icons";
 import { Alert, AuthCard, PrimaryButton } from "./AuthUI";
 import { F, In } from "./enrolment/EnrolUI";
 
@@ -84,10 +84,7 @@ export default function SignInForm() {
       aside={
         <ul className="hidden space-y-3 lg:block">
           {POINTS.map((p) => (
-            <li key={p} className="flex items-center gap-3 text-[15px] text-white/85">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-500/20">
-                <FontAwesomeIcon icon={faCircleCheck} className="h-3.5 w-3.5 text-brand-400" />
-              </span>
+            <li key={p} className="border-t border-white/20 py-3 text-[16px] font-semibold text-white">
               {p}
             </li>
           ))}

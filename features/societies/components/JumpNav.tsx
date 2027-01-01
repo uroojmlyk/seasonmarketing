@@ -38,15 +38,15 @@ export function JumpNav({
   }, [items]);
 
   return (
-    <div className="sticky top-14 z-30 border-b border-night/10 bg-white/90 backdrop-blur-md lg:top-[92px]">
-      <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2.5 sm:px-6 lg:px-8">
+    <div className="sticky top-[78px] z-30 border-b border-night/10 bg-white/90 backdrop-blur-md lg:top-[94px]">
+      <div className="mx-auto flex max-w-7xl items-center gap-2 px-4 py-2.5 sm:px-6 lg:px-8">
         <nav aria-label="Page sections" className="flex min-w-0 flex-1 gap-2 overflow-x-auto [scrollbar-width:none]">
           {items.map((item) => (
             <a
               key={item.id}
               href={`#${item.id}`}
-              className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${
-                active === item.id ? "bg-brand-500 text-white shadow-[0_6px_16px_-6px_rgba(255,106,0,0.8)]" : "text-night/60 hover:bg-brand-50 hover:text-brand-700"
+              className={`shrink-0 whitespace-nowrap px-2.5 py-1.5 text-[15px] font-bold transition-colors ${
+                active === item.id ? "text-brand-700 underline decoration-2 underline-offset-[7px]" : "text-neutral-700 hover:text-ink"
               }`}
             >
               {item.label}
@@ -56,7 +56,7 @@ export function JumpNav({
         {toggle && (
           <Link
             href={toggle.href}
-            className="hidden shrink-0 rounded-full px-3.5 py-1.5 text-[13px] font-semibold text-brand-700 ring-1 ring-brand-200 transition-colors hover:bg-brand-50 md:inline-flex"
+            className="hidden shrink-0 px-2 py-1.5 text-[15px] font-bold text-brand-700 transition-colors hover:text-ink md:inline-flex"
           >
             {toggle.label}
           </Link>

@@ -1,10 +1,10 @@
 // FILE PATH: components/ui/LogoMark.tsx   (REPLACE)
-// Chhota nishan: logo ke "A" wala ghar, akela. Rang currentColor se (jaise text-brand-500).
+// Chhota nishan: "S" jis ke upar chhat hai, akela. Rang currentColor se (jaise text-brand-500).
 // Poora naam chahiye to BrandLogo use karein. Yahi nishan app icon aur favicon me hai.
 export default function LogoMark({ className = "" }: { className?: string }) {
   return (
-    <svg viewBox="-41 -141.4 144 144.4" aria-hidden="true" focusable="false" className={className}>
-      <path d="M0 0V-98.8L31 -138.4L62 -98.8V0H42.2V-40H19.8V0ZM18.8 -88.8h10.5v10.5h-10.5ZM18.8 -74.9h10.5v10.5h-10.5ZM32.7 -88.8h10.5v10.5h-10.5ZM32.7 -74.9h10.5v10.5h-10.5Z" fill="currentColor" fillRule="evenodd" />
+    <svg viewBox="-20 -14 140 140" aria-hidden="true" focusable="false" className={className}>
+      <path d="M0 32L50 0L100 32V46H78V44L50 26L22 44V58H100V112H0V92H78V78H0Z" fill="currentColor" />
     </svg>
   );
 }

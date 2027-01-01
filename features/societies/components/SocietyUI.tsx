@@ -12,21 +12,6 @@
 //   seedha kinare pe kat jata tha, tota hua lagta tha).
 
 import type { ReactNode } from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
-import {
-  faBuilding,
-  faChevronDown,
-  faCircleCheck,
-  faCircleQuestion,
-  faClipboardCheck,
-  faHandshake,
-  faHelmetSafety,
-  faLocationDot,
-  faMap,
-  faReceipt,
-  faTree,
-} from "@fortawesome/free-solid-svg-icons";
 import type { Fact, NocState } from "@/lib/constants/societies/types";
 
 /* ---------- Units: M / K ko poora likho (Marla / Kanal) ---------- */
@@ -40,22 +25,9 @@ export function expandUnits(text: string): string {
 
 /* ---------- Section: naam + ek line ka jawab, tap par poori detail ---------- */
 
-const SECTION_ICON: Record<string, IconDefinition> = {
-  legal: faCircleCheck,
-  location: faLocationDot,
-  masterplan: faMap,
-  developer: faBuilding,
-  progress: faHelmetSafety,
-  facilities: faTree,
-  costs: faReceipt,
-  booking: faClipboardCheck,
-  faq: faCircleQuestion,
-  why: faHandshake,
-};
-
 /**
  * Pehle har section poora khula tha aur page bohat lamba ho jata tha. Ab har section ki ek line hai
- * (nishan, naam, chhota jawab), tap karo to poora khulta hai. #legal jaise links khud khol dete hain
+ * (bara naam, chhota jawab, jama ka nishan), tap karo to poora khulta hai. #legal jaise links khud khol dete hain
  * (BlockHashOpener). Saara text HTML me rehta hai.
  */
 export function Section({
@@ -83,21 +55,19 @@ export function Section({
       id={id}
       open={open}
       data-section={index}
-      className="group/sec scroll-mt-44 overflow-hidden rounded-2xl bg-white ring-1 ring-night/10 transition-shadow duration-300 open:shadow-[0_20px_50px_-36px_rgba(15,19,17,0.5)] [&>summary::-webkit-details-marker]:hidden"
+      className="group/sec scroll-mt-44 border-b border-neutral-300 [&>summary::-webkit-details-marker]:hidden"
     >
-      <summary className="flex cursor-pointer list-none items-center gap-4 px-4 py-4 transition-colors hover:bg-[#fff8f2] sm:px-6">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#fff0e3] text-brand-600 transition-colors group-open/sec:bg-brand-500 group-open/sec:text-white">
-          <FontAwesomeIcon icon={SECTION_ICON[id] ?? faCircleCheck} className="h-[18px] w-[18px]" />
+      <summary className="grid cursor-pointer list-none grid-cols-[minmax(0,1fr)_20px] items-center gap-x-6 py-6 outline-none transition-colors hover:text-brand-700 focus-visible:text-brand-700 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)_20px] lg:py-9">
+        <span role="heading" aria-level={2} className="block font-wide text-[1.5rem] leading-[1.08] sm:text-[1.875rem] lg:text-[2.25rem]">
+          {title}
         </span>
-        <span className="min-w-0 flex-1">
-          <span role="heading" aria-level={2} className="block text-[17px] font-semibold leading-snug text-night sm:text-[18px]">
-            {title}
-          </span>
-          {short && <span className="mt-0.5 line-clamp-1 text-[14px] text-night/60">{short}</span>}
+        {short && <span className="line-clamp-2 text-[16px] leading-snug text-neutral-700 max-lg:order-3 max-lg:mt-1.5 lg:text-[18px]">{short}</span>}
+        <span aria-hidden="true" className="relative h-5 w-5 max-lg:row-start-1 max-lg:[grid-column:2] lg:[grid-column:3]">
+          <span className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 bg-brand-500" />
+          <span className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rotate-90 bg-brand-500 transition-transform duration-300 group-open/sec:rotate-0" />
         </span>
-        <FontAwesomeIcon icon={faChevronDown} className="h-3.5 w-3.5 shrink-0 text-night/45 transition-transform duration-300 group-open/sec:rotate-180" />
       </summary>
-      <div className="border-t border-night/[0.08] px-4 pb-6 pt-5 sm:px-6 sm:pb-8">
+      <div className="pb-10 pt-1 lg:pb-16">
         {subtitle && <p className="mb-5 max-w-3xl text-[15px] leading-relaxed text-night/65">{subtitle}</p>}
         {children}
       </div>

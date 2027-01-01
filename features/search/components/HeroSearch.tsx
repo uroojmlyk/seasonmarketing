@@ -2,29 +2,18 @@
 // Main property search (home hero, buy aur rent pages). Ek aam insaan ke liye seedha tareeqa:
 //   1) Buy / Rent / Projects chuno
 //   2) "Where?" me city ya area chuno  ->  Search
-//   3) (Optional) neeche ke chhote filters: Type, Price, Beds, Filters (mobile par Beds "Filters" ke andar)
+//   3) (Optional) usi patti me Type, Price, Beds, More (mobile par Beds "More" ke andar)
+// Koi icon nahi: saaf likhe hue lafz. Kaale background par rakhein (tabs safed hain).
 // Har filter ek professional dropdown hai: desktop par popover, mobile par neeche se bottom sheet.
 // URL params results page (PropertyGrid) ke filters se match karte hain, is liye sab filters kaam karte hain.
 "use client";
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faBed,
-  faCity,
-  faHouse,
-  faKey,
-  faLocationDot,
-  faMagnifyingGlass,
-  faMapLocationDot,
-  faMoneyBillWave,
-  faRotateLeft,
-  faSliders,
-} from "@fortawesome/free-solid-svg-icons";
 import type { Intent } from "@/lib/constants/search";
 import { allProperties } from "@/lib/constants/data";
-import { FilterPopover, Segmented, useFilterMenus } from "./filters/FilterUI";
+import { glassMove } from "@/components/ui/glass";
+import { FilterPopover, useFilterMenus } from "./filters/FilterUI";
 import {
   EMPTY_MORE,
   LocationPanel,
@@ -86,17 +75,17 @@ const LOCALITIES = Array.from(new Map(allProperties.map((p) => [p.location, { na
 
 export default function HeroSearch({
   defaultTab = "buy",
-  compact = false,
   tone = "light",
+  stacked = false,
 }: {
   defaultTab?: Intent;
-  /** Chhota size (home hero): kam unchai, taake peeche ki buildings nazar aayen */
+  /** Purana size (ab har jagah ek hi patti hai) */
   compact?: boolean;
-  /** "dark": home hero par andhera glass panel, hero ke rang se match */
+  /** "dark": khulne wala panel andhera (home hero) */
   tone?: "light" | "dark";
+  /** Home hero: baayen taraf teen qataron wala chhota form (lambi patti nahi) */
+  stacked?: boolean;
 }) {
-  const dark = tone === "dark";
-  const size = compact ? "sm" : "md";
   const router = useRouter();
   const { bind, setOpenId } = useFilterMenus();
   const [tab, setTab] = useState<Intent>(defaultTab);
@@ -187,48 +176,52 @@ export default function HeroSearch({
     router.push(`/map-search?${p.toString()}`);
   };
 
+  const tabs: { value: Intent; label: string }[] = [
+    { value: "buy", label: "Buy" },
+    { value: "rent", label: "Rent" },
+    { value: "project", label: "Projects" },
+  ];
+
   return (
-    <div
-      className={`w-full text-left ${compact ? "rounded-2xl p-2.5" : "rounded-[22px] p-3 sm:p-4"} ${
-        dark
-          ? "bg-[linear-gradient(180deg,rgba(18,18,18,0.72),rgba(10,10,10,0.82))] text-white shadow-[0_30px_80px_-25px_rgba(0,0,0,0.8)] ring-1 ring-white/15 backdrop-blur-xl"
-          : "bg-white text-ink shadow-[0_30px_80px_-25px_rgba(0,0,0,0.6)] ring-1 ring-black/5"
-      }`}
-    >
-      {/* 1. Kya chahiye? */}
-      <div className="flex items-center justify-between gap-2">
-        <Segmented<Intent>
-          value={tab}
-          onChange={pickTab}
-          dark={dark}
-          size={size}
-          options={[
-            { value: "buy", label: "Buy", icon: faHouse },
-            { value: "rent", label: "Rent", icon: faKey },
-            { value: "project", label: "Projects", icon: faCity },
-          ]}
-        />
-        <button
-          type="button"
-          onClick={handleMap}
-          className={`hidden h-9 items-center gap-2 rounded-full px-3 text-sm font-semibold transition-colors sm:inline-flex ${dark ? "text-white hover:bg-white/10" : "text-ink hover:bg-neutral-100"}`}
-        >
-          <FontAwesomeIcon icon={faMapLocationDot} className="h-3.5 w-3.5 text-brand-500" />
-          Map view
+    <div className="w-full text-left">
+      {/* 1. Kya chahiye? Saada likhe hue tabs (kaale background par) */}
+      <div className={`flex items-end justify-between gap-4 text-white ${stacked ? "mb-2.5" : ""}`}>
+        <div role="tablist" aria-label="What do you want?" className={stacked ? "flex gap-5" : "flex gap-6 sm:gap-9"}>
+          {tabs.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.value}
+              onClick={() => pickTab(t.value)}
+              className={`font-bold transition-colors duration-300 ${stacked ? "border-b-2 pb-1.5 text-[15.5px]" : "border-b-[3px] pb-2.5 text-[18px] sm:text-[20px]"} ${tab === t.value ? "border-brand-500" : "border-transparent text-white/75 hover:text-white"}`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={handleMap} className={`font-semibold text-white underline decoration-white/40 underline-offset-[6px] transition-colors hover:decoration-brand-500 ${stacked ? "pb-2 text-[14px]" : "pb-3 text-[15px] sm:text-[17px]"}`}>
+          Search on map
         </button>
       </div>
 
+      {/* 2. Ek hi safed patti: kahan, kya, kitne me, Search */}
       <form onSubmit={handleSearch} noValidate>
-        {/* 2. Kahan? + Search */}
-        <div className={`flex items-stretch gap-2 ${compact ? "mt-2" : "mt-3"}`}>
-          <div className="min-w-0 flex-1">
+        <div
+          onPointerMove={stacked ? glassMove : undefined}
+          className={`grid overflow-hidden ${stacked ? "glass glass-live rounded-2xl [&>div]:border-white/15" : "rounded-lg bg-white text-ink shadow-[0_30px_60px_-30px_rgba(0,0,0,0.7)] [&>div]:border-neutral-200"} ${
+            stacked
+              ? "grid-cols-2 sm:grid-cols-6"
+              : `grid-cols-2 lg:divide-x lg:divide-neutral-200 ${project ? "lg:grid-cols-[1.8fr_1fr_1fr_auto]" : "lg:grid-cols-[1.7fr_1.1fr_1fr_1.1fr_0.9fr_auto]"}`
+          }`}
+        >
+          <div className={`col-span-2 min-w-0 border-b ${stacked ? "sm:col-span-6" : "lg:col-span-1 lg:border-b-0"}`}>
             <FilterPopover
               {...bind("loc")}
-              variant="search"
-              size={size}
+              variant="field"
+              glass={stacked}
               tone={tone}
               label="Where"
-              icon={faLocationDot}
               placeholder="City, area or society"
               value={locationText}
               title="Where do you want to live?"
@@ -250,99 +243,97 @@ export default function HeroSearch({
               />
             </FilterPopover>
           </div>
-          <button
-            type="submit"
-            aria-label="Search"
-            className={`inline-flex shrink-0 items-center justify-center gap-2 bg-brand-500 font-bold text-white transition-colors hover:bg-brand-600 ${
-              compact ? "h-11 rounded-lg px-4 text-sm" : "h-14 rounded-xl px-5 text-base shadow-lg shadow-brand-500/30 sm:px-7"
-            }`}
-          >
-            <FontAwesomeIcon icon={faMagnifyingGlass} className="h-4 w-4" />
-            <span className="hidden sm:inline">Search</span>
-          </button>
-        </div>
-
-        {/* 3. Optional filters */}
-        <div className={`flex items-center overflow-x-auto [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 [&::-webkit-scrollbar]:hidden ${compact ? "-mx-2.5 mt-2 gap-1.5 px-2.5" : "-mx-3 mt-3 gap-2 px-3 pb-0.5"}`}>
           {!project && (
-            <FilterPopover {...bind("type")} variant="pill" size={size} tone={tone} label="Property type" shortLabel="Type" icon={faHouse} placeholder="Property type" value={typeText(category)} title="Property type" width={420} onClear={() => setCategory("")}>
-              <TypePanel groups={TYPE_GROUPS} value={category} onChange={setCategory} />
-            </FilterPopover>
+            <div className={`min-w-0 border-b border-r ${stacked ? "sm:col-span-2" : "lg:border-b-0"}`}>
+              <FilterPopover {...bind("type")} variant="field" glass={stacked} tone={tone} label="Type" placeholder="Any type" value={typeText(category)} title="Property type" width={420} onClear={() => setCategory("")}>
+                <TypePanel groups={TYPE_GROUPS} value={category} onChange={setCategory} />
+              </FilterPopover>
+            </div>
           )}
-          <FilterPopover
-            {...bind("price")}
-            variant="pill" size={size} tone={tone}
-            label={rent ? "Rent" : "Price"}
-            icon={faMoneyBillWave}
-            placeholder="Price"
-            value={priceText(minPrice, maxPrice, rent)}
-            title={rent ? "Monthly rent (PKR)" : "Price range (PKR)"}
-            width={420}
-            onClear={() => {
-              setMinPrice("");
-              setMaxPrice("");
-            }}
-          >
-            <PricePanel rent={rent} min={minPrice} max={maxPrice} setMin={setMinPrice} setMax={setMaxPrice} />
-          </FilterPopover>
-          {!project && (
+          <div className={`min-w-0 border-b ${stacked ? (project ? "border-r sm:col-span-3" : "sm:col-span-2 sm:border-r") : `lg:border-b-0 ${project ? "border-r" : ""}`}`}>
             <FilterPopover
-              {...bind("rooms")}
-              variant="pill" size={size} tone={tone}
-              wrapperClassName="hidden sm:block"
-              label="Beds"
-              icon={faBed}
-              placeholder="Beds & baths"
-              value={roomsText(beds, baths)}
-              title="Bedrooms and bathrooms"
+              {...bind("price")}
+              variant="field"
+              glass={stacked}
+              tone={tone}
+              label={rent ? "Rent" : "Price"}
+              placeholder="Any price"
+              value={priceText(minPrice, maxPrice, rent)}
+              title={rent ? "Monthly rent (PKR)" : "Price range (PKR)"}
               width={420}
               onClear={() => {
+                setMinPrice("");
+                setMaxPrice("");
+              }}
+            >
+              <PricePanel rent={rent} min={minPrice} max={maxPrice} setMin={setMinPrice} setMax={setMaxPrice} />
+            </FilterPopover>
+          </div>
+          {!project && (
+            <div className={stacked ? "hidden min-w-0 border-b sm:col-span-2 sm:block" : "hidden min-w-0 lg:block"}>
+              <FilterPopover
+                {...bind("rooms")}
+                variant="field"
+                glass={stacked}
+                tone={tone}
+                label="Beds and baths"
+                placeholder="Any"
+                value={roomsText(beds, baths)}
+                title="Bedrooms and bathrooms"
+                width={420}
+                onClear={() => {
+                  setBeds("");
+                  setBaths("");
+                }}
+              >
+                <RoomsPanel beds={beds} setBeds={setBeds} baths={baths} setBaths={setBaths} />
+              </FilterPopover>
+            </div>
+          )}
+          <div className={`min-w-0 border-b ${stacked ? (project ? "sm:col-span-3" : "col-span-2 sm:border-b-0") : `lg:border-b-0 ${project ? "" : "col-span-2 max-lg:[&>*]:min-h-0 lg:col-span-1"}`}`}>
+            <FilterPopover
+              {...bind("more")}
+              variant="field"
+              glass={stacked}
+              tone={tone}
+              label="More"
+              placeholder="All filters"
+              badge={extra + (beds || baths ? 1 : 0)}
+              title="All filters"
+              width={500}
+              onClear={() => {
+                setMoreState(EMPTY_MORE);
                 setBeds("");
                 setBaths("");
               }}
             >
-              <RoomsPanel beds={beds} setBeds={setBeds} baths={baths} setBaths={setBaths} />
+              {/* Mobile par Beds ka alag khana nahi, is liye yahan */}
+              {!project && (
+                <div className={`mb-6 border-b border-neutral-100 pb-6 ${stacked ? "sm:hidden" : "lg:hidden"}`}>
+                  <RoomsPanel beds={beds} setBeds={setBeds} baths={baths} setBaths={setBaths} />
+                </div>
+              )}
+              <MorePanel values={more} set={setMore} rent={rent} />
             </FilterPopover>
-          )}
-          <FilterPopover
-            {...bind("more")}
-            variant="pill" size={size} tone={tone}
-            label="Filters"
-            icon={faSliders}
-            placeholder="Filters"
-            badge={extra + (beds || baths ? 1 : 0)}
-            title="All filters"
-            width={500}
-            onClear={() => {
-              setMoreState(EMPTY_MORE);
-              setBeds("");
-              setBaths("");
-            }}
-          >
-            {/* Mobile par Beds ka alag button nahi, is liye yahan */}
-            {!project && (
-              <div className="mb-6 border-b border-neutral-100 pb-6 sm:hidden">
-                <RoomsPanel beds={beds} setBeds={setBeds} baths={baths} setBaths={setBaths} />
-              </div>
-            )}
-            <MorePanel values={more} set={setMore} rent={rent} />
-          </FilterPopover>
-          {anyFilter && (
-            <button
-              type="button"
-              onClick={clearFilters}
-              className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-3 font-semibold ${compact ? "text-[13px] sm:h-8" : "text-sm sm:h-11"} ${dark ? "text-brand-400 hover:bg-white/10" : "text-brand-700 hover:bg-brand-50"}`}
-            >
-              <FontAwesomeIcon icon={faRotateLeft} className="h-3 w-3" />
-              Clear
-            </button>
-          )}
+          </div>
+          <button type="submit" className={`col-span-2 bg-brand-500 font-bold text-white transition-colors duration-300 ${stacked ? "min-h-[46px] px-6 text-[15.5px] hover:bg-brand-600" : "min-h-[60px] px-9 text-[18px] hover:bg-ink"} ${stacked ? (project ? "sm:col-span-6" : "sm:col-span-4") : "lg:col-span-1"}`}>
+            Search
+          </button>
         </div>
 
-        {error && (
-          <p role="alert" className={`mt-3 rounded-lg border px-3 py-2 text-sm font-medium ${dark ? "border-red-400/40 bg-red-500/15 text-red-200" : "border-red-200 bg-red-50 text-red-700"}`}>
-            {error}
-          </p>
+        {(anyFilter || error) && (
+          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-[15px] text-white">
+            {error && (
+              <p role="alert" className="rounded bg-red-700 px-3 py-1.5 font-semibold">
+                {error}
+              </p>
+            )}
+            {anyFilter && (
+              <button type="button" onClick={clearFilters} className="font-semibold underline underline-offset-4 hover:text-brand-400">
+                Clear filters
+              </button>
+            )}
+          </div>
         )}
       </form>
     </div>

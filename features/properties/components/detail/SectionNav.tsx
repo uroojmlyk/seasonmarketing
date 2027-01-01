@@ -1,3 +1,4 @@
+// FILE PATH: features/properties/components/detail/SectionNav.tsx   (REPLACE)
 "use client";
 
 import { useEffect, useState } from "react";
@@ -28,16 +29,16 @@ export default function SectionNav({ items }: { items: NavItem[] }) {
   return (
     <nav
       aria-label="Page sections"
-      className="sticky top-[84px] z-30 -mx-4 border-b border-neutral-200 bg-white/95 px-4 backdrop-blur sm:top-[92px] sm:-mx-6 sm:px-6 lg:top-[104px] lg:mx-0 lg:rounded-2xl lg:border lg:px-2"
+      className="sticky top-[72px] z-30 -mx-4 bg-white/95 px-4 backdrop-blur sm:-mx-6 sm:px-6 lg:top-[92px] lg:mx-0 lg:px-0"
     >
-      <ul className="flex gap-1 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <ul className="flex gap-7 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {items.map((it) => (
           <li key={it.id} className="shrink-0">
             <a
               href={`#${it.id}`}
               aria-current={active === it.id ? "true" : undefined}
-              className={`block rounded-full px-4 py-2 text-sm font-bold transition-colors ${
-                active === it.id ? "bg-ink text-white" : "text-neutral-600 hover:bg-neutral-100 hover:text-ink"
+              className={`block border-b-[3px] py-2 text-[16px] font-bold transition-colors ${
+                active === it.id ? "border-brand-500 text-ink" : "border-transparent text-neutral-700 hover:text-ink"
               }`}
             >
               {it.label}

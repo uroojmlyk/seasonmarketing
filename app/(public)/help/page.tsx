@@ -1,33 +1,13 @@
 // FILE PATH: app/(public)/help/page.tsx   (REPLACE)
 // Help centre.
-// - Header me search (likhte hi sawal chhant jate hain) aur 3 tez buttons.
-// - Topic ke buttons (ginti ke sath), phir sawal jawab (ek waqt me ek khulta hai).
-// - Daayen: rabta, aur "Report a fake listing" (id="report", footer ka "Report a Listing" link yahan aata hai).
-// - Neeche: paisa dene se pehle 4 hifazati usool.
+// - Upar ek hi bara khana: jo masla hai wo likho (likhte hi sawal chhant jate hain).
+// - Laptop: baayen sawal, daayen bara jawab (kitab ki tarah). Mobile: sawal dabao to jawab usi ke neeche.
+// - Kaala hissa: paisa dene se pehle 4 usool, tasveer ke saath. Neeche "Report a fake listing" (id="report", footer ka link).
 "use client";
 
-import { useMemo, useState, type CSSProperties } from "react";
+import { useMemo, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faArrowRight,
-  faChevronDown,
-  faCreditCard,
-  faEnvelope,
-  faFileShield,
-  faHouse,
-  faLayerGroup,
-  faMagnifyingGlass,
-  faPhone,
-  faShieldHalved,
-  faTriangleExclamation,
-  faUser,
-  faXmark,
-  type IconDefinition,
-} from "@fortawesome/free-solid-svg-icons";
-import PageHero from "@/components/ui/PageHero";
-import InView from "@/features/home/components/InView";
-import { WhatsAppIcon } from "@/features/societies/components/SocietyUI";
 import { SITE } from "@/lib/constants/site";
 import { whatsappLink } from "@/lib/constants/season";
 
@@ -39,13 +19,13 @@ interface FAQ {
   category: Exclude<Category, "all">;
 }
 
-const CATEGORIES: { key: Category; label: string; icon: IconDefinition }[] = [
-  { key: "all", label: "All topics", icon: faLayerGroup },
-  { key: "safety", label: "Safety", icon: faShieldHalved },
-  { key: "listings", label: "Listings", icon: faHouse },
-  { key: "payments", label: "Payments", icon: faCreditCard },
-  { key: "account", label: "Account", icon: faUser },
-  { key: "verification", label: "ID checks", icon: faFileShield },
+const CATEGORIES: { key: Category; label: string }[] = [
+  { key: "all", label: "All topics" },
+  { key: "safety", label: "Safety" },
+  { key: "listings", label: "Listings" },
+  { key: "payments", label: "Payments" },
+  { key: "account", label: "Account" },
+  { key: "verification", label: "ID checks" },
 ];
 
 const FAQS: FAQ[] = [
@@ -99,7 +79,7 @@ const FAQS: FAQ[] = [
 const RULES = [
   "Always visit the property yourself before you pay any token money.",
   "Get the ownership papers (Fard, Registry) checked by a qualified lawyer.",
-  "Never send money to an agent who is not ID checked.",
+  "Never send money to someone you have not met in person.",
   "If a deal looks too good to be true, stop and ask us first.",
 ];
 
@@ -112,170 +92,121 @@ export default function HelpPage() {
   const found = useMemo(() => FAQS.filter((f) => words.every((w) => `${f.q} ${f.a}`.toLowerCase().includes(w))), [words.join(" ")]); // eslint-disable-line react-hooks/exhaustive-deps
   const shown = found.filter((f) => category === "all" || f.category === category);
 
+  const current = shown.find((f) => f.q === open) ?? shown[0];
+
   return (
-    <div className="min-h-screen bg-[#fffaf4] pb-20">
-      <PageHero crumbs={[{ label: "Home", href: "/" }, { label: "Help centre" }]} title="How can we help you?" text="Answers to common questions, safety rules before you pay, and direct contact with our team.">
-        <div className="mt-7 max-w-2xl">
-          <label className="relative block">
+    <div className="bg-white">
+      {/* ---------- Talash: bara khana hi heading hai ---------- */}
+      <header className="bg-ink text-white">
+        <div className="mx-auto max-w-7xl px-4 pb-12 pt-[116px] sm:px-6 lg:px-8 lg:pb-20 lg:pt-[176px]">
+          <h1 className="text-[20px] font-bold lg:text-[24px]">How can we help?</h1>
+          <label className="mt-4 block">
             <span className="sr-only">Search the help centre</span>
-            <FontAwesomeIcon icon={faMagnifyingGlass} className="pointer-events-none absolute left-5 top-1/2 h-4 w-4 -translate-y-1/2 text-night/50" />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Type your question, for example: report"
-              className="h-14 w-full rounded-full bg-white pl-12 pr-12 text-[16px] text-night shadow-[0_20px_40px_-24px_rgba(0,0,0,0.6)] outline-none placeholder:text-night/45 focus:ring-4 focus:ring-brand-500/40 [&::-webkit-search-cancel-button]:hidden"
+              placeholder="Type your question"
+              className="w-full border-0 border-b-4 border-brand-500 bg-transparent pb-3 font-wide text-[clamp(1.875rem,6.6vw,6rem)] leading-tight text-white caret-brand-500 outline-none transition-colors placeholder:text-white/55 focus:border-white [&::-webkit-search-cancel-button]:hidden"
             />
-            {query && (
-              <button type="button" onClick={() => setQuery("")} aria-label="Clear search" className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full text-night/60 hover:bg-stone">
-                <FontAwesomeIcon icon={faXmark} className="h-4 w-4" />
-              </button>
-            )}
           </label>
-          <p className="mt-3 flex flex-wrap items-center gap-2 text-[14px] text-white/80">
-            Popular:
-            {["report", "payment", "badge", "delete"].map((w) => (
-              <button key={w} type="button" onClick={() => setQuery(w)} className="rounded-full bg-white/10 px-3 py-1 font-semibold text-white ring-1 ring-white/25 transition-colors hover:bg-white hover:text-night">
-                {w}
+          <div role="group" aria-label="Topics" className="-mx-4 mt-8 flex gap-x-7 overflow-x-auto px-4 text-[18px] font-bold [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0 lg:mt-10 lg:gap-x-10 lg:text-[20px]">
+            {CATEGORIES.map((c) => (
+              <button key={c.key} type="button" aria-pressed={category === c.key} onClick={() => setCategory(c.key)} className={`shrink-0 transition-colors ${category === c.key ? "text-brand-500" : "text-white/85 hover:text-white"}`}>
+                {c.label}
               </button>
             ))}
-          </p>
+          </div>
         </div>
-      </PageHero>
+      </header>
 
-      <InView className="mx-auto grid max-w-7xl gap-6 px-4 pt-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-8 lg:px-8 lg:pt-14">
-        {/* ---------- Sawal jawab ---------- */}
-        <section aria-labelledby="faq-title" className="min-w-0">
-          <h2 id="faq-title" className="rv rv-title font-wide text-[1.6rem] font-semibold text-night sm:text-[1.9rem]">
-            Common questions
-          </h2>
-          <div role="group" aria-label="Topics" className="rv rv-up mt-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]" style={{ "--i": 1 } as CSSProperties}>
-            {CATEGORIES.map((c) => {
-              const n = c.key === "all" ? found.length : found.filter((f) => f.category === c.key).length;
-              const on = category === c.key;
-              return (
-                <button
-                  key={c.key}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setCategory(c.key)}
-                  className={`inline-flex h-10 shrink-0 items-center gap-2 rounded-full px-4 text-[14.5px] font-semibold transition-colors ${
-                    on ? "bg-night text-white" : "bg-white text-night ring-1 ring-night/15 hover:ring-brand-500"
-                  }`}
-                >
-                  <FontAwesomeIcon icon={c.icon} className={`h-3.5 w-3.5 ${on ? "text-brand-400" : "text-brand-600"}`} />
-                  {c.label}
-                  <span className={on ? "text-white/65" : "text-night/45"}>{n}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="mt-5 overflow-hidden rounded-3xl bg-white ring-1 ring-night/10">
-            {shown.length ? (
-              shown.map((f, i) => {
-                const isOpen = open === f.q;
+      {/* ---------- Sawal (baayen) + jawab (daayen) ---------- */}
+      <section aria-label="Questions" className="mx-auto max-w-7xl px-4 sm:px-6 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-20 lg:px-8 lg:py-20">
+        {shown.length ? (
+          <>
+            <ul className="max-lg:pb-10 max-lg:pt-4">
+              {shown.map((f) => {
+                const on = open === f.q;
+                const lit = current?.q === f.q;
                 return (
-                  <div key={f.q} className="rv rv-up border-b border-night/10 last:border-b-0" style={{ "--i": Math.min(i, 6) } as CSSProperties}>
-                    <h3>
-                      <button
-                        type="button"
-                        aria-expanded={isOpen}
-                        onClick={() => setOpen(isOpen ? null : f.q)}
-                        className="flex w-full items-start justify-between gap-5 px-5 py-5 text-left transition-colors hover:bg-[#fffaf4] sm:px-7"
-                      >
-                        <span>
-                          <span className="block text-[13px] font-semibold text-brand-700">{CATEGORIES.find((c) => c.key === f.category)?.label}</span>
-                          <span className="mt-1 block text-[16.5px] font-bold leading-snug text-night">{f.q}</span>
-                        </span>
-                        <span
-                          className={`mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-[transform,background-color,color] ${
-                            isOpen ? "rotate-180 bg-brand-500 text-white" : "bg-stone text-night"
-                          }`}
-                        >
-                          <FontAwesomeIcon icon={faChevronDown} className="h-3 w-3" />
-                        </span>
-                      </button>
-                    </h3>
-                    <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${isOpen ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
-                      <div className="overflow-hidden">
-                        <p className="max-w-2xl px-5 pb-6 text-[15.5px] leading-relaxed text-night/80 sm:px-7">{f.a}</p>
-                      </div>
+                  <li key={f.q} className="border-b border-neutral-300">
+                    <button type="button" aria-expanded={on} onClick={() => setOpen(on ? null : f.q)} className={`block w-full py-5 text-left text-[18px] font-bold leading-snug transition-colors lg:text-[20px] ${lit ? "lg:text-brand-700" : "hover:text-brand-700"} ${on ? "max-lg:text-brand-700" : ""}`}>
+                      {f.q}
+                    </button>
+                    <div className={`grid transition-[grid-template-rows] duration-500 ease-out lg:hidden ${on ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`}>
+                      <p className="overflow-hidden text-[17px] leading-[1.7] text-neutral-800">
+                        <span className="block pb-6">{f.a}</span>
+                      </p>
                     </div>
-                  </div>
+                  </li>
                 );
-              })
-            ) : (
-              <div className="px-6 py-12 text-center">
-                <p className="text-lg font-bold text-night">No answer found for &ldquo;{query}&rdquo;</p>
-                <p className="mt-1 text-[15px] text-night/70">Try another word, or ask our team directly.</p>
-                <Link href="/contact" className="mt-5 inline-flex h-11 items-center rounded-full bg-brand-500 px-6 text-[15px] font-bold text-white hover:bg-brand-600">
-                  Ask our team
-                </Link>
+              })}
+            </ul>
+            <div className="hidden lg:block">
+              <div key={current.q} aria-live="polite" className="sticky top-28 rounded-xl bg-neutral-100 p-12">
+                <h2 className="font-wide text-[2.25rem] leading-[1.08] text-ink xl:text-[2.625rem]">{current.q}</h2>
+                <p className="mt-6 text-[19px] leading-[1.7] text-neutral-800">{current.a}</p>
               </div>
-            )}
-          </div>
-        </section>
-
-        {/* ---------- Daayen ---------- */}
-        <aside className="space-y-5 lg:pt-[58px]">
-          <div className="rv rv-up rounded-3xl bg-white p-6 ring-1 ring-night/10" style={{ "--i": 1 } as CSSProperties}>
-            <h2 className="text-[1.1rem] font-bold text-night">Still need help?</h2>
-            <p className="mt-1.5 text-[15px] text-night/70">{SITE.supportHours}</p>
-            <div className="mt-4 space-y-2.5">
-              <a
-                href={whatsappLink("Hi Season Marketing, I need help.")}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex h-12 items-center justify-center gap-2.5 rounded-full bg-brand-500 text-[15px] font-bold text-white transition-colors hover:bg-brand-600"
-              >
-                <WhatsAppIcon className="h-5 w-5" />
-                Ask on WhatsApp
-              </a>
-              <a href={SITE.phoneHref} className="flex h-12 items-center justify-center gap-2.5 rounded-full text-[15px] font-semibold text-night ring-1 ring-night/20 transition-colors hover:ring-brand-500">
-                <FontAwesomeIcon icon={faPhone} className="h-3.5 w-3.5 text-brand-600" />
-                Call us
-              </a>
-              <a href={`mailto:${SITE.email}`} className="flex h-12 items-center justify-center gap-2.5 rounded-full text-[15px] font-semibold text-night ring-1 ring-night/20 transition-colors hover:ring-brand-500">
-                <FontAwesomeIcon icon={faEnvelope} className="h-3.5 w-3.5 text-brand-600" />
-                Email us
-              </a>
             </div>
+          </>
+        ) : (
+          <div className="py-16 lg:col-span-2">
+            <p className="font-wide text-[2rem] leading-tight text-ink">Nothing found for &ldquo;{query}&rdquo;</p>
+            <p className="mt-2 text-[17px] text-neutral-800">Try another word, or ask our team on WhatsApp.</p>
           </div>
+        )}
+      </section>
 
-          <div id="report" className="rv rv-up scroll-mt-28 rounded-3xl bg-[#fff1e5] p-6 ring-1 ring-brand-200" style={{ "--i": 2 } as CSSProperties}>
-            <h2 className="flex items-center gap-2.5 text-[1.1rem] font-bold text-night">
-              <FontAwesomeIcon icon={faTriangleExclamation} className="h-4 w-4 text-brand-600" />
-              Report a fake listing
-            </h2>
-            <p className="mt-2 text-[15px] leading-relaxed text-night/80">Our team checks every report within 24 hours. Help us keep the website clean.</p>
-            <Link href="/contact?category=report-scam" className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-night px-5 text-[14.5px] font-semibold text-white transition-colors hover:bg-brand-600">
-              Report now
-              <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3" />
-            </Link>
+      {/* ---------- Koi insaan ---------- */}
+      <section className="bg-neutral-100">
+        <div className="mx-auto flex max-w-7xl flex-col gap-7 px-4 py-14 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
+          <div>
+            <h2 className="font-wide text-[1.875rem] leading-tight text-ink lg:text-[2.5rem]">Rather talk to someone?</h2>
+            <p className="mt-1.5 text-[17px] text-neutral-800">{SITE.supportHours.replace(" (PKT)", "")}</p>
           </div>
-        </aside>
+          <div className="flex flex-wrap gap-3">
+            <a href={whatsappLink("Hi Season Marketing, I need help.")} target="_blank" rel="noopener noreferrer" className="inline-flex h-14 flex-1 items-center justify-center whitespace-nowrap rounded-xl bg-brand-500 px-7 text-[17px] font-bold text-white transition-colors hover:bg-ink">
+              Ask on WhatsApp
+            </a>
+            <a href={SITE.phoneHref} className="inline-flex h-14 flex-1 items-center justify-center whitespace-nowrap rounded-xl border-2 border-ink px-7 text-[17px] font-bold text-ink transition-colors hover:bg-ink hover:text-white">
+              Call us
+            </a>
+          </div>
+        </div>
+      </section>
 
-        {/* ---------- Hifazat ---------- */}
-        <section aria-labelledby="safety-title" className="rounded-3xl bg-[#0f3b2f] p-6 text-white sm:p-8 lg:col-span-2">
-          <h2 id="safety-title" className="rv rv-title flex items-center gap-3 font-wide text-[1.5rem] font-semibold sm:text-[1.8rem]">
-            <FontAwesomeIcon icon={faShieldHalved} className="h-6 w-6 text-emerald-300" />
-            Before you pay anything
-          </h2>
-          <ol className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {RULES.map((r, i) => (
-              <li key={r} className="rv rv-up flex gap-3.5 rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/15" style={{ "--i": i + 1 } as CSSProperties}>
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-[14px] font-bold text-[#0f3b2f]">{i + 1}</span>
-                <span className="text-[15px] leading-relaxed text-white/90">{r}</span>
+      {/* ---------- Paisa dene se pehle ---------- */}
+      <section className="bg-ink text-white lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div className="relative h-[300px] lg:h-auto">
+          <Image src="/images/guide-1.jpg" alt="Checking property papers in front of a house" fill sizes="(min-width:1024px) 42vw, 100vw" className="object-cover" />
+        </div>
+        <div className="px-4 py-14 sm:px-6 lg:py-28 lg:pl-16 lg:pr-[max(2rem,calc((100vw/var(--z)-80rem)/2+2rem))]">
+          <h2 className="font-wide text-[2.5rem] leading-[1.02] lg:text-[4rem]">Before you pay anyone</h2>
+          <ul className="mt-8 lg:mt-12">
+            {RULES.map((r) => (
+              <li key={r} className="border-t border-white/25 py-5 text-[18px] font-semibold leading-snug lg:py-6 lg:text-[21px]">
+                {r}
               </li>
             ))}
-          </ol>
-          <Link href="/legal/listing-rules" className="rv rv-up mt-6 inline-flex items-center gap-2 text-[15px] font-semibold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white" style={{ "--i": 5 } as CSSProperties}>
+          </ul>
+          <Link href="/legal/listing-rules" className="mt-5 inline-block text-[17px] font-bold underline decoration-brand-500 decoration-2 underline-offset-[7px] hover:text-brand-400">
             Read our listing rules
-            <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3" />
           </Link>
-        </section>
-      </InView>
+        </div>
+      </section>
+
+      {/* ---------- Report ---------- */}
+      <section id="report" className="scroll-mt-20">
+        <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-16 sm:px-6 lg:flex-row lg:items-end lg:justify-between lg:px-8 lg:py-28">
+          <div>
+            <h2 className="font-wide text-[2.5rem] leading-[1.02] text-ink lg:text-[4.5rem]">Seen a fake listing?</h2>
+            <p className="mt-4 text-[18px] text-neutral-800 lg:text-[20px]">Our team checks every report within 24 hours.</p>
+          </div>
+          <Link href="/contact?category=report-scam" className="inline-flex h-14 shrink-0 items-center justify-center rounded-xl bg-brand-500 px-9 text-[17px] font-bold text-white transition-colors hover:bg-ink">
+            Report it now
+          </Link>
+        </div>
+      </section>
     </div>
   );
 }

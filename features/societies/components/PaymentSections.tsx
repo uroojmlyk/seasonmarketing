@@ -15,7 +15,7 @@ export function PaymentPlansSection({ society }: { society: Society }) {
   return (
     <section id="payment" className="relative z-10 -mt-16 scroll-mt-28 sm:-mt-20">
       <span id="blocks" className="absolute -top-24" aria-hidden="true" />
-      <div className="mx-auto max-w-6xl px-3 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-3 sm:px-6 lg:px-8">
         <PlanFinder societyName={society.name} blocks={society.blocks} updated={society.updated} />
 
         {(pi.title || pi.text) && (

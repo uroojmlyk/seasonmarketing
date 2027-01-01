@@ -1,3 +1,4 @@
+// FILE PATH: components/ui/Chatbot.tsx   (REPLACE)
 "use client";
 // FILE PATH: components/ui/Chatbot.tsx   (REPLACE)
 // Chhota help chat: sawal par tap karo, jawab usi waqt, sath us kaam ka link.
@@ -113,7 +114,7 @@ export default function Chatbot() {
         }`}
       >
         <div className="flex h-[52px] shrink-0 items-center justify-between bg-[#0a0a0a] pl-4 pr-2 text-white">
-          <BrandLogo className="h-6" />
+          <BrandLogo className="h-8" />
           <button
             type="button"
             onClick={() => setIsOpen(false)}

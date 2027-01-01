@@ -16,7 +16,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowPointer, faCity, faCube, faIdCard, faPause, faPlay } from "@fortawesome/free-solid-svg-icons";
+import { faCity, faPause, faPlay } from "@fortawesome/free-solid-svg-icons";
 import HeroSearch from "@/features/search/components/HeroSearch";
 import { HERO_RENDER } from "@/lib/constants/hero-media";
 import { TOUR_LENGTH, TOUR_ROOMS } from "@/lib/constants/hero-tour";
@@ -455,7 +455,7 @@ export default function HeroClassic({ onBackToCity }: { onBackToCity?: () => voi
         </div>
 
         {/* Search + sab filters (chhota size, taake buildings nazar aayen) */}
-        <div id="hero-search" className="hero-fade pointer-events-auto mt-4 w-full max-w-[450px] scroll-mt-24 max-lg:max-w-xl">
+        <div id="hero-search" className="hero-fade pointer-events-auto mt-4 w-full max-w-7xl scroll-mt-24">
           <HeroSearch tone="dark" compact />
         </div>
       </div>
@@ -493,14 +493,12 @@ export default function HeroClassic({ onBackToCity }: { onBackToCity?: () => voi
       <div className="relative z-10 order-3 mx-auto w-full max-w-7xl px-4 pb-4 sm:px-6 lg:px-8 lg:pb-6">
         <div className="hero-fade flex flex-wrap items-center gap-x-8 gap-y-2 border-t border-white/15 pt-3.5 text-[13px] text-white/75 sm:text-sm">
           <span className="hidden items-center gap-2 md:inline-flex">
-            <FontAwesomeIcon icon={faIdCard} className="h-3.5 w-3.5 text-brand-400" />
             ID-checked owners are labelled
           </span>
           <Link
             href={inside ? tourHref : `/projects/${HERO_RENDER.projectSlug}`}
             className="inline-flex items-center gap-2 font-semibold text-white underline decoration-white/30 underline-offset-4 transition-colors hover:decoration-brand-400 lg:ml-auto lg:mr-16"
           >
-            <FontAwesomeIcon icon={faCube} className="h-3.5 w-3.5 text-brand-400" />
             {inside ? "Walk through this apartment" : "Explore Season Heights in 3D"}
           </Link>
         </div>
@@ -513,7 +511,6 @@ export default function HeroClassic({ onBackToCity }: { onBackToCity?: () => voi
             touched || inside ? "!opacity-0" : "hero-fade"
           }`}
         >
-          <FontAwesomeIcon icon={faArrowPointer} className="h-3.5 w-3.5 text-brand-400" />
           Point at any floor to see what is available
         </div>
       )}

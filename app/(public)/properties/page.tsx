@@ -1,9 +1,6 @@
 // FILE PATH: app/(public)/properties/page.tsx   (REPLACE)
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faChevronRight, faLocationDot } from "@fortawesome/free-solid-svg-icons";
 import PropertyGrid from "@/features/properties/components/PropertyGrid";
 
 export const metadata: Metadata = {
@@ -18,39 +15,17 @@ async function SearchResults({ searchParams }: { searchParams: Promise<any> }) {
   const category = params.category ? ` - ${params.category.charAt(0).toUpperCase() + params.category.slice(1)}` : "";
 
   return (
-    <div className="min-h-screen bg-neutral-50 pb-20">
-      
-      {/* Modern Header Section */}
-      <div className="border-b border-neutral-200 bg-white pb-6 pt-24 lg:pb-8 lg:pt-32">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          
-          {/* Breadcrumbs */}
-          <nav className="mb-4 flex items-center text-xs font-medium text-neutral-500 sm:text-sm">
-            <Link href="/" className="transition hover:text-brand-500">Home</Link>
-            <FontAwesomeIcon icon={faChevronRight} className="mx-2 h-2 w-2 text-neutral-300" />
-            <Link href="/properties" className="transition hover:text-brand-500">Properties</Link>
-            <FontAwesomeIcon icon={faChevronRight} className="mx-2 h-2 w-2 text-neutral-300" />
-            <span className="font-semibold text-ink capitalize">{city}</span>
-          </nav>
-
-          {/* Title & Badge */}
-          <div className="flex flex-col gap-2">
-            <h1 className="flex flex-wrap items-center gap-x-3 text-2xl font-extrabold tracking-tight text-ink sm:text-3xl lg:text-4xl">
-              <span>{intent === "Project" ? "New projects" : intent === "Rent" ? "Property for rent" : "Property for sale"} in {city}</span>
-              {category && (
-                <span className="inline-flex items-center rounded-full bg-brand-50 px-3 py-1 text-sm font-bold text-brand-600">
-                  {category.replace(' - ', '')}
-                </span>
-              )}
-            </h1>
-            <p className="flex items-center gap-2 text-sm text-neutral-600 sm:text-base">
-              <FontAwesomeIcon icon={faLocationDot} className="h-4 w-4 text-brand-500" />
-              Real, approved listings always come first.
-            </p>
-          </div>
-
-        </div>
-      </div>
+    <div className="min-h-screen bg-white pb-20">
+      {/* Bara naam, seedha kaam: neeche foran filters */}
+      <header className="mx-auto max-w-7xl px-4 pt-[104px] sm:px-6 lg:px-8 lg:pt-[140px]">
+        <h1 className="max-w-5xl font-wide text-[clamp(2.25rem,5.6vw,5rem)] leading-[0.96] text-ink">
+          {intent === "Project" ? "New projects" : intent === "Rent" ? "Property for rent" : "Property for sale"} in {city}
+        </h1>
+        <p className="mt-4 text-[17px] text-neutral-800 lg:text-[19px]">
+          {category && <span className="font-bold text-ink">{category.replace(" - ", "")}. </span>}
+          Real, approved listings always come first.
+        </p>
+      </header>
 
       {/* Main Content */}
       <div className="mx-auto mt-6 max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -64,7 +39,7 @@ async function SearchResults({ searchParams }: { searchParams: Promise<any> }) {
 export default function PropertiesPage({ searchParams }: { searchParams: Promise<any> }) {
   return (
     <Suspense fallback={
-      <div className="flex min-h-screen items-center justify-center bg-neutral-50 text-sm font-medium text-neutral-500">
+      <div className="flex min-h-screen items-center justify-center bg-white text-[17px] font-medium text-neutral-700">
         Loading properties...
       </div>
     }>

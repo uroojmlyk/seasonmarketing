@@ -6,8 +6,6 @@
 // Bari screens: logo card ke saath seedh me, footer hamesha neeche (khali jagah nahi).
 import Image from "next/image";
 import Link from "next/link";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft, faEnvelope, faLocationDot, faPhone } from "@fortawesome/free-solid-svg-icons";
 import BrandLogo from "@/components/ui/BrandLogo";
 
 const CONTACT = {
@@ -31,7 +29,7 @@ const LINKS = [
 function Brand() {
   return (
     <Link href="/" aria-label="Season Marketing home" className="inline-flex items-center text-white">
-      <BrandLogo className="h-8" />
+      <BrandLogo className="h-11" />
     </Link>
   );
 }
@@ -51,7 +49,6 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           href="/"
           className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2 text-sm font-medium text-white ring-1 ring-white/20 backdrop-blur-sm transition-colors hover:bg-white/20"
         >
-          <FontAwesomeIcon icon={faArrowLeft} className="h-3 w-3" />
           <span className="hidden sm:inline">Back to website</span>
           <span className="sm:hidden">Home</span>
         </Link>
@@ -60,8 +57,8 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <main className="flex-1 px-2.5 pb-6 pt-1 sm:px-6 sm:pb-14 sm:pt-4">{children}</main>
 
       <section aria-hidden="true" className="hidden px-4 pb-12 text-center sm:block sm:pb-16">
-        <p className="font-display text-[2.4rem] font-bold leading-none tracking-tight text-white sm:text-[4rem] lg:text-[5.25rem]">
-          Let&apos;s find your <em className="font-serif font-normal italic text-brand-500">perfect</em> home
+        <p className="font-wide text-[2.4rem] leading-none text-white sm:text-[4rem] lg:text-[5.25rem]">
+          Your next home starts here
         </p>
       </section>
 
@@ -84,13 +81,11 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             <ul className="mt-3 space-y-2.5 text-sm">
               <li>
                 <a href={`tel:${CONTACT.phoneTel}`} className="inline-flex items-center gap-2.5 hover:text-white">
-                  <FontAwesomeIcon icon={faPhone} className="h-3.5 w-3.5 text-brand-500" />
                   {CONTACT.phone}
                 </a>
               </li>
               <li>
                 <a href={`mailto:${CONTACT.email}`} className="inline-flex items-center gap-2.5 break-all hover:text-white">
-                  <FontAwesomeIcon icon={faEnvelope} className="h-3.5 w-3.5 text-brand-500" />
                   {CONTACT.email}
                 </a>
               </li>
@@ -98,8 +93,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
           </div>
           <div>
             <p className="text-sm font-semibold text-white">Office</p>
-            <p className="mt-3 flex gap-2.5 text-sm leading-relaxed">
-              <FontAwesomeIcon icon={faLocationDot} className="mt-1 h-3.5 w-3.5 shrink-0 text-brand-500" />
+            <p className="mt-3 text-sm leading-relaxed">
               {CONTACT.office}
             </p>
           </div>

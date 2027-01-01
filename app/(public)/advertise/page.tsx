@@ -1,19 +1,13 @@
 // FILE PATH: app/(public)/advertise/page.tsx   (REPLACE)
 // Advertise page:
-// 1) Header: kya milega + asli namoona ke "Promoted" listing kaisi dikhti hai
-// 2) 3 placements, har ek ke saath chhota naqsha ke ad page par kahan aata hai
-// 3) Developers aur builders ke liye marketing services (registration form wali hi list)
-// 4) Booking ke 3 qadam   5) Sawal jawab   6) Rabta
+// 1) Baayen baat, daayen asal namoona: search me aap ki listing sab se upar "Promoted" ke sath
+// 2) 3 jaghen, har ek bare naam ke sath   3) Developers aur builders   4) 3 qadam aur sawal
 // Master Specification: har paid placement par "Promoted" likha hona zaroori hai.
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faCheck, faLocationDot } from "@fortawesome/free-solid-svg-icons";
-import { WhatsAppIcon } from "@/features/societies/components/SocietyUI";
 import { SERVICES_NEEDED } from "@/lib/constants/registration-forms";
 import { whatsappLink } from "@/lib/constants/season";
-import { SITE } from "@/lib/constants/site";
 
 export const metadata: Metadata = {
   title: "Advertise on Season Marketing",
@@ -68,214 +62,133 @@ const FAQ = [
 ];
 
 const quote = (what: string) => whatsappLink(`Hi Season Marketing, I want a quote for: ${what}.`);
-const primary = "inline-flex h-12 items-center justify-center gap-2.5 rounded-lg bg-brand-500 px-6 text-[15px] font-bold text-white transition-colors hover:bg-brand-600";
+const primary = "inline-flex h-14 items-center justify-center rounded-xl bg-brand-500 px-8 text-[17px] font-bold text-white transition-colors hover:bg-white hover:text-ink";
 
-/** Chhota naqsha: ad page par kahan aata hai (narangi = aap ka ad) */
-function Sketch({ where }: { where: Where }) {
-  const line = "rounded-sm bg-night/15";
-  if (where === "locality")
-    return (
-      <div className="relative h-full overflow-hidden bg-[#e4e9e2]">
-        <span className="absolute inset-y-0 left-[30%] w-2 bg-white" />
-        <span className="absolute inset-y-0 left-[72%] w-2 bg-white" />
-        <span className="absolute inset-x-0 top-[34%] h-2 bg-white" />
-        <span className="absolute inset-x-0 top-[74%] h-2 bg-white" />
-        <span className="absolute bottom-[26%] left-[30%] right-[28%] top-[34%] ml-2 mt-2 flex items-center justify-center bg-brand-500 text-[13px] font-bold text-white">Your name</span>
-      </div>
-    );
-  return (
-    <div className="flex h-full flex-col gap-2 bg-white p-3">
-      {[0, 1, 2].map((i) => (
-        <div key={i} className={`flex flex-1 items-center gap-3 rounded-md px-2.5 ${i === 0 ? "bg-brand-500" : "border border-night/10"}`}>
-          <span className={`${where === "agency" ? "h-7 w-7 rounded-full" : "h-8 w-11 rounded-sm"} shrink-0 ${i === 0 ? "bg-white/40" : "bg-night/15"}`} />
-          {i === 0 ? (
-            <span className="text-[13px] font-bold text-white">{where === "agency" ? "Your profile" : "Your listing"}</span>
-          ) : (
-            <span className="flex-1 space-y-1.5">
-              <span className={`block h-1.5 w-3/4 ${line}`} />
-              <span className={`block h-1.5 w-1/2 ${line}`} />
-            </span>
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
+/** Namoona: search ki list me jagah kaise dikhti hai (asli listings nahi) */
+const SAMPLE = [
+  { src: "/images/upper-portion-2.jpg", price: "Your property", place: "Your city", top: true },
+  { src: "/images/house-7.jpg", price: "Another house", place: "Same area" },
+  { src: "/images/house-6.jpg", price: "Another house", place: "Same area" },
+];
 
 export default function AdvertisePage() {
   return (
-    <div className="bg-white text-night">
-      {/* ---------- 1. Header ---------- */}
-      <section className="border-b border-night/10 bg-brand-50">
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 pb-14 pt-28 sm:px-6 sm:pt-32 lg:grid-cols-[minmax(0,1fr)_460px] lg:gap-16 lg:px-8 lg:pb-16">
+    <div className="bg-white text-ink">
+      <header className="bg-ink text-white">
+        <div className="mx-auto grid max-w-7xl gap-14 px-4 pb-16 pt-[112px] sm:px-6 lg:min-h-[calc(92svh/var(--z))] lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center lg:gap-16 lg:px-8 lg:pb-20 lg:pt-[130px]">
           <div>
-            <h1 className="text-balance font-wide text-[2.1rem] font-semibold leading-[1.05] sm:text-[3rem]">Get your property seen first</h1>
-            <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-night/80">
-              Promote one listing, your agency, or a full housing project. Tell us your city and budget on WhatsApp and we will send you a quote.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <a href={quote("advertising")} target="_blank" rel="noopener noreferrer" className={primary}>
-                <WhatsAppIcon className="h-4 w-4" />
-                Get a quote
-              </a>
-              <Link href="/dashboard/listings/new" className="inline-flex h-12 items-center justify-center rounded-lg border border-night/30 bg-white px-6 text-[15px] font-bold transition-colors hover:border-brand-500 hover:text-brand-700">
-                Post a property
-              </Link>
-            </div>
+            <h1 className="font-wide text-[clamp(3rem,6.8vw,6.25rem)] leading-[0.92]">Be the first one they see</h1>
+            <p className="mt-6 max-w-xl text-[18px] leading-relaxed text-white/90 lg:text-[21px]">Promote one listing, your agency or a whole project. Tell us your city and budget, and we send you a price.</p>
+            <a href={quote("advertising")} target="_blank" rel="noopener noreferrer" className={`${primary} mt-9`}>
+              Get a price on WhatsApp
+            </a>
           </div>
-
-          {/* Namoona: Promoted listing */}
           <figure>
-            <div className="overflow-hidden rounded-xl border border-night/15 bg-white shadow-[0_18px_40px_-24px_rgba(15,19,17,0.45)]">
-              <div className="relative h-52 sm:h-60">
-                <Image src="/images/house-2.jpg" alt="Modern two-storey house" fill priority sizes="(min-width: 1024px) 460px, 100vw" className="object-cover object-[50%_35%]" />
-                <span className="absolute left-3 top-3 rounded-md bg-brand-500 px-2.5 py-1 text-[13px] font-bold text-white">Promoted</span>
-              </div>
-              <div className="flex items-center justify-between gap-4 p-4">
-                <div>
-                  <p className="text-[17px] font-bold">Your listing title</p>
-                  <p className="mt-1 flex items-center gap-2 text-[14.5px] text-night/75">
-                    <FontAwesomeIcon icon={faLocationDot} className="h-3 w-3 text-brand-600" />
-                    Your area and city
-                  </p>
-                </div>
-                <p className="text-[17px] font-bold text-brand-700">Your price</p>
-              </div>
-            </div>
-            <figcaption className="mt-3 text-[14px] text-night/70">Example of a promoted listing in search results.</figcaption>
+            <ul className="space-y-2.5">
+              {SAMPLE.map((x, i) => (
+                <li key={i} className={`flex items-center gap-4 rounded-xl ${x.top ? "ad-first bg-white p-3 text-ink sm:p-4 lg:-ml-10" : "bg-white/[0.07] p-3 text-white/80"}`}>
+                  <span className={`relative shrink-0 overflow-hidden rounded-lg ${x.top ? "h-28 w-32 sm:h-36 sm:w-44" : "h-20 w-24 opacity-60"}`}>
+                    <Image src={x.src} alt="" fill sizes="180px" className="object-cover" />
+                  </span>
+                  <span className="min-w-0">
+                    {x.top && <span className="mb-2 inline-block rounded-md bg-brand-500 px-2.5 py-1 text-[14px] font-bold text-white">Promoted</span>}
+                    <span className={`block leading-tight ${x.top ? "font-wide text-[1.375rem] sm:text-[1.75rem]" : "text-[16px] font-bold"}`}>{x.price}</span>
+                    <span className="mt-1 block text-[15px]">{x.place}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <figcaption className="mt-5 text-[16px] text-white/80">How your listing looks in search</figcaption>
           </figure>
         </div>
-      </section>
+      </header>
+      <style>{`
+        @keyframes ad-first { from { transform: translateY(112%) scale(.9); } to { transform: none; } }
+        @media (prefers-reduced-motion: no-preference) { .ad-first { animation: ad-first 1.1s cubic-bezier(.22,1,.3,1) .7s both; } }
+      `}</style>
 
-      {/* ---------- 2. Placements ---------- */}
-      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-        <h2 className="font-wide text-[1.8rem] font-semibold leading-tight sm:text-[2.3rem]">Where your ad can appear</h2>
-        <p className="mt-3 text-[16px] text-night/75">The orange part in each picture is your ad.</p>
-        <div className="mt-8 border-b border-night/15">
-          {PLACEMENTS.map((p) => (
-            <article key={p.id} className="grid gap-6 border-t border-night/15 py-8 md:grid-cols-[240px_minmax(0,1fr)] lg:grid-cols-[260px_minmax(0,1.2fr)_minmax(0,1fr)_auto] lg:items-center lg:gap-10">
-              <div aria-hidden="true" className="h-40 overflow-hidden rounded-lg border border-night/15">
-                <Sketch where={p.id} />
-              </div>
-              <div>
-                <h3 className="text-[1.35rem] font-bold">{p.title}</h3>
-                <p className="mt-0.5 text-[14.5px] font-semibold text-brand-700">{p.who}</p>
-                <p className="mt-2.5 text-[15.5px] leading-relaxed text-night/80">{p.text}</p>
-              </div>
-              <ul className="space-y-2.5 md:col-start-2 lg:col-start-auto">
+      {/* ---------- 3 jaghen ---------- */}
+      <section aria-label="Where your ad can show" className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8 lg:py-20">
+        {PLACEMENTS.map((p) => (
+          <article key={p.id} className="grid gap-6 border-b border-neutral-300 py-12 last:border-0 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-20 lg:py-20">
+            <div>
+              <h2 className="font-wide text-[2.5rem] leading-[0.98] sm:text-[3.5rem] lg:text-[5rem]">{p.title}</h2>
+              <p className="mt-3 text-[18px] font-bold text-brand-700 lg:mt-5 lg:text-[20px]">{p.who}</p>
+            </div>
+            <div>
+              <p className="text-[18px] leading-relaxed text-neutral-800 lg:text-[20px]">{p.text}</p>
+              <ul className="mt-5 text-[17px] font-bold lg:text-[18px]">
                 {p.points.map((x) => (
-                  <li key={x} className="flex items-start gap-3 text-[15px]">
-                    <FontAwesomeIcon icon={faCheck} className="mt-1 h-3.5 w-3.5 shrink-0 text-brand-600" />
+                  <li key={x} className="py-1.5">
                     {x}
                   </li>
                 ))}
               </ul>
-              <a
-                href={quote(p.title)}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={`Get a quote for ${p.title}`}
-                className="inline-flex h-11 items-center justify-center rounded-lg border border-brand-500 px-5 text-[14.5px] font-bold text-brand-700 transition-colors hover:bg-brand-500 hover:text-white md:col-start-2 md:justify-self-start lg:col-start-auto"
-              >
-                Get a quote
+              <a href={quote(p.title)} target="_blank" rel="noopener noreferrer" aria-label={`Ask the price of ${p.title}`} className="mt-6 inline-flex h-13 items-center rounded-xl border-2 border-ink px-7 text-[17px] font-bold transition-colors hover:bg-ink hover:text-white">
+                Ask the price
               </a>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {/* ---------- 3. Developers ---------- */}
-      <section className="bg-night text-white">
-        <div className="mx-auto grid max-w-7xl lg:grid-cols-[400px_minmax(0,1fr)]">
-          <div className="relative min-h-[260px] lg:min-h-full">
-            <Image src="/images/project-1.jpg" alt="High-rise apartment project" fill sizes="(min-width: 1024px) 400px, 100vw" className="object-cover" />
-          </div>
-          <div className="px-4 py-14 sm:px-6 lg:px-14 lg:py-16">
-            <h2 className="font-wide text-[1.8rem] font-semibold leading-tight sm:text-[2.3rem]">Marketing for builders and developers</h2>
-            <p className="mt-3 max-w-xl text-[16px] leading-relaxed text-white/80">Have a housing society, tower or commercial project? Choose the services you need and leave the rest.</p>
-            <dl className="mt-8 grid gap-x-10 sm:grid-cols-2">
-              {SERVICES_NEEDED.map((s) => (
-                <div key={s} className="border-t border-white/20 py-4">
-                  <dt className="text-[16.5px] font-bold">{s}</dt>
-                  <dd className="mt-1 text-[15px] leading-relaxed text-white/75">{SERVICE_TEXT[s]}</dd>
-                </div>
-              ))}
-            </dl>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <a href={quote("project marketing")} target="_blank" rel="noopener noreferrer" className={primary}>
-                <WhatsAppIcon className="h-4 w-4" />
-                Discuss your project
-              </a>
-              <Link
-                href={`/register?category=${encodeURIComponent("Property Developer / Housing Society")}`}
-                className="inline-flex h-12 items-center justify-center rounded-lg border border-white/40 px-6 text-[15px] font-bold transition-colors hover:border-white hover:bg-white hover:text-night"
-              >
-                Register as a developer
-              </Link>
             </div>
+          </article>
+        ))}
+      </section>
+
+      {/* ---------- Developers ---------- */}
+      <section className="relative isolate overflow-hidden bg-ink text-white">
+        <Image src="/images/hero/season-day.webp" alt="" fill sizes="100vw" className="-z-20 object-cover object-[70%_50%]" />
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,rgba(8,9,13,0.55)_0%,rgba(8,9,13,0.9)_55%,rgba(8,9,13,0.97)_100%)]" />
+        <div className="mx-auto max-w-7xl px-4 pb-16 pt-24 sm:px-6 lg:px-8 lg:pb-28 lg:pt-44">
+          <h2 className="max-w-5xl font-wide text-[2.75rem] leading-[0.98] sm:text-[4rem] lg:text-[5.5rem]">Building a society or a tower? We sell it with you.</h2>
+          <dl className="mt-14 grid gap-x-14 gap-y-10 sm:grid-cols-2 lg:mt-24 lg:grid-cols-3">
+            {SERVICES_NEEDED.map((x) => (
+              <div key={x}>
+                <dt className="font-wide text-[1.5rem] leading-tight">{x.replace("&", "and")}</dt>
+                <dd className="mt-2 text-[17px] leading-relaxed text-white/85">{SERVICE_TEXT[x]}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mt-14 flex flex-col gap-3 sm:flex-row">
+            <a href={quote("project marketing")} target="_blank" rel="noopener noreferrer" className={primary}>
+              Talk about your project
+            </a>
+            <Link href={`/register?category=${encodeURIComponent("Property Developer / Housing Society")}`} className="inline-flex h-14 items-center justify-center rounded-xl border-2 border-white px-8 text-[17px] font-bold transition-colors hover:bg-white hover:text-ink">
+              Register as a developer
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* ---------- 4 + 5. Steps, FAQ ---------- */}
-      <section className="mx-auto grid max-w-7xl gap-14 px-4 py-16 sm:px-6 lg:grid-cols-2 lg:gap-20 lg:px-8 lg:py-20">
-        <div>
-          <h2 className="font-wide text-[1.6rem] font-semibold leading-tight sm:text-[2rem]">How to book</h2>
-          <ol className="mt-7 space-y-7">
-            {STEPS.map((s, i) => (
-              <li key={s.title} className="flex gap-5">
-                <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-500 text-[17px] font-bold text-white">
-                  {i + 1}
-                </span>
-                <div>
-                  <h3 className="text-[17px] font-bold">{s.title}</h3>
-                  <p className="mt-1 text-[15.5px] leading-relaxed text-night/75">{s.text}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </div>
-        <div>
-          <h2 className="font-wide text-[1.6rem] font-semibold leading-tight sm:text-[2rem]">Common questions</h2>
-          <div className="mt-5 border-b border-night/15">
-            {FAQ.map((f) => (
-              <details key={f.q} className="group border-t border-night/15">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-[16.5px] font-bold transition-colors hover:text-brand-700 [&::-webkit-details-marker]:hidden">
-                  {f.q}
-                  <span aria-hidden="true" className="text-2xl font-normal leading-none text-brand-600 transition-transform group-open:rotate-45">
-                    +
-                  </span>
-                </summary>
-                <p className="pb-5 text-[15.5px] leading-relaxed text-night/75">{f.a}</p>
-              </details>
-            ))}
-          </div>
-          <p className="mt-4 text-[14.5px] text-night/70">
-            Read the{" "}
-            <Link href="/legal/paid-promotion" className="font-semibold text-brand-700 underline underline-offset-4">
-              Paid Promotion Terms
-            </Link>{" "}
-            before you book.
-          </p>
-        </div>
+      {/* ---------- 3 qadam ---------- */}
+      <section className="mx-auto max-w-7xl px-4 pt-16 sm:px-6 lg:px-8 lg:pt-32">
+        <h2 className="font-wide text-[2.5rem] leading-[1.02] lg:text-[4.5rem]">How it works</h2>
+        <ol className="mt-10 grid gap-10 lg:mt-16 lg:grid-cols-3 lg:gap-14">
+          {STEPS.map((x, i) => (
+            <li key={x.title} className="max-lg:grid max-lg:grid-cols-[56px_minmax(0,1fr)]">
+              <span aria-hidden="true" className="block font-wide text-[3rem] leading-[0.85] text-brand-500 lg:text-[6rem]">
+                {i + 1}
+              </span>
+              <span className="block lg:mt-6">
+                <h3 className="font-wide text-[1.5rem] leading-tight lg:text-[1.75rem]">{x.title}</h3>
+                <p className="mt-2 text-[17px] leading-relaxed text-neutral-800">{x.text}</p>
+              </span>
+            </li>
+          ))}
+        </ol>
       </section>
 
-      {/* ---------- 6. Contact ---------- */}
-      <section className="bg-brand-500 text-white">
-        <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
-          <div>
-            <h2 className="text-[1.6rem] font-bold leading-tight">Talk to our advertising team</h2>
-            <p className="mt-1.5 text-[16px]">{SITE.supportHours}</p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <a href={SITE.phoneHref} className="inline-flex h-12 items-center rounded-lg bg-night px-6 text-[15px] font-bold transition-colors hover:bg-white hover:text-night">
-              Call {SITE.phone}
-            </a>
-            <a href={`mailto:${SITE.email}?subject=${encodeURIComponent("Advertising enquiry")}`} className="inline-flex h-12 items-center rounded-lg border border-white px-6 text-[15px] font-bold transition-colors hover:bg-white hover:text-night">
-              Send an email
-            </a>
-          </div>
-        </div>
+      {/* ---------- Sawal ---------- */}
+      <section className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-32">
+        <h2 className="sr-only">Questions</h2>
+        <dl className="border-t-2 border-ink">
+          {FAQ.map((x) => (
+            <div key={x.q} className="grid gap-2 border-b border-neutral-300 py-7 lg:grid-cols-2 lg:gap-16 lg:py-10">
+              <dt className="font-wide text-[1.5rem] leading-tight lg:text-[2rem]">{x.q}</dt>
+              <dd className="text-[17px] leading-relaxed text-neutral-800 lg:text-[19px]">{x.a}</dd>
+            </div>
+          ))}
+        </dl>
+        <Link href="/legal/paid-promotion" className="mt-8 inline-block text-[17px] font-bold underline decoration-brand-500 decoration-2 underline-offset-[6px] hover:text-brand-700">
+          Paid promotion terms
+        </Link>
       </section>
     </div>
   );

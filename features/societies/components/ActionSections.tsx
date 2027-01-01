@@ -119,7 +119,7 @@ export function ContactSection({ society, index }: P) {
   ];
   return (
     <section id="contact" className="scroll-mt-40 bg-night py-14 text-white sm:py-20">
-      <div className="mx-auto grid max-w-6xl gap-6 px-4 sm:px-6 lg:grid-cols-2 lg:gap-10 lg:px-8">
+      <div className="mx-auto grid max-w-7xl gap-6 px-4 sm:px-6 lg:grid-cols-2 lg:gap-10 lg:px-8">
         <div className="min-w-0">
           <h2 className="font-wide text-[1.7rem] font-semibold leading-[1.08] sm:text-[2.2rem]" data-section={index}>Talk to Season Marketing</h2>
           <p className="mt-2 max-w-xl text-[15px] text-white/75">
@@ -141,7 +141,7 @@ export function ContactSection({ society, index }: P) {
             href={wa}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-5 inline-flex h-11 items-center gap-2 rounded-full bg-emerald-500 px-6 text-sm font-bold text-white hover:bg-emerald-600"
+            className="mt-5 inline-flex h-11 items-center gap-2 rounded-lg bg-emerald-500 px-6 text-sm font-bold text-white hover:bg-emerald-600"
           >
             <WhatsAppIcon className="h-5 w-5" />
             Chat on WhatsApp

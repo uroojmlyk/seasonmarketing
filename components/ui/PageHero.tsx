@@ -1,14 +1,11 @@
 // FILE PATH: components/ui/PageHero.tsx   (REPLACE)
-// Andar ke pages (Agents, Agencies, About, Contact, Help, Legal) ka ek jaisa header.
-// Home ke "dusk" rang (shaam: jamni se narangi) par, navbar ke neeche se shuru hota hai, is liye
-// heading kabhi navbar ke peeche nahi chhupti. Upar chhota raasta (Home > ...), phir heading aur ek line.
-// children: heading ke neeche kuch bhi (tabs, search). aside: daayen taraf (laptop par) tasveer ya card.
-// overlap: neeche wala hissa header ke upar chadhta hai (search bar jaisa), us ke liye neeche jagah.
-// tone: "ink" directory pages ke liye (kaala, halki jaali), baqi pages bhi kaale (poori site ka ek hi rang).
+// Andar ke sab pages (Agents, Agencies, About, Contact, Help, Legal, Projects, Advertise) ka ek hi header:
+// poori chaurai ki tasveer, kaala saya, chhota raasta (Home / ...), bari heading aur ek line.
+// image: /public ki tasveer (na do to Islamabad ki tasveer). children: heading ke neeche kuch bhi.
+// overlap: neeche wala hissa header ke upar chadhta hai (search patti), us ke liye neeche jagah.
 import type { ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faChevronRight } from "@fortawesome/free-solid-svg-icons";
 
 export interface Crumb {
   label: string;
@@ -20,64 +17,46 @@ export default function PageHero({
   title,
   text,
   children,
-  aside,
   overlap = false,
-  tone = "dusk",
+  image = "/images/hero/hero-margalla.jpg",
+  position = "50% 50%",
 }: {
   crumbs: Crumb[];
   title: ReactNode;
   text?: ReactNode;
   children?: ReactNode;
-  aside?: ReactNode;
   overlap?: boolean;
-  /** dusk = shaam ke rang (pehle jaisa), ink = gehra neela-siyah (directory pages: bharosa, saaf) */
-  tone?: "dusk" | "ink";
+  image?: string;
+  position?: string;
 }) {
   return (
-    <header
-      className={`relative isolate overflow-hidden text-white ${
-        tone === "ink" ? "bg-ink" : "bg-ink"
-      }`}
-    >
-      {/* Halki roshni (dhoop) daayen kone se */}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute -right-32 -top-40 -z-10 h-[520px] w-[520px] rounded-full ${
-          tone === "ink" ? "bg-[radial-gradient(circle,rgba(255,122,26,0.18),transparent_65%)]" : "bg-[radial-gradient(circle,rgba(255,106,0,0.16),transparent_65%)]"
-        }`}
-      />
-      {tone === "ink" && (
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[size:56px_56px] [mask-image:linear-gradient(to_bottom,black,transparent)]" />
-      )}
-      <div
-        className={`mx-auto grid max-w-7xl gap-8 px-4 pt-[104px] sm:px-6 sm:pt-[124px] lg:px-8 ${overlap ? "pb-20 sm:pb-24" : "pb-10 sm:pb-14"} ${
-          aside ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-end lg:gap-12" : ""
-        }`}
-      >
-        <div className="min-w-0">
-          <nav aria-label="Breadcrumb">
-            <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13.5px] text-white/70">
-              {crumbs.map((c, i) => (
-                <li key={c.label} className="flex items-center gap-2">
-                  {i > 0 && <FontAwesomeIcon icon={faChevronRight} className="!h-2.5 text-white/40" />}
-                  {c.href ? (
-                    <Link href={c.href} className="transition-colors hover:text-white">
-                      {c.label}
-                    </Link>
-                  ) : (
-                    <span aria-current="page" className="font-semibold text-white">
-                      {c.label}
-                    </span>
-                  )}
-                </li>
-              ))}
-            </ol>
-          </nav>
-          <h1 className="mt-4 max-w-3xl text-balance font-wide text-[2rem] font-semibold leading-[1.06] sm:text-[2.6rem] lg:text-[3rem]">{title}</h1>
-          {text && <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-white/85 sm:text-[17px]">{text}</p>}
-          {children}
-        </div>
-        {aside && <div className="hidden lg:block">{aside}</div>}
+    <header className={`relative isolate flex flex-col justify-end overflow-hidden bg-ink text-white ${overlap ? "min-h-[440px] lg:min-h-[560px]" : "min-h-[400px] lg:min-h-[520px]"}`}>
+      <Image src={image} alt="" fill priority sizes="100vw" style={{ objectPosition: position }} className="hero-drift -z-20 object-cover" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(10,10,10,0.95)_0%,rgba(10,10,10,0.68)_50%,rgba(10,10,10,0.4)_100%)]" />
+      <div className={`mx-auto w-full max-w-7xl px-4 pt-28 sm:px-6 lg:px-8 lg:pt-36 ${overlap ? "pb-24 lg:pb-32" : "pb-10 lg:pb-16"}`}>
+        <nav aria-label="Breadcrumb">
+          <ol className="flex flex-wrap items-center gap-x-2.5 text-[15px] text-white/75">
+            {crumbs.map((c, i) => (
+              <li key={c.label} className="flex items-center gap-2.5">
+                {i > 0 && <span aria-hidden="true">/</span>}
+                {c.href ? (
+                  <Link href={c.href} className="transition-colors hover:text-brand-400">
+                    {c.label}
+                  </Link>
+                ) : (
+                  <span aria-current="page" className="font-semibold text-white">
+                    {c.label}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
+        <h1 className="hero-line mt-4 max-w-5xl font-wide text-[2.5rem] leading-[1.02] sm:text-[3.5rem] lg:text-[4.75rem]">
+          <span>{title}</span>
+        </h1>
+        {text && <p className="hero-fade mt-4 max-w-2xl text-[17px] leading-relaxed text-white/90 lg:text-[20px]">{text}</p>}
+        {children && <div className="hero-fade">{children}</div>}
       </div>
     </header>
   );

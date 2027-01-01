@@ -54,20 +54,20 @@ export default function PropertyCard({ property: raw }: { property: AnyProperty 
   const mapHref = "/map-search?" + new URLSearchParams({ focus: key, intent: isRent ? "rent" : "buy" }).toString();
 
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-xl border border-neutral-200 bg-white transition-shadow duration-200 hover:shadow-[0_16px_36px_-20px_rgba(0,0,0,0.35)]">
-      <div className="relative aspect-[4/3] overflow-hidden bg-neutral-100">
+    <article className="group relative flex h-full flex-col ">
+      <div className="relative aspect-square overflow-hidden rounded-lg bg-neutral-200 sm:aspect-[5/6]">
         {image && (
           <Image
             src={image}
             alt={property?.title ?? "Property"}
             fill
             sizes="(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 300px"
-            className={`object-cover ${soldOut ? "brightness-[0.72]" : ""}`}
+            className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
             unoptimized={image.startsWith("data:")}
           />
         )}
         {soldOut ? (
-          <span className="absolute inset-x-0 top-1/2 -translate-y-1/2 bg-[#E11D26] py-2.5 text-center font-display text-2xl font-extrabold leading-none tracking-wide text-white">SOLD OUT</span>
+          <span className="absolute inset-x-0 bottom-0 bg-[#E11D26] py-3.5 text-center font-display text-[1.375rem] font-extrabold leading-none tracking-wide text-white">SOLD OUT</span>
         ) : (
           <span className="absolute left-3 top-3 rounded-md bg-white px-2.5 py-1 text-xs font-bold text-ink shadow-sm">
             {isRent ? "For rent" : "For sale"}
@@ -89,37 +89,37 @@ export default function PropertyCard({ property: raw }: { property: AnyProperty 
         </Link>
       </div>
 
-      <div className="flex flex-1 flex-col p-4">
-        <p className="font-display text-xl font-extrabold leading-none text-ink">
+      <div className="flex flex-1 flex-col pt-4">
+        <p className="font-display text-[1.375rem] font-extrabold leading-none text-ink">
           {price ? "PKR " : ""}
           {formatPrice(price)}
           {isRent && price ? <span className="ml-1 text-sm font-medium text-neutral-600">a month</span> : null}
         </p>
-        <h3 className="mt-2.5 line-clamp-1 text-[15px] font-semibold text-ink">
+        <h3 className="mt-2.5 line-clamp-1 text-[16px] font-semibold text-ink">
           {/* Poora card clickable (stretched link) */}
           <Link href={`/properties/${key}`} prefetch={false} className="after:absolute after:inset-0 after:content-[''] group-hover:text-brand-700">
             {property?.title ?? "Untitled property"}
           </Link>
         </h3>
-        <p className="mt-1 truncate text-sm text-neutral-600">{where}</p>
+        <p className="mt-1 truncate text-[15px] text-neutral-600">{where}</p>
 
-        <div className="mt-auto pt-4">
-          <div className="flex items-center gap-4 border-t border-neutral-200 pt-3 text-sm font-medium text-neutral-800 [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1.5">
+        <div className="mt-auto pt-3">
+          <div className="flex items-center gap-4 text-[15px] font-medium text-neutral-800 [&>span]:inline-flex [&>span]:items-center [&>span]:gap-1.5">
             {beds > 0 && (
               <span title="Bedrooms">
-                <FontAwesomeIcon icon={faBed} className="h-3.5 w-3.5 text-brand-500" />
+                <FontAwesomeIcon icon={faBed} className="h-3.5 w-3.5 text-neutral-500" />
                 {beds} <span className="sr-only">beds</span>
               </span>
             )}
             {baths > 0 && (
               <span title="Bathrooms">
-                <FontAwesomeIcon icon={faBath} className="h-3.5 w-3.5 text-brand-500" />
+                <FontAwesomeIcon icon={faBath} className="h-3.5 w-3.5 text-neutral-500" />
                 {baths} <span className="sr-only">baths</span>
               </span>
             )}
             {areaStr && (
               <span title="Size" className="min-w-0">
-                <FontAwesomeIcon icon={faRulerCombined} className="h-3.5 w-3.5 text-brand-500" />
+                <FontAwesomeIcon icon={faRulerCombined} className="h-3.5 w-3.5 text-neutral-500" />
                 <span className="truncate">{areaStr}</span>
               </span>
             )}

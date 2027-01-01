@@ -14,6 +14,12 @@
   --color-ink-soft: #141414;
   --color-ink-card: #1c1c1c;
 
+  /* Poori site ke kone: chhote aur ek jaise (pehle har jagah alag alag bare gol kone the) */
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.625rem;
+  --radius-3xl: 0.75rem;
+
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 
@@ -309,10 +315,10 @@ h1, h2, h3, h4 {
    Sirf home ke sections ye classes use karte hain, baqi pages par koi asar nahi.
    ============================================================ */
 @theme {
-  --color-night: #0f1311;
-  --color-pine: #1d2722;
-  --color-marble: #f4f4f1;
-  --color-stone: #e8e6e0;
+  --color-night: #0a0a0a;
+  --color-pine: #1c1c1c;
+  --color-marble: #f5f5f4;
+  --color-stone: #e7e7e5;
   --font-wide: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -320,14 +326,16 @@ h1, h2, h3, h4 {
 .font-wide {
   font-family: var(--font-wide);
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
 }
 
 /* Hero headline: har line neeche se upar aati hai (sirf page khulne par ek dafa) */
 .hero-line {
   display: block;
   overflow: hidden;
-  padding-bottom: 0.06em;
+  /* y, p, g ki dum na kate */
+  padding-bottom: 0.22em;
+  margin-bottom: -0.22em;
 }
 .hero-line > span {
   display: block;
@@ -430,14 +438,35 @@ h1, h2, h3, h4 {
    InView.tsx screen par aate hi data-on lagata hai. JavaScript band ho ya reduce motion ho to sab
    foran nazar aata hai.
    ============================================================ */
-/* Ab sirf ek halki si animation: cheez screen par aate hi 0.35s me saaf. Pehle 7 qisam ki thin (parda, zoom,
-   side se aana) aur content 1 second tak chhupa rehta tha. */
+/* Chaar saada harkatein, sab ek hi raftaar aur ek hi andaz ki:
+   rv = halka sa upar aana, rv-mask = heading line ke neeche se nikalna,
+   rv-open = tasveer neeche se upar khulna, rv-draw = line baayen se daayen khinchna */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
   .rv:not([data-on]) { opacity: 0; }
-  .rv[data-on] { animation: rv-up 0.35s ease-out both; }
-  .step-run { transform: scaleX(0); }
-  .faq[open] > p { animation: rv-up 0.25s ease-out both; }
+  .rv[data-on] { animation: rv-up 0.8s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 90ms) both; }
+  .rv.rv-mask[data-on] { animation: rv-mask 1s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 90ms) both; }
+  .rv.rv-open[data-on] { animation: rv-open 1.2s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 90ms) both; }
+  .rv.rv-draw[data-on] { transform-origin: 0 50%; animation: rv-draw 1s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--i, 0) * 90ms) both; }
+  .faq[open] > p { animation: rv-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+  /* Hero: film pehle logo wale ghar ki shakal me dikhti hai, phir ghar khul kar poori screen ban jata hai */
+  .hero-house { animation: hero-house 1.7s cubic-bezier(0.76, 0, 0.18, 1) 0.25s both; }
+
+  /* Scroll ke sath tasveer halki si hilti hai (jo browser saath de, warna tasveer seedhi khari) */
+  @supports (animation-timeline: view()) {
+    .drift { animation: drift linear both; animation-timeline: view(); }
+    .rise { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+  }
 }
 @media not all and (scripting: enabled) { .step-run { transform: scaleX(0); } }
 @media (prefers-reduced-motion: reduce) { .step-run { transform: scaleX(0); } }
-@keyframes rv-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes rv-up { from { opacity: 0; transform: translateY(26px); } to { opacity: 1; transform: none; } }
+@keyframes rv-mask { from { clip-path: inset(0 0 100% 0); transform: translateY(60%); } to { clip-path: inset(-10% -5% -20% -5%); transform: none; } }
+@keyframes rv-open { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
+@keyframes rv-draw { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes drift { from { transform: scale(1.14) translateY(-3.5%); } to { transform: scale(1.14) translateY(3.5%); } }
+@keyframes rise { from { transform: translateY(22%); } to { transform: none; } }
+@keyframes hero-house {
+  from { clip-path: polygon(50% 22%, 62% 42%, 62% 82%, 38% 82%, 38% 42%); }
+  to { clip-path: polygon(50% -170%, 260% -10%, 260% 260%, -160% 260%, -160% -10%); }
+}

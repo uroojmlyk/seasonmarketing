@@ -612,13 +612,10 @@ export default function CityStage({
             }}
             onClick={() => openLandmark(lm)}
             style={{ opacity: 0 }}
-            className={`absolute left-0 top-0 z-10 flex items-center gap-1.5 whitespace-nowrap rounded-full py-1 pl-1 pr-3 text-[12.5px] font-semibold shadow-[0_8px_24px_-8px_rgba(0,0,0,0.6)] transition-colors ${
+            className={`absolute left-0 top-0 z-10 flex items-center gap-1.5 whitespace-nowrap rounded px-3 py-1.5 text-[13px] font-bold shadow-[0_8px_24px_-8px_rgba(0,0,0,0.6)] transition-colors ${
               lm.kind === "project" ? "bg-brand-500 text-white hover:bg-brand-600" : "bg-white/95 text-night hover:bg-white"
             }`}
           >
-            <span className={`flex h-6 w-6 items-center justify-center rounded-full ${lm.kind === "project" ? "bg-white/20" : "bg-night/10"}`}>
-              <FontAwesomeIcon icon={lm.kind === "project" ? faBuilding : lm.kind === "list" ? faRoute : faLocationDot} className="h-3 w-3" />
-            </span>
             {lm.title}
           </button>
         ))}
@@ -640,7 +637,7 @@ export default function CityStage({
       {ready && !exploring && caption && (
         <div key={caption.k} className="pointer-events-none absolute right-6 top-[18%] z-20 text-right text-white motion-safe:animate-[hero-fade_1.2s_ease-out_both] max-lg:hidden lg:right-10">
           <p className="font-display text-[clamp(1.6rem,2.8vw,2.6rem)] font-bold leading-none [text-shadow:0_4px_30px_rgba(0,0,0,0.7)]">{caption.t}</p>
-          {caption.s && <p className="mt-2 text-[13px] font-medium uppercase tracking-[0.2em] text-white/80 [text-shadow:0_2px_12px_rgba(0,0,0,0.7)]">{caption.s}</p>}
+          {caption.s && <p className="mt-2 text-[16px] font-medium text-white/85 [text-shadow:0_2px_12px_rgba(0,0,0,0.7)]">{caption.s}</p>}
         </div>
       )}
 
@@ -662,7 +659,6 @@ export default function CityStage({
                   onClick={() => switchTime(t)}
                   className={`flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold transition-colors ${time === t ? "bg-white text-night" : "text-white/85 hover:text-white"}`}
                 >
-                  <FontAwesomeIcon icon={t === "night" ? faMoon : faSun} className="h-3.5 w-3.5" />
                   {t === "night" ? "Night" : "Day"}
                 </button>
               ))}
@@ -673,7 +669,6 @@ export default function CityStage({
                 onClick={toTower}
                 className="flex h-9 items-center gap-1.5 rounded-full bg-night/75 px-3.5 text-[13px] font-semibold text-white/90 ring-1 ring-white/20 backdrop-blur-md hover:text-white"
               >
-                <FontAwesomeIcon icon={faChevronLeft} className="h-3 w-3" />
                 Back to Season Heights
               </button>
             )}
@@ -686,8 +681,8 @@ export default function CityStage({
                   { id: "city", label: "Explore the city", img: "/city/thumbs/city.webp", on: toCity },
                 ]
               : [
-                  { id: "walk", label: "Walk", img: "", icon: faPersonWalking, on: () => enter("walk") },
-                  { id: "fly", label: "Fly", img: "", icon: faPlaneUp, on: () => enter("fly") },
+                  { id: "walk", label: "Walk", img: "/city/thumbs/floors.webp", on: () => enter("walk") },
+                  { id: "fly", label: "Fly", img: "/city/thumbs/city.webp", on: () => enter("fly") },
                   { id: "tour", label: "City tour", img: "/city/thumbs/city.webp", on: () => ctlRef.current?.startCityTour() },
                 ]
             ).map((c) => (
@@ -697,24 +692,13 @@ export default function CityStage({
                 onClick={c.on}
                 className={`group relative aspect-[4/3] overflow-hidden rounded-xl bg-night/70 text-left backdrop-blur-md transition-transform duration-300 hover:-translate-y-0.5 sm:aspect-[16/10] ${c.id === "city" ? "ring-2 ring-brand-500" : "ring-1 ring-white/25 hover:ring-white/60"}`}
               >
-                {c.img ? (
-                  <>
+                                  <>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={c.img} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
                     <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" />
                   </>
-                ) : (
-                  "icon" in c && c.icon && (
-                    <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center pb-6">
-                      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-500 text-white transition-transform group-hover:scale-110">
-                        <FontAwesomeIcon icon={c.icon} className="h-5 w-5" />
-                      </span>
-                    </span>
-                  )
-                )}
                 <span className={`absolute inset-x-0 bottom-0 flex items-center gap-1.5 p-2 text-[13px] font-semibold leading-tight text-white sm:p-2.5 sm:text-[14px] ${c.id === "city" ? "bg-brand-600" : ""}`}>
                   {c.label}
-                  <FontAwesomeIcon icon={faArrowRight} className={`h-3 w-3 transition-transform group-hover:translate-x-0.5 ${c.id === "city" ? "text-white" : "text-brand-400"}`} />
                 </span>
                 {/* Bharti hui line: shehar ka tour khud shuru hone wala hai */}
                 {c.id === "city" && counting && (
@@ -749,7 +733,6 @@ export default function CityStage({
                   }}
                   className={`flex h-10 items-center gap-1.5 rounded-full px-3 text-[13.5px] font-semibold transition-colors ${mode === m ? "bg-brand-500 text-white" : "text-white/85 hover:bg-white/15"}`}
                 >
-                  <FontAwesomeIcon icon={m === "walk" ? faPersonWalking : faPlaneUp} className="h-4 w-4" />
                   {m === "walk" ? "Walk" : "Fly"}
                 </button>
               ))}
@@ -777,11 +760,8 @@ export default function CityStage({
                     key={pl.id}
                     type="button"
                     onClick={() => goPlace(pl)}
-                    className="flex h-10 shrink-0 items-center gap-2 rounded-full bg-white/95 pl-1.5 pr-3.5 text-[13px] font-semibold text-night shadow-[0_8px_24px_-10px_rgba(0,0,0,0.6)] transition-colors hover:bg-white"
+                    className="flex h-10 shrink-0 items-center rounded bg-white/95 px-3.5 text-[13.5px] font-semibold text-night shadow-[0_8px_24px_-10px_rgba(0,0,0,0.6)] transition-colors hover:bg-white"
                   >
-                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-500 text-white">
-                      <FontAwesomeIcon icon={pl.icon} className="h-3.5 w-3.5" />
-                    </span>
                     {pl.label}
                   </button>
                 ))}

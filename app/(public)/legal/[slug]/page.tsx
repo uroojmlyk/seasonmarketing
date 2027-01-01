@@ -1,28 +1,11 @@
 // FILE PATH: app/(public)/legal/[slug]/page.tsx   (REPLACE)
 // Legal pages (Privacy, Terms, Cookies, Listing Rules, ...). Mawad neeche LEGAL_DATA me hai, wahi badlein.
-// Design: PageHero header (raasta, heading, kab update hua, parhne ka waqt), baayen sab documents ki list
-// (laptop par saath chalti hai), beech me document, us ke neeche "sawal hai?" aur doosre documents.
+// Design: har shart do dafa likhi hai. Baayen ek seedhi line jo har koi samajh le (SIMPLE), daayen asal qanooni text.
+// Upar document ka bara naam aur baaki documents ki patti (scroll par bhi saath), koi tasveer nahi: yeh parhne ka page hai.
 // Purane links bhi chalte hain: /legal/refunds -> refund-policy (footer isi ko kholta hai).
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faArrowRight,
-  faBan,
-  faClock,
-  faCookieBite,
-  faCrown,
-  faEnvelope,
-  faFileContract,
-  faFileLines,
-  faHeadset,
-  faRotateLeft,
-  faScaleBalanced,
-  faShieldHalved,
-} from "@fortawesome/free-solid-svg-icons";
-import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
-import PageHero from "@/components/ui/PageHero";
 import { SITE } from "@/lib/constants/site";
 
 interface LegalSection {
@@ -33,7 +16,6 @@ interface LegalSection {
 interface LegalDoc {
   title: string;
   shortTitle: string;
-  icon: IconDefinition;
   updated: string;
   intro: string;
   readMinutes: number;
@@ -44,7 +26,6 @@ const LEGAL_DATA: Record<string, LegalDoc> = {
   privacy: {
     title: "Privacy Policy",
     shortTitle: "Privacy",
-    icon: faShieldHalved,
     updated: "October 2026",
     readMinutes: 4,
     intro: "How Season Marketing collects, uses, and protects the personal information you share with us.",
@@ -58,7 +39,6 @@ const LEGAL_DATA: Record<string, LegalDoc> = {
   terms: {
     title: "Terms of Service",
     shortTitle: "Terms",
-    icon: faScaleBalanced,
     updated: "October 2026",
     readMinutes: 5,
     intro: "The agreement between you and Season Marketing governing the use of our website, listings, and services.",
@@ -72,7 +52,6 @@ const LEGAL_DATA: Record<string, LegalDoc> = {
   cookies: {
     title: "Cookie Policy",
     shortTitle: "Cookies",
-    icon: faCookieBite,
     updated: "October 2026",
     readMinutes: 3,
     intro: "What cookies we use, why we use them, and how you can control them in your browser.",
@@ -85,7 +64,6 @@ const LEGAL_DATA: Record<string, LegalDoc> = {
   "listing-rules": {
     title: "Listing Rules & Guidelines",
     shortTitle: "Listing Rules",
-    icon: faFileContract,
     updated: "October 2026",
     readMinutes: 4,
     intro: "The rules every advertiser must follow so the marketplace stays accurate, fair, and safe for everyone.",
@@ -99,7 +77,6 @@ const LEGAL_DATA: Record<string, LegalDoc> = {
   "prohibited-content": {
     title: "Prohibited Content Policy",
     shortTitle: "Prohibited Content",
-    icon: faBan,
     updated: "October 2026",
     readMinutes: 3,
     intro: "Content that is not allowed on Season Marketing and will be removed immediately.",
@@ -113,7 +90,6 @@ const LEGAL_DATA: Record<string, LegalDoc> = {
   "paid-promotion": {
     title: "Paid Promotion Terms",
     shortTitle: "Paid Promotions",
-    icon: faCrown,
     updated: "October 2026",
     readMinutes: 4,
     intro: "Terms covering featured listings, promoted placements, and paid marketing products on Season Marketing.",
@@ -127,7 +103,6 @@ const LEGAL_DATA: Record<string, LegalDoc> = {
   "refund-policy": {
     title: "Refund & Cancellation Policy",
     shortTitle: "Refunds",
-    icon: faRotateLeft,
     updated: "October 2026",
     readMinutes: 3,
     intro: "How refunds and cancellations are handled for subscriptions, promotions, and other paid services.",
@@ -141,7 +116,6 @@ const LEGAL_DATA: Record<string, LegalDoc> = {
   grievance: {
     title: "Grievance Process",
     shortTitle: "Grievance",
-    icon: faHeadset,
     updated: "October 2026",
     readMinutes: 3,
     intro: "How to raise a formal complaint or grievance with Season Marketing, and how we resolve it.",
@@ -152,6 +126,57 @@ const LEGAL_DATA: Record<string, LegalDoc> = {
       { heading: "4. Escalation", text: "If you are not satisfied with the resolution, you may escalate to our management team by replying to the resolution email. Escalations are reviewed within 2 business days." },
     ],
   },
+};
+
+/** Har hisse ka saada matlab, usi tarteeb me jis me LEGAL_DATA ke sections hain */
+const SIMPLE: Record<string, string[]> = {
+  "privacy": [
+    "You give us your name, phone, email and property details. We also see basic technical details, like your IP address.",
+    "We use them to run the website, connect buyers and sellers, and stop fraud.",
+    "We never sell your data. An advertiser sees your details only when you send an enquiry.",
+    "We protect your data, but nothing on the internet is 100% safe.",
+  ],
+  "terms": [
+    "If you use this website, you agree to these rules.",
+    "Keep your account safe, and write true details in your listing.",
+    "No fake listings. Do not break the law or harm the website.",
+    "Check everything yourself before you pay: owner, price and papers.",
+  ],
+  "cookies": [
+    "Cookies are small files that help a website remember you.",
+    "Some keep you signed in. Some help us make search better.",
+    "You can turn them off in your browser, but some parts may stop working.",
+  ],
+  "listing-rules": [
+    "Price, place and photos must be true.",
+    "Post each property one time only.",
+    "Post only if you are the owner, or the owner allowed you.",
+    "No disputed land, and no property with unclear ownership.",
+  ],
+  "prohibited-content": [
+    "A fake listing means your account is closed for good.",
+    "No listing may shut people out for their religion, race, gender or disability.",
+    "Photos must show the real property. Stock photos must say so.",
+    "Posting the same property again and again can close your account.",
+  ],
+  "paid-promotion": [
+    "Every paid listing says Promoted or Featured.",
+    "Tell us every 7 days that the property is still available.",
+    "Promotion brings more eyes. It does not promise a sale.",
+    "Disputed or false listings cannot be promoted, and the money may not come back.",
+  ],
+  "refund-policy": [
+    "Cancel any time. Your plan keeps working until the period you paid for ends.",
+    "Cancel before the promotion starts and get all your money back. After it starts, you get back the unused days.",
+    "Your refund is sent within 7 working days.",
+    "If you break the rules, there is no refund.",
+  ],
+  "grievance": [
+    "Use the Contact page or email us, and send proof if you have it.",
+    "We tell you we got it within 2 working hours.",
+    "We try to solve it in 3 working days.",
+    "Still not happy? Reply to our email and our managers will look at it.",
+  ],
 };
 
 const LEGAL_KEYS = Object.keys(LEGAL_DATA);
@@ -188,129 +213,71 @@ export default async function LegalPage({ params }: { params: Promise<{ slug: st
   const data = docOf(slug);
   if (!data) notFound();
   const key = keyOf(slug);
-  const related = LEGAL_KEYS.filter((k) => k !== key).slice(0, 3);
+
+  const simple = SIMPLE[key] ?? [];
 
   return (
-    <div className="min-h-screen bg-[#fffaf4] pb-20">
-      <PageHero
-        crumbs={[{ label: "Home", href: "/" }, { label: "Legal", href: "/legal/privacy" }, { label: data.shortTitle }]}
-        title={data.title}
-        text={data.intro}
-      >
-        <p className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-[14.5px] text-white/80">
-          <span className="inline-flex items-center gap-2">
-            <FontAwesomeIcon icon={faClock} className="h-3.5 w-3.5 text-brand-400" />
-            {data.readMinutes} min read
-          </span>
-          <span className="inline-flex items-center gap-2">
-            <FontAwesomeIcon icon={faFileLines} className="h-3.5 w-3.5 text-brand-400" />
-            Last updated {data.updated}
-          </span>
-        </p>
-      </PageHero>
+    <div className="bg-white">
+      <header className="mx-auto max-w-7xl px-4 pb-10 pt-[112px] sm:px-6 lg:px-8 lg:pb-16 lg:pt-[168px]">
+        <h1 className="max-w-5xl font-wide text-[clamp(2.75rem,8vw,7rem)] leading-[0.94] text-ink">{data.title}</h1>
+        <div className="mt-7 grid gap-3 text-[17px] leading-relaxed text-neutral-800 lg:mt-10 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-16 lg:text-[20px]">
+          <p className="max-w-2xl">{data.intro}</p>
+          <p className="text-[16px] text-neutral-600">
+            Updated {data.updated}. {data.readMinutes} minutes to read.
+          </p>
+        </div>
+      </header>
 
-      <div className="mx-auto grid max-w-7xl gap-6 px-4 pt-10 sm:px-6 lg:grid-cols-[270px_minmax(0,1fr)] lg:gap-10 lg:px-8 lg:pt-14">
-        {/* ---------- Sab documents ---------- */}
-        <nav aria-label="Legal documents" className="min-w-0 lg:sticky lg:top-28 lg:self-start">
-          <p className="mb-3 px-1 text-[14px] font-bold text-night">All legal documents</p>
-          <ul className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] lg:flex-col lg:gap-1 lg:overflow-visible">
-            {LEGAL_KEYS.map((k) => {
-              const d = LEGAL_DATA[k];
-              const on = k === key;
-              return (
-                <li key={k} className="shrink-0">
-                  <Link
-                    href={`/legal/${k}`}
-                    aria-current={on ? "page" : undefined}
-                    className={`flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-[14.5px] font-semibold transition-colors ${
-                      on ? "bg-night text-white" : "bg-white text-night/80 ring-1 ring-night/10 hover:text-night hover:ring-brand-300 lg:bg-transparent lg:ring-0 lg:hover:bg-white"
-                    }`}
-                  >
-                    <FontAwesomeIcon icon={d.icon} className={`h-3.5 w-3.5 shrink-0 ${on ? "text-brand-400" : "text-brand-600"}`} />
-                    <span className="whitespace-nowrap lg:whitespace-normal">{d.title}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-
-        {/* ---------- Document ---------- */}
-        <div className="min-w-0">
-          <article className="rounded-3xl bg-white p-6 ring-1 ring-night/10 sm:p-10">
-            {data.sections.length > 2 && (
-              <div className="mb-8 rounded-2xl bg-[#fffaf4] p-5 ring-1 ring-night/10">
-                <p className="text-[14px] font-bold text-night">On this page</p>
-                <ol className="mt-2.5 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
-                  {data.sections.map((s, i) => (
-                    <li key={s.heading}>
-                      <a href={`#${anchorId(s.heading)}`} className="flex gap-2 text-[14.5px] text-night/75 underline-offset-4 hover:text-brand-700 hover:underline">
-                        <span className="font-semibold text-brand-700">{i + 1}.</span>
-                        {cleanHeading(s.heading)}
-                      </a>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-            )}
-            <div className="space-y-9">
-              {data.sections.map((s, i) => (
-                <section key={s.heading} id={anchorId(s.heading)} className="scroll-mt-28">
-                  <h2 className="flex items-baseline gap-3 text-[1.25rem] font-bold leading-snug text-night sm:text-[1.35rem]">
-                    <span className="font-wide text-[1rem] text-brand-600">{String(i + 1).padStart(2, "0")}</span>
-                    {cleanHeading(s.heading)}
-                  </h2>
-                  <p className="mt-3 max-w-3xl text-[16px] leading-[1.75] text-night/80">{s.text}</p>
-                </section>
-              ))}
-            </div>
-            <p className="mt-10 rounded-2xl bg-[#dfecf1] p-5 text-[14.5px] leading-relaxed text-night/80">
-              This page is a summary written to be clear. If anything here conflicts with the law of Pakistan, the law applies. For advice about a specific property, please talk to a qualified lawyer.
-            </p>
-          </article>
-
-          {/* Sawal */}
-          <div className="mt-6 flex flex-col gap-4 rounded-3xl bg-[linear-gradient(115deg,#241b31_0%,#43284a_50%,#7c3a2c_100%)] p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
-            <div>
-              <h2 className="text-[1.25rem] font-bold">Questions about this page?</h2>
-              <p className="mt-1 text-[15px] text-white/85">Write to us and our team will reply within 2 working days.</p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <a
-                href={`mailto:${SITE.email}?subject=${encodeURIComponent(`Question about: ${data.title}`)}`}
-                className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-[14.5px] font-semibold text-night transition-colors hover:bg-brand-500 hover:text-white"
-              >
-                <FontAwesomeIcon icon={faEnvelope} className="h-3.5 w-3.5" />
-                Email us
-              </a>
-              <Link href="/contact" className="inline-flex h-11 items-center rounded-full px-5 text-[14.5px] font-semibold text-white ring-1 ring-white/40 transition-colors hover:bg-white hover:text-night">
-                Contact page
+      {/* ---------- Saare documents ---------- */}
+      <nav aria-label="Legal documents" className="bg-ink text-white">
+        <ul className="mx-auto flex max-w-7xl gap-x-8 overflow-x-auto px-4 [scrollbar-width:none] sm:px-6 lg:justify-between lg:gap-x-5 lg:px-8">
+          {LEGAL_KEYS.map((k) => (
+            <li key={k} className="shrink-0">
+              <Link href={`/legal/${k}`} prefetch={false} aria-current={k === key ? "page" : undefined} className={`block border-b-4 pb-4 pt-5 text-[16px] font-bold transition-colors ${k === key ? "border-brand-500" : "border-transparent text-white/80 hover:text-white"}`}>
+                {LEGAL_DATA[k].shortTitle}
               </Link>
-            </div>
-          </div>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
-          {/* Aur parhein */}
-          <h2 className="mt-12 font-wide text-[1.4rem] font-semibold text-night">Keep reading</h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-3">
-            {related.map((k) => {
-              const d = LEGAL_DATA[k];
-              return (
-                <Link key={k} href={`/legal/${k}`} className="group flex flex-col rounded-2xl bg-white p-5 ring-1 ring-night/10 transition-[box-shadow] hover:shadow-[0_20px_40px_-28px_rgba(15,19,17,0.5)] hover:ring-brand-300">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ffe8d2] text-[#c24d00]">
-                    <FontAwesomeIcon icon={d.icon} className="h-4 w-4" />
-                  </span>
-                  <span className="mt-4 text-[16px] font-bold text-night group-hover:text-brand-700">{d.title}</span>
-                  <span className="mt-1.5 line-clamp-2 text-[14px] leading-relaxed text-night/70">{d.intro}</span>
-                  <span className="mt-auto inline-flex items-center gap-2 pt-4 text-[14px] font-semibold text-brand-700">
-                    {d.readMinutes} min read
-                    <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3 transition-transform group-hover:translate-x-1" />
-                  </span>
-                </Link>
-              );
-            })}
+      {/* ---------- Shartein: baayen saada, daayen poora ---------- */}
+      <article className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div aria-hidden="true" className="hidden grid-cols-[minmax(0,7fr)_minmax(0,5fr)] gap-20 border-b-2 border-ink pb-3 pt-16 text-[16px] font-bold text-ink lg:grid">
+          <p>In simple words</p>
+          <p>The full text</p>
+        </div>
+        {data.sections.map((s, i) => (
+          <section key={s.heading} id={anchorId(s.heading)} className="grid scroll-mt-24 gap-6 border-b border-neutral-300 py-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-20 lg:py-16">
+            <p className="font-wide text-[1.625rem] leading-[1.18] text-ink lg:text-[2.5rem] lg:leading-[1.12]">{simple[i] ?? cleanHeading(s.heading)}</p>
+            <div>
+              <h2 className="text-[18px] font-bold text-ink">{cleanHeading(s.heading)}</h2>
+              <p className="mt-2.5 text-[16.5px] leading-[1.75] text-neutral-700">{s.text}</p>
+            </div>
+          </section>
+        ))}
+        <p className="max-w-3xl py-10 text-[16px] leading-relaxed text-neutral-700 lg:py-14">
+          The simple words are there to help you. The full text is what counts. If anything here conflicts with the law of Pakistan, the law applies. For advice about a specific property, please talk to a qualified lawyer.
+        </p>
+      </article>
+
+      {/* ---------- Sawal ---------- */}
+      <section className="bg-neutral-100">
+        <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-16 sm:px-6 lg:flex-row lg:items-end lg:justify-between lg:px-8 lg:py-24">
+          <div>
+            <h2 className="font-wide text-[2.25rem] leading-[1.02] text-ink lg:text-[3.5rem]">Something not clear?</h2>
+            <p className="mt-3 text-[17px] text-neutral-800 lg:text-[19px]">Write to us. Our team replies within 2 working days.</p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <a href={`mailto:${SITE.email}?subject=${encodeURIComponent(`Question about: ${data.title}`)}`} className="inline-flex h-14 items-center rounded-xl bg-brand-500 px-8 text-[17px] font-bold text-white transition-colors hover:bg-ink">
+              Email us
+            </a>
+            <Link href="/contact" className="inline-flex h-14 items-center rounded-xl border-2 border-ink px-8 text-[17px] font-bold text-ink transition-colors hover:bg-ink hover:text-white">
+              Contact page
+            </Link>
           </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

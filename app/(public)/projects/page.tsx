@@ -1,10 +1,9 @@
-// FILE PATH: app/(public)/projects/page.tsx   (NEW)
-// High-rise projects ki list (har project ka apna 3D explorer).
+// FILE PATH: app/(public)/projects/page.tsx   (REPLACE)
+// High-rise projects. Har project ek poori screen: bari tasveer, bara naam, 3D tour ka button, aur neeche uske kamre.
+// Naya project lib/constants/projects me daalo to yahan khud aa jata hai. Kamron ki tasveerein ROOMS me (slug se).
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowRight, faCube } from "@fortawesome/free-solid-svg-icons";
 import { PROJECTS } from "@/lib/constants/projects";
 
 export const metadata: Metadata = {
@@ -13,36 +12,64 @@ export const metadata: Metadata = {
   alternates: { canonical: "/projects" },
 };
 
+const SH = "/images/projects/season-heights";
+const COVER: Record<string, string> = { "season-heights-islamabad": "/images/hero/season-night.webp" };
+const ROOMS: Record<string, { label: string; src: string }[]> = {
+  "season-heights-islamabad": [
+    { label: "Lobby", src: `${SH}/view-lobby.webp` },
+    { label: "Living room", src: `${SH}/view-living.webp` },
+    { label: "Bedroom", src: `${SH}/view-bedroom.webp` },
+    { label: "Gym", src: `${SH}/view-gym.webp` },
+    { label: "Rooftop", src: `${SH}/view-roof.webp` },
+  ],
+};
+
 export default function ProjectsPage() {
   return (
-    <div className="min-h-screen bg-neutral-100">
-      <header className="border-b border-neutral-300 bg-white">
-        <div className="mx-auto max-w-6xl px-4 pb-6 pt-24 sm:px-6 sm:pt-32 lg:px-8">
-          <h1 className="text-2xl font-extrabold tracking-tight text-ink sm:text-3xl">High-Rise Projects</h1>
-          <p className="mt-1 max-w-3xl text-[15px] font-medium text-neutral-700">Pick a project, then explore its towers floor by floor and see which apartments are available.</p>
-        </div>
-      </header>
-      <div className="mx-auto grid max-w-6xl gap-5 px-4 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-3 lg:px-8">
-        {PROJECTS.map((p, i) => (
-          <Link key={p.slug} href={`/projects/${p.slug}`} className="group overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200 transition hover:-translate-y-0.5 hover:shadow-xl">
-            <div className="relative aspect-[4/3] overflow-hidden bg-neutral-200">
-              <Image src={p.coverImage} alt={p.name} fill priority={i === 0} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" className="object-cover transition-transform duration-700 group-hover:scale-105" />
-              <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/60 px-3 py-1 text-[12px] font-semibold text-white backdrop-blur">
-                <FontAwesomeIcon icon={faCube} className="h-3 w-3" /> 3D explorer
-              </span>
-              {p.demo && <span className="absolute right-3 top-3 rounded-full bg-amber-400 px-2.5 py-1 text-[11.5px] font-bold text-ink">Demo</span>}
+    <div className="bg-ink text-white">
+      <h1 className="sr-only">New projects: see your flat before it is built</h1>
+      {PROJECTS.map((p, i) => (
+        <article key={p.slug}>
+          <div className="relative isolate flex min-h-[calc(100svh-54px)] flex-col justify-end overflow-hidden lg:min-h-[calc(100svh/var(--z))]">
+            <Image src={COVER[p.slug] ?? p.coverImage} alt={p.name} fill priority={i === 0} sizes="100vw" className="hero-drift -z-20 object-cover object-[68%_50%]" />
+            <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[linear-gradient(to_top,rgba(10,10,10,1)_0%,rgba(10,10,10,0.8)_38%,rgba(10,10,10,0)_72%)]" />
+            <div className="mx-auto w-full max-w-7xl px-4 pb-10 pt-[120px] sm:px-6 lg:px-8 lg:pb-14">
+              <h2 className="font-wide text-[clamp(3.25rem,11vw,10rem)] leading-[0.88]">{p.name}</h2>
+              <div className="mt-7 flex flex-col gap-7 lg:mt-9 lg:flex-row lg:items-end lg:justify-between">
+                <p className="max-w-xl text-[18px] leading-relaxed text-white/90 lg:text-[21px]">
+                  {p.tagline}, {p.location}. Pick a tower and a floor, then walk inside the flat in 3D.
+                  {p.demo && " This is a demo project: names, prices and flats are samples."}
+                </p>
+                <Link href={`/projects/${p.slug}`} className="inline-flex h-16 shrink-0 items-center justify-center rounded-xl bg-brand-500 px-10 text-[19px] font-bold text-white transition-colors hover:bg-white hover:text-ink">
+                  Open the 3D tour
+                </Link>
+              </div>
             </div>
-            <div className="p-5">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-neutral-500">{p.location}</p>
-              <h2 className="mt-0.5 font-display text-[20px] font-extrabold text-ink">{p.name}</h2>
-              <p className="mt-1 text-[14px] text-neutral-600">{p.tagline}</p>
-              <p className="mt-4 inline-flex items-center gap-2 text-[14px] font-bold text-brand-700">
-                Explore <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3 transition-transform group-hover:translate-x-1" />
-              </p>
+          </div>
+          {ROOMS[p.slug] && (
+            <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8 lg:pb-32">
+              <ul className="-mx-4 flex snap-x gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:mx-0 lg:h-[520px] lg:gap-2 lg:overflow-visible lg:px-0">
+                {ROOMS[p.slug].map((r) => (
+                  <li key={r.label} className="h-[340px] w-[230px] shrink-0 snap-center transition-[flex-grow] duration-700 ease-[cubic-bezier(0.22,1,0.3,1)] lg:h-full lg:w-auto lg:flex-1 lg:shrink lg:hover:flex-[2]">
+                    <Link href={`/projects/${p.slug}`} prefetch={false} className="relative block h-full overflow-hidden rounded-xl outline-none focus-visible:ring-4 focus-visible:ring-brand-500">
+                      <Image src={r.src} alt={`${r.label} in ${p.name}, 3D picture`} fill sizes="(min-width:1024px) 34vw, 230px" className="object-cover" />
+                      <span className="absolute inset-x-0 bottom-0 bg-[linear-gradient(to_top,rgba(8,9,13,0.85),rgba(8,9,13,0))] px-5 pb-5 pt-16 font-wide text-[1.375rem] leading-tight lg:text-[1.625rem]">{r.label}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
+          )}
+        </article>
+      ))}
+      <section className="border-t border-white/20">
+        <div className="mx-auto flex max-w-7xl flex-col gap-7 px-4 py-14 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8 lg:py-20">
+          <h2 className="max-w-2xl font-wide text-[2rem] leading-[1.05] lg:text-[3rem]">Building a tower? Show it here in 3D.</h2>
+          <Link href="/advertise" className="inline-flex h-14 shrink-0 items-center justify-center rounded-xl border-2 border-white px-8 text-[17px] font-bold transition-colors hover:bg-white hover:text-ink">
+            Add your project
           </Link>
-        ))}
-      </div>
+        </div>
+      </section>
     </div>
   );
 }

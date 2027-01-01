@@ -97,15 +97,14 @@ export default function FeaturedSection() {
   const cards = combinedFeatured.slice(0, 8);
 
   return (
-    <Section tone="apricot">
+    <Section tone="ivory">
       <SectionHeader
         title="Homes for sale and rent"
-        text="New homes always come first."
         action={{ label: tab === "buy" ? "See all homes for sale" : "See all rentals", href: `/properties?intent=${tab}` }}
       />
 
       <div className={`${BODY_GAP} flex items-center justify-between gap-4`}>
-        <div role="tablist" aria-label="For sale or for rent" className="flex gap-6 border-b border-night/15">
+        <div role="tablist" aria-label="For sale or for rent" className="flex gap-8">
           {(["buy", "rent"] as const).map((t) => (
             <button
               key={t}
@@ -117,17 +116,17 @@ export default function FeaturedSection() {
                 railRef.current?.scrollTo({ left: 0 });
                 setEdge({ start: true, end: false });
               }}
-              className={`-mb-px border-b-2 pb-3 text-[15px] font-semibold transition-colors ${tab === t ? "border-brand-500 text-night" : "border-transparent text-night/70 hover:text-night"}`}
+              className={`border-b-[3px] pb-2 text-[18px] font-bold lg:text-[20px] transition-colors ${tab === t ? "border-brand-500 text-night" : "border-transparent text-neutral-600 hover:text-night"}`}
             >
               {t === "buy" ? "For sale" : "For rent"}
             </button>
           ))}
         </div>
         <div className="hidden gap-2 sm:flex">
-          <button type="button" aria-label="Previous listings" disabled={edge.start} onClick={() => slide(-1)} className="flex h-11 w-11 items-center justify-center rounded-full border border-night/20 text-night transition-colors hover:border-night hover:bg-night hover:text-white disabled:pointer-events-none disabled:opacity-30">
+          <button type="button" aria-label="Previous listings" disabled={edge.start} onClick={() => slide(-1)} className="flex h-11 w-11 items-center justify-center rounded-lg border border-neutral-300 text-ink transition-colors hover:border-ink hover:bg-ink hover:text-white disabled:pointer-events-none disabled:opacity-30">
             <FontAwesomeIcon icon={faChevronLeft} className="h-3.5 w-3.5" />
           </button>
-          <button type="button" aria-label="Next listings" disabled={edge.end} onClick={() => slide(1)} className="flex h-11 w-11 items-center justify-center rounded-full border border-night/20 text-night transition-colors hover:border-night hover:bg-night hover:text-white disabled:pointer-events-none disabled:opacity-30">
+          <button type="button" aria-label="Next listings" disabled={edge.end} onClick={() => slide(1)} className="flex h-11 w-11 items-center justify-center rounded-lg border border-neutral-300 text-ink transition-colors hover:border-ink hover:bg-ink hover:text-white disabled:pointer-events-none disabled:opacity-30">
             <FontAwesomeIcon icon={faChevronRight} className="h-3.5 w-3.5" />
           </button>
         </div>
@@ -136,12 +135,12 @@ export default function FeaturedSection() {
       <div
         ref={railRef}
         onScroll={updateEdge}
-        className="rail -mx-4 mt-5 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:gap-5 lg:px-0"
+        className="rail -mx-4 mt-7 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-4 px-4 pb-2 sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:scroll-px-0 lg:gap-6 lg:px-0"
       >
         {cards.map((p, idx) => (
-              <div key={`${p.slug}-${idx}`} style={{ "--i": Math.min(idx, 3) } as CSSProperties} className="rv rv-right relative w-[80%] shrink-0 snap-start sm:w-[46%] md:w-[31%] lg:w-[calc((100%-60px)/4)]">
+              <div key={`${p.slug}-${idx}`} style={{ "--i": Math.min(idx, 3) } as CSSProperties} className="rv rv-right relative w-[80%] shrink-0 snap-start sm:w-[46%] md:w-[31%] lg:w-[calc((100%-72px)/4)]">
                 {idx < featuredReal.length && (
-                  <span className="absolute left-3 top-3 z-20 rounded-md bg-brand-500 px-2.5 py-1 text-xs font-bold text-white">New</span>
+                  <span className="absolute left-3 top-3 z-20 bg-brand-500 px-3 py-1.5 text-[13px] font-bold text-white">New</span>
                 )}
                 <PropertyCard property={p} />
               </div>

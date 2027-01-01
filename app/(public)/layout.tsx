@@ -11,9 +11,9 @@ import BrandLogo from "@/components/ui/BrandLogo";
 // Fallback navbar jaisa hi dikhta hai, is liye page load par layout nahi uchhalta.
 function NavbarFallback() {
   return (
-    <header className="fixed inset-x-0 top-0 z-50 lg:px-4 lg:pt-3">
-      <div className="mx-auto flex h-14 max-w-7xl items-center bg-ink px-4 text-white sm:px-6 lg:h-[68px] lg:rounded-2xl lg:px-5">
-        <BrandLogo variant="line" className="h-[25px] lg:h-7 xl:h-[34px]" />
+    <header className="fixed inset-x-0 top-0 z-50 px-2.5 pt-2.5 sm:px-4 lg:pt-3">
+      <div className="mx-auto flex h-[58px] max-w-7xl items-center rounded-2xl bg-ink/80 pl-3.5 text-white backdrop-blur-lg sm:px-5 lg:h-[72px]">
+        <BrandLogo className="h-[38px] lg:h-[42px] xl:h-[48px]" />
       </div>
     </header>
   );

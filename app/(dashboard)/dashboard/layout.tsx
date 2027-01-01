@@ -191,7 +191,7 @@ const postHref = (role: UserRole) => (ROLE_META[role].staff ? "/dashboard/listin
 function Brand({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <Link href="/" onClick={onNavigate} aria-label="Season Marketing website" className="flex min-w-0 items-center gap-2.5">
-      <BrandLogo className="h-[30px] shrink-0 text-ink" />
+      <BrandLogo className="h-[36px] shrink-0 text-ink" />
     </Link>
   );
 }

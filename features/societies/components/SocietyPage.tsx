@@ -71,7 +71,7 @@ export function SocietyPage({ society, view = "default" }: { society: Society; v
   };
 
   return (
-    <div className="overflow-x-clip bg-[#f8f6f2]">
+    <div className="overflow-x-clip bg-white">
       <SocietyJsonLd society={society} />
       <BlockHashOpener />
       <SocietyHero society={society} />
@@ -86,7 +86,7 @@ export function SocietyPage({ society, view = "default" }: { society: Society; v
         />
       </div>
       <SocietyGlance society={society} />
-      <div className="mx-auto max-w-6xl space-y-3 px-3 pb-14 pt-8 sm:px-6 sm:pb-20 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 pb-16 pt-10 text-ink sm:px-6 lg:px-8 lg:pb-28 lg:pt-20">
         {keys.filter((k) => k !== "contact").map((k, i) => render(k, i + 1))}
       </div>
       {render("contact", keys.length)}

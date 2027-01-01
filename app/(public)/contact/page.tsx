@@ -1,51 +1,39 @@
 // FILE PATH: app/(public)/contact/page.tsx   (REPLACE)
 // Contact page.
-// - Header: 3 seedhe raaste (WhatsApp, call, email).
-// - Form: 1) kis baare me   2) naam, phone   3) message. "Send on WhatsApp" dabane par poora message
-//   WhatsApp me likha hua khulta hai, "Send by email" par email app me. Pehle form /api/contact par jata tha
-//   jo project me bana hi nahi tha, is liye har message fail hota tha. Ab koi backend nahi chahiye.
-//   Baad me apna API banana ho to send() me fetch laga dein.
-// - Daayen: daftar, waqt, scam report, help centre.
+// - Baayen kaala hissa (laptop par saath khara rehta hai): abhi daftar khula hai ya band, aur 3 bare raaste.
+// - Daayen: form (bilkul wahi: topic, naam, phone, message, WhatsApp / email). Koi backend nahi chahiye.
+// - Neeche: poori chaurai ka Google naqsha, us par daftar ka pata.
 // - ?category=report-scam jaise link se topic pehle se chuna hota hai (Help page ka link yahi deta hai).
 "use client";
 
-import { useEffect, useState, type CSSProperties, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-  faArrowRight,
-  faCircleInfo,
-  faClock,
-  faCreditCard,
-  faEnvelope,
-  faFileSignature,
-  faHouse,
-  faLocationDot,
-  faPhone,
-  faShieldHalved,
-  faTriangleExclamation,
-  faUser,
-  type IconDefinition,
-} from "@fortawesome/free-solid-svg-icons";
-import PageHero from "@/components/ui/PageHero";
-import InView from "@/features/home/components/InView";
-import { WhatsAppIcon } from "@/features/societies/components/SocietyUI";
 import { SITE } from "@/lib/constants/site";
 import { whatsappLink } from "@/lib/constants/season";
 
 type Category = "general" | "listing-issue" | "report-scam" | "billing" | "agent-verification" | "account" | "complaint";
 
-const CATEGORIES: { key: Category; label: string; text: string; icon: IconDefinition }[] = [
-  { key: "general", label: "General question", text: "How the website works, or anything else.", icon: faCircleInfo },
-  { key: "listing-issue", label: "Listing problem", text: "A listing is wrong, old or posted twice.", icon: faHouse },
-  { key: "report-scam", label: "Report a scam", text: "Fake listing, fake agent or a fraud attempt.", icon: faTriangleExclamation },
-  { key: "billing", label: "Payment or invoice", text: "Promotion, invoice or refund question.", icon: faCreditCard },
-  { key: "agent-verification", label: "Agent ID check", text: "Questions about ID check badges or papers.", icon: faShieldHalved },
-  { key: "account", label: "Account and privacy", text: "Sign in problems, your data, or deleting your account.", icon: faUser },
-  { key: "complaint", label: "Formal complaint", text: "Not happy with how something was handled.", icon: faFileSignature },
+const CATEGORIES: { key: Category; label: string; text: string }[] = [
+  { key: "general", label: "General question", text: "How the website works, or anything else." },
+  { key: "listing-issue", label: "Listing problem", text: "A listing is wrong, old or posted twice." },
+  { key: "report-scam", label: "Report a scam", text: "Fake listing, fake agent or a fraud attempt." },
+  { key: "billing", label: "Payment or invoice", text: "Promotion, invoice or refund question." },
+  { key: "agent-verification", label: "Agent ID check", text: "Questions about ID check badges or papers." },
+  { key: "account", label: "Account and privacy", text: "Sign in problems, your data, or deleting your account." },
+  { key: "complaint", label: "Formal complaint", text: "Not happy with how something was handled." },
 ];
 
 const phoneShown = SITE.phone.replace(/^\+92(\d{3})(\d{7})$/, "+92 $1 $2");
+/** Pakistan ke waqt se: Somvar se Sanichar, 9 se 6 (SITE.supportHours). Waqt badlo to yahan bhi badlo */
+function openNow() {
+  const pk = new Date(Date.now() + 5 * 3600_000);
+  const day = pk.getUTCDay();
+  const h = pk.getUTCHours();
+  if (day !== 0 && h >= 9 && h < 18) return { open: true, text: "We are open now, until 6:00 PM" };
+  const tomorrow = (day + (h >= 18 || day === 0 ? 1 : 0)) % 7;
+  return { open: false, text: tomorrow === day ? "We are closed now. We open at 9:00 AM" : day === 6 ? "We are closed now. We open on Monday, 9:00 AM" : "We are closed now. We open tomorrow, 9:00 AM" };
+}
+
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function ContactPage() {
@@ -59,6 +47,10 @@ export default function ContactPage() {
     const c = new URLSearchParams(window.location.search).get("category");
     if (c && CATEGORIES.some((x) => x.key === c)) setCategory(c as Category);
   }, []);
+
+  // Khula / band: sirf browser me (server ka waqt alag ho sakta hai)
+  const [hours, setHours] = useState<ReturnType<typeof openNow> | null>(null);
+  useEffect(() => setHours(openNow()), []);
 
   const update = (k: keyof typeof form, v: string) => {
     setForm((f) => ({ ...f, [k]: v }));
@@ -94,190 +86,143 @@ export default function ContactPage() {
     setSent(how);
   };
 
+  const topic = CATEGORIES.find((c) => c.key === category)!;
   const field = (bad?: string) =>
-    `mt-1.5 block w-full rounded-xl border bg-white px-4 text-[16px] text-night outline-none transition-colors placeholder:text-night/40 focus:ring-2 ${
-      bad ? "border-red-500 focus:ring-red-500/20" : "border-night/20 hover:border-night/40 focus:border-brand-500 focus:ring-brand-500/20"
-    }`;
-  const step = (n: number, title: string) => (
-    <h2 className="flex items-center gap-3 text-[1.1rem] font-bold text-night">
-      <span className="flex h-8 w-8 items-center justify-center rounded-full bg-night text-[14px] text-white">{n}</span>
-      {title}
-    </h2>
-  );
+    `block w-full border-0 border-b-2 bg-transparent px-0 text-[19px] font-medium text-ink outline-none transition-colors placeholder:font-normal placeholder:text-neutral-500 ${bad ? "border-red-600" : "border-neutral-300 hover:border-neutral-500 focus:border-brand-500"}`;
+  const label = "block text-[16px] font-bold text-ink";
+  const err = "mt-2 block text-[15px] font-semibold text-red-700";
 
   return (
-    <div className="min-h-screen bg-[#fffaf4] pb-20">
-      <PageHero
-        crumbs={[{ label: "Home", href: "/" }, { label: "Contact us" }]}
-        title="Talk to our team"
-        text="Questions, a wrong listing, or a scam to report? Choose the easiest way for you. WhatsApp is the fastest."
-      >
-        <div className="mt-7 grid gap-3 sm:grid-cols-3 lg:max-w-4xl">
-          {[
-            { icon: null, label: "WhatsApp", value: phoneShown, href: whatsappLink("Hi Season Marketing, I have a question."), ext: true },
-            { icon: faPhone, label: "Call us", value: phoneShown, href: SITE.phoneHref },
-            { icon: faEnvelope, label: "Email us", value: SITE.email, href: `mailto:${SITE.email}` },
-          ].map((c) => (
-            <a
-              key={c.label}
-              href={c.href}
-              {...(c.ext ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-              className="group flex items-center gap-3.5 rounded-2xl bg-white/10 p-4 ring-1 ring-white/20 transition-colors hover:bg-white hover:text-night"
-            >
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-500 text-white">
-                {c.icon ? <FontAwesomeIcon icon={c.icon} className="h-4 w-4" /> : <WhatsAppIcon className="h-5 w-5" />}
-              </span>
-              <span className="min-w-0">
-                <span className="block text-[13px] text-white/75 group-hover:text-night/60">{c.label}</span>
-                <span className="block truncate text-[15.5px] font-semibold">{c.value}</span>
-              </span>
-            </a>
-          ))}
+    <div className="bg-white">
+      <div className="lg:grid lg:grid-cols-2">
+        {/* ---------- Baayen: seedha raabta ---------- */}
+        <div className="bg-ink text-white">
+          <div className="flex flex-col justify-between gap-12 px-4 pb-12 pt-[112px] sm:px-6 lg:sticky lg:top-0 lg:min-h-[calc(100svh/var(--z))] lg:pb-14 lg:pl-[max(2rem,calc((100vw/var(--z)-80rem)/2+2rem))] lg:pr-14 lg:pt-[140px]">
+            <div>
+              <h1 className="font-wide text-[clamp(2.75rem,5.4vw,5rem)] leading-[0.96]">Talk to a real person</h1>
+              <p className="mt-5 min-h-7 text-[17px] font-semibold text-white/90 lg:text-[19px]" aria-live="polite">
+                {hours && (
+                  <>
+                    <span aria-hidden="true" className={`mr-3 inline-block h-3 w-3 rounded-full ${hours.open ? "bg-[#35c46a]" : "bg-brand-500"}`} />
+                    {hours.text}
+                  </>
+                )}
+              </p>
+            </div>
+            <ul>
+              {[
+                { label: "Message us", value: "WhatsApp", href: whatsappLink("Hi Season Marketing, I have a question."), ext: true },
+                { label: "Call us", value: phoneShown, href: SITE.phoneHref },
+                { label: "Write to us", value: SITE.email, href: `mailto:${SITE.email}`, small: true },
+              ].map((c) => (
+                <li key={c.label} className="border-t border-white/25">
+                  <a href={c.href} {...(c.ext ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="group block py-5 lg:py-6">
+                    <span className="block text-[16px] text-white/80">{c.label}</span>
+                    <span className={`mt-1 block font-wide leading-tight transition-colors group-hover:text-brand-500 ${c.small ? "break-words text-[1.25rem] sm:text-[1.5rem] xl:text-[1.75rem]" : "text-[1.875rem] lg:text-[2.5rem]"}`}>{c.value}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
-      </PageHero>
 
-      <InView className="mx-auto grid max-w-7xl gap-6 px-4 pt-10 sm:px-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8 lg:px-8 lg:pt-14">
-        {/* ---------- Form ---------- */}
-        <form onSubmit={send("whatsapp")} noValidate className="rv rv-up rounded-3xl bg-white p-5 ring-1 ring-night/10 sm:p-8">
-          <h2 className="font-wide text-[1.6rem] font-semibold leading-tight text-night sm:text-[1.9rem]">Send us a message</h2>
-          <p className="mt-1.5 text-[15.5px] text-night/70">Fill these 3 steps. Your message opens on WhatsApp or email, ready to send.</p>
+        {/* ---------- Daayen: form ---------- */}
+        <div className="px-4 py-14 sm:px-6 lg:py-[140px] lg:pl-14 lg:pr-[max(2rem,calc((100vw/var(--z)-80rem)/2+2rem))]">
+        <form onSubmit={send("whatsapp")} noValidate className="scroll-mt-28">
+          <h2 className="font-wide text-[2.25rem] leading-[1.04] text-ink sm:text-[3rem]">What happened?</h2>
 
-          <div className="mt-8">{step(1, "What is it about?")}</div>
-          <div role="radiogroup" aria-label="What is it about?" className="mt-4 grid gap-2.5 sm:grid-cols-2">
-            {CATEGORIES.map((c) => {
-              const on = category === c.key;
-              return (
-                <button
-                  key={c.key}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  onClick={() => setCategory(c.key)}
-                  className={`flex items-start gap-3 rounded-xl p-3.5 text-left transition-colors ${on ? "bg-[#fff1e5] ring-2 ring-brand-500" : "bg-white ring-1 ring-night/15 hover:ring-brand-300"}`}
-                >
-                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${on ? "bg-brand-500 text-white" : "bg-stone text-night/70"}`}>
-                    <FontAwesomeIcon icon={c.icon} className="h-4 w-4" />
-                  </span>
-                  <span>
-                    <span className="block text-[15px] font-bold text-night">{c.label}</span>
-                    <span className="mt-0.5 block text-[13.5px] leading-snug text-night/65">{c.text}</span>
-                  </span>
-                </button>
-              );
-            })}
+          <div role="radiogroup" aria-label="What is it about?" className="mt-7 flex flex-wrap gap-2.5">
+            {CATEGORIES.map((c) => (
+              <button
+                key={c.key}
+                type="button"
+                role="radio"
+                aria-checked={category === c.key}
+                onClick={() => setCategory(c.key)}
+                className={`h-12 rounded-lg px-5 text-[16px] font-bold transition-colors ${category === c.key ? "bg-ink text-white" : "bg-neutral-100 text-ink hover:bg-neutral-200"}`}
+              >
+                {c.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-4 text-[16px] text-neutral-700" aria-live="polite">
+            {topic.text}
+          </p>
+
+          <div className="mt-10 grid gap-9 sm:grid-cols-2">
+            <label className={`${label} sm:col-span-2`}>
+              Your name
+              <input value={form.name} onChange={(e) => update("name", e.target.value)} autoComplete="name" placeholder="Ahmed Raza" aria-invalid={!!errors.name} className={`${field(errors.name)} h-13`} />
+              {errors.name && <span className={err}>{errors.name}</span>}
+            </label>
+            <label className={label}>
+              Mobile number <span className="font-medium text-neutral-600">(if you like)</span>
+              <input value={form.phone} onChange={(e) => update("phone", e.target.value)} inputMode="tel" autoComplete="tel" placeholder="0300 1234567" aria-invalid={!!errors.phone} className={`${field(errors.phone)} h-13`} />
+              {errors.phone && <span className={err}>{errors.phone}</span>}
+            </label>
+            <label className={label}>
+              Email <span className="font-medium text-neutral-600">(if you like)</span>
+              <input value={form.email} onChange={(e) => update("email", e.target.value)} inputMode="email" autoComplete="email" placeholder="you@example.com" aria-invalid={!!errors.email} className={`${field(errors.email)} h-13`} />
+              {errors.email && <span className={err}>{errors.email}</span>}
+            </label>
+            <label className={`${label} sm:col-span-2`}>
+              Your message
+              <textarea
+                value={form.message}
+                onChange={(e) => update("message", e.target.value.slice(0, 1000))}
+                rows={4}
+                placeholder="If it is about a listing, paste its link here."
+                aria-invalid={!!errors.message}
+                className={`${field(errors.message)} resize-y py-3 leading-relaxed`}
+              />
+              {errors.message && <span className={err}>{errors.message}</span>}
+            </label>
           </div>
 
-          <div className="mt-9">{step(2, "Your details")}</div>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <label className="block text-[14.5px] font-semibold text-night sm:col-span-2">
-              Your name <span className="text-brand-600">*</span>
-              <input value={form.name} onChange={(e) => update("name", e.target.value)} autoComplete="name" placeholder="For example, Ahmed Raza" aria-invalid={!!errors.name} className={`${field(errors.name)} h-12`} />
-              {errors.name && <span className="mt-1.5 block text-[13.5px] font-medium text-red-700">{errors.name}</span>}
-            </label>
-            <label className="block text-[14.5px] font-semibold text-night">
-              Mobile number <span className="font-medium text-night/55">(optional)</span>
-              <input value={form.phone} onChange={(e) => update("phone", e.target.value)} inputMode="tel" autoComplete="tel" placeholder="0300 1234567" aria-invalid={!!errors.phone} className={`${field(errors.phone)} h-12`} />
-              {errors.phone && <span className="mt-1.5 block text-[13.5px] font-medium text-red-700">{errors.phone}</span>}
-            </label>
-            <label className="block text-[14.5px] font-semibold text-night">
-              Email <span className="font-medium text-night/55">(optional)</span>
-              <input value={form.email} onChange={(e) => update("email", e.target.value)} inputMode="email" autoComplete="email" placeholder="you@example.com" aria-invalid={!!errors.email} className={`${field(errors.email)} h-12`} />
-              {errors.email && <span className="mt-1.5 block text-[13.5px] font-medium text-red-700">{errors.email}</span>}
-            </label>
-          </div>
-
-          <div className="mt-9">{step(3, "Your message")}</div>
-          <label className="mt-4 block text-[14.5px] font-semibold text-night">
-            Tell us what happened <span className="text-brand-600">*</span>
-            <textarea
-              value={form.message}
-              onChange={(e) => update("message", e.target.value.slice(0, 1000))}
-              rows={5}
-              placeholder="If it is about a listing, paste its link here."
-              aria-invalid={!!errors.message}
-              className={`${field(errors.message)} resize-y py-3 leading-relaxed`}
-            />
-            <span className="mt-1.5 flex justify-between text-[13px] font-medium">
-              <span className="text-red-700">{errors.message}</span>
-              <span className="text-night/50">{form.message.length} / 1000</span>
-            </span>
-          </label>
-
-          <div className="mt-7 flex flex-col gap-3 border-t border-night/10 pt-6 sm:flex-row sm:items-center">
-            <button type="submit" className="inline-flex h-12 items-center justify-center gap-2.5 rounded-full bg-brand-500 px-7 text-[15.5px] font-bold text-white transition-colors hover:bg-brand-600">
-              <WhatsAppIcon className="h-5 w-5" />
+          <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+            <button type="submit" className="h-14 rounded-lg bg-brand-500 px-8 text-[17px] font-bold text-white transition-colors hover:bg-ink">
               Send on WhatsApp
             </button>
-            <button type="button" onClick={send("email")} className="inline-flex h-12 items-center justify-center gap-2.5 rounded-full px-6 text-[15px] font-semibold text-night ring-1 ring-night/25 transition-colors hover:ring-brand-500">
-              <FontAwesomeIcon icon={faEnvelope} className="h-4 w-4" />
+            <button type="button" onClick={send("email")} className="h-14 rounded-lg border-2 border-ink px-8 text-[17px] font-bold text-ink transition-colors hover:bg-ink hover:text-white">
               Send by email
             </button>
           </div>
-          <p className="mt-4 text-[13.5px] leading-relaxed text-night/60">
-            We use your details only to reply to you. Read our{" "}
-            <Link href="/legal/privacy" className="font-semibold text-night underline underline-offset-4">
-              Privacy Policy
-            </Link>
-            .
-          </p>
           {sent && (
-            <p role="status" className="mt-4 rounded-xl bg-emerald-50 px-4 py-3 text-[15px] font-medium text-emerald-900 ring-1 ring-emerald-200">
+            <p role="status" className="mt-6 bg-neutral-100 px-5 py-4 text-[17px] font-semibold text-ink">
               {sent === "whatsapp" ? "WhatsApp opened with your message. Press send there." : "Your email app opened with your message. Press send there."} We reply during working hours.
             </p>
           )}
-        </form>
-
-        {/* ---------- Daayen ---------- */}
-        <aside className="space-y-5">
-          <div className="rv rv-up rounded-3xl bg-white p-6 ring-1 ring-night/10" style={{ "--i": 1 } as CSSProperties}>
-            <h2 className="text-[1.1rem] font-bold text-night">Our office</h2>
-            <p className="mt-3 flex items-start gap-3 text-[15px] leading-relaxed text-night/80">
-              <FontAwesomeIcon icon={faLocationDot} className="mt-1 h-4 w-4 shrink-0 text-brand-600" />
-              {SITE.address}
-            </p>
-            <p className="mt-3 flex items-start gap-3 text-[15px] leading-relaxed text-night/80">
-              <FontAwesomeIcon icon={faClock} className="mt-1 h-4 w-4 shrink-0 text-brand-600" />
-              {SITE.supportHours}
-            </p>
-            <a
-              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SITE.address)}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="mt-4 inline-flex items-center gap-2 text-[15px] font-semibold text-brand-700 underline underline-offset-4"
-            >
-              Open in Google Maps
-              <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3" />
-            </a>
-          </div>
-
-          <div className="rv rv-up rounded-3xl bg-[#fff1e5] p-6 ring-1 ring-brand-200" style={{ "--i": 2 } as CSSProperties}>
-            <h2 className="flex items-center gap-2.5 text-[1.1rem] font-bold text-night">
-              <FontAwesomeIcon icon={faTriangleExclamation} className="h-4 w-4 text-brand-600" />
-              Seen a scam?
-            </h2>
-            <p className="mt-2 text-[15px] leading-relaxed text-night/80">Tell us straight away. Our team checks scam reports first, on the same working day.</p>
-            <button
-              type="button"
-              onClick={() => {
-                setCategory("report-scam");
-                document.querySelector("form")?.scrollIntoView({ behavior: "smooth", block: "start" });
-              }}
-              className="mt-4 inline-flex h-11 items-center rounded-full bg-night px-5 text-[14.5px] font-semibold text-white transition-colors hover:bg-brand-600"
-            >
-              Report a scam
-            </button>
-          </div>
-
-          <div className="rv rv-up rounded-3xl bg-white p-6 ring-1 ring-night/10" style={{ "--i": 3 } as CSSProperties}>
-            <h2 className="text-[1.1rem] font-bold text-night">Looking for a quick answer?</h2>
-            <p className="mt-2 text-[15px] leading-relaxed text-night/75">Our help centre answers common questions about listings, safety and accounts.</p>
-            <Link href="/help" className="mt-4 inline-flex items-center gap-2 text-[15px] font-semibold text-brand-700 underline underline-offset-4">
-              Visit the help centre
-              <FontAwesomeIcon icon={faArrowRight} className="h-3 w-3" />
+          <p className="mt-6 text-[15px] leading-relaxed text-neutral-700">
+            We use your details only to reply to you.{" "}
+            <Link href="/legal/privacy" className="font-bold text-ink underline decoration-brand-500 decoration-2 underline-offset-4">
+              Privacy
             </Link>
+          </p>
+        </form>
+        </div>
+      </div>
+
+      {/* ---------- Daftar: naqsha poori chaurai, pata us ke upar ---------- */}
+      <section aria-label="Our office" className="relative bg-neutral-200">
+        <iframe title="Season Marketing office on Google Maps" src={`https://www.google.com/maps?q=${encodeURIComponent(SITE.address)}&z=15&output=embed`} loading="lazy" referrerPolicy="no-referrer-when-downgrade" className="block h-[360px] w-full border-0 lg:h-[600px]" />
+        <div className="pointer-events-none lg:absolute lg:inset-0">
+          <div className="mx-auto h-full max-w-7xl lg:flex lg:items-end lg:px-8 lg:pb-10">
+            <div className="pointer-events-auto bg-white px-4 py-10 sm:px-6 lg:w-[440px] lg:rounded-xl lg:p-9">
+              <h2 className="font-wide text-[2rem] leading-[1.05] text-ink lg:text-[2.5rem]">Visit our office</h2>
+              <p className="mt-4 text-[17px] leading-relaxed text-neutral-800">{SITE.address}</p>
+              <p className="mt-1 text-[17px] text-neutral-800">{SITE.supportHours.replace(" (PKT)", "")}</p>
+              <a
+                href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SITE.address)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-6 inline-flex h-14 items-center rounded-xl bg-brand-500 px-8 text-[17px] font-bold text-white transition-colors hover:bg-ink"
+              >
+                Get directions
+              </a>
+            </div>
           </div>
-        </aside>
-      </InView>
+        </div>
+      </section>
     </div>
   );
 }
